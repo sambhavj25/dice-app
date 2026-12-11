@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -77,29 +78,32 @@ enum class DiceTab(val label: String) {
 @Composable
 fun HazardStripeBar(modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Canvas(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(4.dp)
-        ) {
-            clipRect {
-                drawRect(color = DiceStripeDark)
-                val stripeWidth = 6.dp.toPx()
-                val step = stripeWidth * 2f
-                var x = -size.height * 2f
-                while (x < size.width + size.height * 2f) {
-                    val path = Path().apply {
-                        moveTo(x, size.height)
-                        lineTo(x + stripeWidth, size.height)
-                        lineTo(x + stripeWidth + size.height, 0f)
-                        lineTo(x + size.height, 0f)
-                        close()
+                .drawWithCache {
+                    val stripeWidth = 6.dp.toPx()
+                    val step = stripeWidth * 2f
+                    val stripesPath = Path().apply {
+                        var x = -size.height * 2f
+                        while (x < size.width + size.height * 2f) {
+                            moveTo(x, size.height)
+                            lineTo(x + stripeWidth, size.height)
+                            lineTo(x + stripeWidth + size.height, 0f)
+                            lineTo(x + size.height, 0f)
+                            close()
+                            x += step
+                        }
                     }
-                    drawPath(path = path, color = Color(0xFFDAB12E))
-                    x += step
+                    onDrawBehind {
+                        clipRect {
+                            drawRect(color = DiceStripeDark)
+                            drawPath(path = stripesPath, color = Color(0xFFDAB12E))
+                        }
+                    }
                 }
-            }
-        }
+        )
         HorizontalDivider(thickness = 0.75.dp, color = DiceStripeDark.copy(alpha = 0.25f))
     }
 }
@@ -161,7 +165,6 @@ fun DiceTopBar(
                         .clickable(onClick = onSearchClick),
                     shape = RoundedCornerShape(10.dp),
                     color = DiceSurfaceElevated,
-                    shadowElevation = 0.5.dp,
                     border = BorderStroke(1.dp, DiceBorder)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -181,7 +184,6 @@ fun DiceTopBar(
                         .clickable(onClick = onNotificationClick),
                     shape = RoundedCornerShape(10.dp),
                     color = DiceSurfaceElevated,
-                    shadowElevation = 0.5.dp,
                     border = BorderStroke(1.dp, DiceBorder)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -313,7 +315,6 @@ fun DiceCard(
         modifier = clickableModifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         color = DiceSurface,
-        shadowElevation = 1.dp,
         border = BorderStroke(1.dp, DiceBorder)
     ) {
         Column(

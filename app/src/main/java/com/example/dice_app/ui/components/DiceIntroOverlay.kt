@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -204,7 +206,7 @@ fun DiceIntroOverlay(
         modifier = modifier
             .fillMaxSize()
             .graphicsLayer { alpha = overlayAlpha.value }
-            .background(IntroBg.copy(alpha = overlayAlpha.value))
+            .background(IntroBg)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -347,29 +349,32 @@ fun DiceIntroOverlay(
 
 @Composable
 private fun IntroHazardBar(modifier: Modifier = Modifier) {
-    Canvas(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(6.dp)
-    ) {
-        clipRect {
-            drawRect(color = IntroHazardDark)
-            val stripeWidth = 7.dp.toPx()
-            val step = stripeWidth * 2f
-            var x = -size.height * 2f
-            while (x < size.width + size.height * 2f) {
-                val path = Path().apply {
-                    moveTo(x, size.height)
-                    lineTo(x + stripeWidth, size.height)
-                    lineTo(x + stripeWidth + size.height, 0f)
-                    lineTo(x + size.height, 0f)
-                    close()
+            .drawWithCache {
+                val stripeWidth = 7.dp.toPx()
+                val step = stripeWidth * 2f
+                val stripesPath = Path().apply {
+                    var x = -size.height * 2f
+                    while (x < size.width + size.height * 2f) {
+                        moveTo(x, size.height)
+                        lineTo(x + stripeWidth, size.height)
+                        lineTo(x + stripeWidth + size.height, 0f)
+                        lineTo(x + size.height, 0f)
+                        close()
+                        x += step
+                    }
                 }
-                drawPath(path = path, color = IntroHazardYellow.copy(alpha = 0.90f))
-                x += step
+                onDrawBehind {
+                    clipRect {
+                        drawRect(color = IntroHazardDark)
+                        drawPath(path = stripesPath, color = IntroHazardYellow.copy(alpha = 0.90f))
+                    }
+                }
             }
-        }
-    }
+    )
 }
 
 private fun DrawScope.drawPathSegment(

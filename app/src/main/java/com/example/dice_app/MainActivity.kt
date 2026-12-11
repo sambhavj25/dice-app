@@ -27,6 +27,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -234,6 +235,24 @@ fun DiceAppRoot() {
     }
 }
 
+@Immutable
+private sealed interface DiceRoute {
+    data class Tab(val tab: DiceTab) : DiceRoute
+    data class EventDetail(val id: String) : DiceRoute
+    data class AnnouncementDetail(val id: String) : DiceRoute
+    data object AnnouncementsList : DiceRoute
+    data class PastEventDetail(val id: String) : DiceRoute
+    data object PastArchive : DiceRoute
+    data class AchievementDetail(val id: String) : DiceRoute
+    data object AchievementsList : DiceRoute
+    data class OpportunityDetail(val id: String) : DiceRoute
+    data object OpportunitiesList : DiceRoute
+    data object Search : DiceRoute
+    data object Calendar : DiceRoute
+    data object IdeaBox : DiceRoute
+    data object Notifications : DiceRoute
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiceApp(
@@ -365,14 +384,31 @@ fun DiceApp(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            val currentRoute: DiceRoute = when {
+                selectedOpportunity != null -> DiceRoute.OpportunityDetail(selectedOpportunity.id)
+                showOpportunitiesScreen -> DiceRoute.OpportunitiesList
+                showNotificationsScreen -> DiceRoute.Notifications
+                showIdeaBoxScreen -> DiceRoute.IdeaBox
+                showCalendarScreen -> DiceRoute.Calendar
+                showSearchScreen -> DiceRoute.Search
+                selectedAchievement != null -> DiceRoute.AchievementDetail(selectedAchievement.id)
+                showAchievementsScreen -> DiceRoute.AchievementsList
+                selectedAnnouncement != null -> DiceRoute.AnnouncementDetail(selectedAnnouncement.id)
+                showAnnouncementsList -> DiceRoute.AnnouncementsList
+                selectedPastEvent != null -> DiceRoute.PastEventDetail(selectedPastEvent.id)
+                showPastArchiveScreen -> DiceRoute.PastArchive
+                selectedEvent != null -> DiceRoute.EventDetail(selectedEvent.id)
+                else -> DiceRoute.Tab(selectedTab)
+            }
+
             AnimatedContent(
-                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedAchievement?.id, showAchievementsScreen, selectedOpportunity?.id, showOpportunitiesScreen, showSearchScreen, showCalendarScreen, showIdeaBoxScreen, showNotificationsScreen, selectedEvent?.id, selectedTab),
+                targetState = currentRoute,
                 transitionSpec = {
-                    fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
+                    fadeIn(animationSpec = tween(160)) togetherWith fadeOut(animationSpec = tween(110))
                 },
                 label = "DiceScreenTransition"
-            ) { _ ->
-                if (selectedOpportunity != null) {
+            ) { route ->
+                if (route is DiceRoute.OpportunityDetail && selectedOpportunity != null) {
                     val isSaved = selectedOpportunity.id in savedOpportunityIds
                     OpportunityDetailScreen(
                         opportunity = selectedOpportunity,
