@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -352,9 +353,11 @@ private fun IntroHazardBar(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(6.dp)
+            .padding(horizontal = 16.dp)
+            .height(5.dp)
+            .clip(RoundedCornerShape(99.dp))
             .drawWithCache {
-                val stripeWidth = 7.dp.toPx()
+                val stripeWidth = 8.dp.toPx()
                 val step = stripeWidth * 2f
                 val stripesPath = Path().apply {
                     var x = -size.height * 2f
@@ -370,7 +373,7 @@ private fun IntroHazardBar(modifier: Modifier = Modifier) {
                 onDrawBehind {
                     clipRect {
                         drawRect(color = IntroHazardDark)
-                        drawPath(path = stripesPath, color = IntroHazardYellow.copy(alpha = 0.90f))
+                        drawPath(path = stripesPath, color = IntroHazardYellow.copy(alpha = 0.92f))
                     }
                 }
             }

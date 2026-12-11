@@ -77,35 +77,34 @@ enum class DiceTab(val label: String) {
 
 @Composable
 fun HazardStripeBar(modifier: Modifier = Modifier) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(4.dp)
-                .drawWithCache {
-                    val stripeWidth = 6.dp.toPx()
-                    val step = stripeWidth * 2f
-                    val stripesPath = Path().apply {
-                        var x = -size.height * 2f
-                        while (x < size.width + size.height * 2f) {
-                            moveTo(x, size.height)
-                            lineTo(x + stripeWidth, size.height)
-                            lineTo(x + stripeWidth + size.height, 0f)
-                            lineTo(x + size.height, 0f)
-                            close()
-                            x += step
-                        }
-                    }
-                    onDrawBehind {
-                        clipRect {
-                            drawRect(color = DiceStripeDark)
-                            drawPath(path = stripesPath, color = Color(0xFFDAB12E))
-                        }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(4.dp)
+            .clip(RoundedCornerShape(99.dp))
+            .drawWithCache {
+                val stripeWidth = 7.dp.toPx()
+                val step = stripeWidth * 2f
+                val stripesPath = Path().apply {
+                    var x = -size.height * 2f
+                    while (x < size.width + size.height * 2f) {
+                        moveTo(x, size.height)
+                        lineTo(x + stripeWidth, size.height)
+                        lineTo(x + stripeWidth + size.height, 0f)
+                        lineTo(x + size.height, 0f)
+                        close()
+                        x += step
                     }
                 }
-        )
-        HorizontalDivider(thickness = 0.75.dp, color = DiceStripeDark.copy(alpha = 0.25f))
-    }
+                onDrawBehind {
+                    clipRect {
+                        drawRect(color = Color(0xFF18181B))
+                        drawPath(path = stripesPath, color = Color(0xFFEAB308))
+                    }
+                }
+            }
+    )
 }
 
 @Composable
@@ -138,11 +137,10 @@ fun DiceTopBar(
             .background(DiceBackground)
             .statusBarsPadding()
     ) {
-        HazardStripeBar()
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -207,6 +205,8 @@ fun DiceTopBar(
                 }
             }
         }
+        HazardStripeBar()
+        Spacer(modifier = Modifier.height(4.dp))
     }
 }
 
