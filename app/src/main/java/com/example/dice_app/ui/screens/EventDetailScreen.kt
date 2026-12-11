@@ -99,7 +99,6 @@ fun EventDetailScreen(
                 .fillMaxWidth()
                 .statusBarsPadding()
         ) {
-            HazardStripeBar()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -376,7 +376,9 @@ fun AnnouncementDetailScreen(
                 .fillMaxWidth()
                 .statusBarsPadding()
         ) {
-            HazardStripeBar()
+            if (announcement.posterTitle == null) {
+                HazardStripeBar()
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

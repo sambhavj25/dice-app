@@ -103,7 +103,6 @@ fun AchievementsScreen(
                 .fillMaxWidth()
                 .statusBarsPadding()
         ) {
-            HazardStripeBar()
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
