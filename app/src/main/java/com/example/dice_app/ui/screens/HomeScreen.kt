@@ -111,18 +111,14 @@ fun HomeScreen(
     ) {
         // 1. Clean Greeting Header
         item {
-            Column {
-                Text(
-                    text = "$greeting, ${profile.firstName}",
-                    color = DiceInk,
-                    fontSize = 24.sp,
-                    fontFamily = SpaceGroteskFamily,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.3).sp
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                DiceTagChip(text = profile.badgeLabel)
-            }
+            Text(
+                text = "$greeting, ${profile.firstName}",
+                color = DiceInk,
+                fontSize = 24.sp,
+                fontFamily = SpaceGroteskFamily,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.3).sp
+            )
         }
 
         // 2. Quick Shortcuts (only 4 compact tiles)
