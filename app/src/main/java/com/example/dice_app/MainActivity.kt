@@ -69,6 +69,7 @@ import com.example.dice_app.ui.screens.PastEventsArchiveScreen
 import com.example.dice_app.ui.screens.ProfileScreen
 import com.example.dice_app.ui.screens.ProjectsScreen
 import com.example.dice_app.ui.screens.RollAndEmailStep
+import com.example.dice_app.ui.screens.SearchDiscoveryScreen
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
@@ -235,6 +236,7 @@ fun DiceApp(
     var showOpportunitiesScreen by rememberSaveable { mutableStateOf(false) }
     var selectedOpportunityId by rememberSaveable { mutableStateOf<String?>(null) }
     var savedOpportunityIds by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var showSearchScreen by rememberSaveable { mutableStateOf(false) }
     var announcements by remember { mutableStateOf(DiceSampleData.announcements) }
     var registeredEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var bookmarkedEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -272,7 +274,8 @@ fun DiceApp(
         selectedAchievement != null ||
         showAchievementsScreen ||
         selectedOpportunity != null ||
-        showOpportunitiesScreen
+        showOpportunitiesScreen ||
+        showSearchScreen
 
     BackHandler(enabled = isFullScreenOverlay) {
         when {
@@ -285,6 +288,7 @@ fun DiceApp(
             selectedOpportunityId != null -> selectedOpportunityId = null
             showOpportunitiesScreen -> showOpportunitiesScreen = false
             selectedEventId != null -> selectedEventId = null
+            showSearchScreen -> showSearchScreen = false
         }
     }
 
@@ -296,6 +300,7 @@ fun DiceApp(
             if (!isFullScreenOverlay) {
                 DiceTopBar(
                     hasUnreadNotifications = announcements.any { !it.isArchived && it.isUnread },
+                    onSearchClick = { showSearchScreen = true },
                     onNotificationClick = { showNotificationsSheet = true }
                 )
             }
@@ -313,6 +318,7 @@ fun DiceApp(
                     showAchievementsScreen = false
                     selectedOpportunityId = null
                     showOpportunitiesScreen = false
+                    showSearchScreen = false
                     selectedTab = tab
                 }
             )
@@ -324,7 +330,7 @@ fun DiceApp(
                 .padding(innerPadding)
         ) {
             AnimatedContent(
-                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedAchievement?.id, showAchievementsScreen, selectedOpportunity?.id, showOpportunitiesScreen, selectedEvent?.id, selectedTab),
+                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedAchievement?.id, showAchievementsScreen, selectedOpportunity?.id, showOpportunitiesScreen, showSearchScreen, selectedEvent?.id, selectedTab),
                 transitionSpec = {
                     fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
                 },
@@ -357,6 +363,25 @@ fun DiceApp(
                         },
                         onBackClick = { showOpportunitiesScreen = false },
                         onOpportunityClick = { opp -> selectedOpportunityId = opp.id }
+                    )
+                } else if (showSearchScreen) {
+                    SearchDiscoveryScreen(
+                        profile = profile,
+                        announcements = announcements,
+                        events = events,
+                        opportunities = DiceSampleData.opportunities,
+                        achievements = DiceSampleData.achievements,
+                        onBackClick = { showSearchScreen = false },
+                        onAnnouncementClick = { item ->
+                            announcements = announcements.map {
+                                if (it.id == item.id) it.copy(isUnread = false) else it
+                            }
+                            selectedAnnouncementId = item.id
+                        },
+                        onEventClick = { event -> selectedEventId = event.id },
+                        onPastEventClick = { event -> selectedPastEventId = event.id },
+                        onOpportunityClick = { opp -> selectedOpportunityId = opp.id },
+                        onAchievementClick = { ach -> selectedAchievementId = ach.id }
                     )
                 } else if (selectedAchievement != null) {
                     AchievementDetailScreen(

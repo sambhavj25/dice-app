@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -124,6 +125,7 @@ fun DiceWordmarkLogo(modifier: Modifier = Modifier) {
 @Composable
 fun DiceTopBar(
     hasUnreadNotifications: Boolean = true,
+    onSearchClick: () -> Unit = {},
     onNotificationClick: () -> Unit = {}
 ) {
     Column(
@@ -151,32 +153,54 @@ fun DiceTopBar(
                 )
             }
 
-            Surface(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(onClick = onNotificationClick),
-                shape = RoundedCornerShape(10.dp),
-                color = DiceSurfaceElevated,
-                shadowElevation = 0.5.dp,
-                border = BorderStroke(1.dp, DiceBorder)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.Outlined.Notifications,
-                        contentDescription = "Notifications",
-                        tint = DiceInk,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    if (hasUnreadNotifications) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .offset(x = (-7).dp, y = 7.dp)
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(DiceStripeGold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onSearchClick),
+                    shape = RoundedCornerShape(10.dp),
+                    color = DiceSurfaceElevated,
+                    shadowElevation = 0.5.dp,
+                    border = BorderStroke(1.dp, DiceBorder)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Search,
+                            contentDescription = "Search",
+                            tint = DiceInk,
+                            modifier = Modifier.size(19.dp)
                         )
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onNotificationClick),
+                    shape = RoundedCornerShape(10.dp),
+                    color = DiceSurfaceElevated,
+                    shadowElevation = 0.5.dp,
+                    border = BorderStroke(1.dp, DiceBorder)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Notifications,
+                            contentDescription = "Notifications",
+                            tint = DiceInk,
+                            modifier = Modifier.size(19.dp)
+                        )
+                        if (hasUnreadNotifications) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = (-7).dp, y = 7.dp)
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(DiceStripeGold)
+                            )
+                        }
                     }
                 }
             }
