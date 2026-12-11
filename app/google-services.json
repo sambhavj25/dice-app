@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "870916951403",
+    "project_id": "dice-app-chitkara",
+    "storage_bucket": "dice-app-chitkara.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:870916951403:android:1ebcae5c904368521f902e",
+        "android_client_info": {
+          "package_name": "com.example.dice_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAMQ07Z-DpxyPqi1RNPceUVbrakdvOx8cE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

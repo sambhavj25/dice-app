@@ -10,18 +10,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,9 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.dice_app.auth.AuthRepository
+import com.example.dice_app.auth.AuthResult
 import com.example.dice_app.ui.components.DiceLogoMark
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.components.HazardStripeBar
@@ -50,9 +57,12 @@ fun LoginScreen(
     onLoginSuccess: (emailOrRoll: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var emailOrRoll by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var isSignUpMode by rememberSaveable { mutableStateOf(false) }
+    var isLoading by rememberSaveable { mutableStateOf(false) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var infoMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
     Column(
         modifier = modifier
@@ -93,14 +103,14 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Sign in to DICE",
+                text = if (isSignUpMode) "Create DICE account" else "Sign in to DICE",
                 color = DiceInk,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Access announcements, events, lab projects, and club membership.",
+                text = "Use your official @chitkara.edu.in email to access announcements, events, and lab projects.",
                 color = DiceMuted,
                 fontSize = 13.sp,
                 lineHeight = 18.sp
@@ -116,22 +126,25 @@ fun LoginScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Chitkara Email or Roll Number",
+                        text = "Chitkara Email (@chitkara.edu.in)",
                         color = DiceInk,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     OutlinedTextField(
-                        value = emailOrRoll,
+                        value = email,
                         onValueChange = {
-                            emailOrRoll = it
+                            email = it
                             errorMessage = null
+                            infoMessage = null
                         },
                         placeholder = {
                             Text("e.g. aarav2310990142@chitkara.edu.in", fontSize = 13.sp)
                         },
                         singleLine = true,
+                        enabled = !isLoading,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -158,6 +171,7 @@ fun LoginScreen(
                         },
                         placeholder = { Text("Enter password", fontSize = 13.sp) },
                         singleLine = true,
+                        enabled = !isLoading,
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
@@ -179,15 +193,36 @@ fun LoginScreen(
                         )
                     }
 
+                    if (infoMessage != null) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = infoMessage!!,
+                            color = DiceInk,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
                     Spacer(modifier = Modifier.height(18.dp))
                     Button(
                         onClick = {
-                            if (emailOrRoll.isBlank() || password.isBlank()) {
-                                errorMessage = "Enter both your Chitkara email/roll number and password."
+                            errorMessage = null
+                            infoMessage = null
+                            isLoading = true
+                            val onResult: (AuthResult) -> Unit = { result ->
+                                isLoading = false
+                                when (result) {
+                                    is AuthResult.Success -> onLoginSuccess(result.email)
+                                    is AuthResult.Error -> errorMessage = result.message
+                                }
+                            }
+                            if (isSignUpMode) {
+                                AuthRepository.signUp(email, password, onResult)
                             } else {
-                                onLoginSuccess(emailOrRoll.trim())
+                                AuthRepository.signIn(email, password, onResult)
                             }
                         },
+                        enabled = !isLoading,
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
@@ -197,10 +232,34 @@ fun LoginScreen(
                             contentColor = DiceSurfaceElevated
                         )
                     ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = DiceSurfaceElevated,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text(
+                                text = if (isSignUpMode) "Create account" else "Sign in",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(
+                        onClick = {
+                            isSignUpMode = !isSignUpMode
+                            errorMessage = null
+                            infoMessage = null
+                        },
+                        enabled = !isLoading
+                    ) {
                         Text(
-                            text = "Sign in",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold
+                            text = if (isSignUpMode) "Already have an account? Sign in" else "New here? Create account",
+                            color = DiceInk,
+                            fontSize = 12.sp
                         )
                     }
                 }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.dice_app.auth.AuthRepository
 import com.example.dice_app.model.ApplicationStatus
 import com.example.dice_app.model.DiceApplication
 import com.example.dice_app.model.DiceEvent
@@ -42,6 +43,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AuthRepository.init(applicationContext)
         enableEdgeToEdge()
         setContent {
             DiceappTheme {
@@ -54,7 +56,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun DiceAppRoot() {
     var showIntro by rememberSaveable { mutableStateOf(true) }
-    var isLoggedIn by rememberSaveable { mutableStateOf(false) }
+    var isLoggedIn by rememberSaveable { mutableStateOf(AuthRepository.currentUserEmail() != null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (!isLoggedIn) {
@@ -63,7 +65,10 @@ fun DiceAppRoot() {
             )
         } else {
             DiceApp(
-                onSignOut = { isLoggedIn = false }
+                onSignOut = {
+                    AuthRepository.signOut()
+                    isLoggedIn = false
+                }
             )
         }
 
