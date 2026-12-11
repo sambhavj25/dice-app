@@ -24,7 +24,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -225,9 +228,9 @@ fun SearchDiscoveryScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(
                     modifier = Modifier
@@ -291,7 +294,7 @@ fun SearchDiscoveryScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     // Category Filter Row
                     Row(
                         modifier = Modifier
@@ -309,36 +312,44 @@ fun SearchDiscoveryScreen(
                         }
                     }
 
-                    // Date Filter Row
+                    // Compact Date & Sort Dropdown Row
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        DateFilter.entries.forEach { dateFilter ->
-                            SearchFilterChip(
-                                label = dateFilter.label,
-                                selected = dateFilter == selectedDate,
-                                selectedColor = DiceRed,
-                                onClick = { selectedDate = dateFilter }
-                            )
-                        }
-                    }
-
-                    // Sort Row
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        SearchSort.entries.forEach { sort ->
-                            SearchFilterChip(
-                                label = "Sort: ${sort.label}",
-                                selected = sort == selectedSort,
-                                selectedColor = DiceInk,
-                                onClick = { selectedSort = sort }
+                        CompactDropdownPill(
+                            prefix = "Date",
+                            selectedLabel = selectedDate.label,
+                            isActive = selectedDate != DateFilter.ANY,
+                            options = DateFilter.entries.map { it to it.label },
+                            onSelect = { selectedDate = it }
+                        )
+                        CompactDropdownPill(
+                            prefix = "Sort",
+                            selectedLabel = selectedSort.label,
+                            isActive = selectedSort != SearchSort.RECOMMENDED,
+                            options = SearchSort.entries.map { it to it.label },
+                            onSelect = { selectedSort = it }
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        if (selectedScope != SearchScope.ALL ||
+                            selectedDate != DateFilter.ANY ||
+                            selectedSort != SearchSort.RECOMMENDED
+                        ) {
+                            Text(
+                                text = "Reset",
+                                color = DiceRed,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        selectedScope = SearchScope.ALL
+                                        selectedDate = DateFilter.ANY
+                                        selectedSort = SearchSort.RECOMMENDED
+                                    }
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
                             )
                         }
                     }
@@ -448,7 +459,7 @@ private fun SearchFilterChip(
         color = if (selected) selectedColor else DiceSurface,
         border = if (selected) null else BorderStroke(1.dp, DiceBorder)
     ) {
-        Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+        Box(modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)) {
             Text(
                 text = label,
                 color = if (selected) DiceSurfaceElevated else DiceInk,
@@ -456,6 +467,72 @@ private fun SearchFilterChip(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1
             )
+        }
+    }
+}
+
+@Composable
+private fun <T> CompactDropdownPill(
+    prefix: String,
+    selectedLabel: String,
+    isActive: Boolean,
+    options: List<Pair<T, String>>,
+    onSelect: (T) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        Surface(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable { expanded = true },
+            shape = RoundedCornerShape(8.dp),
+            color = if (isActive) DiceInk else DiceSurfaceElevated,
+            border = if (isActive) null else BorderStroke(1.dp, DiceBorder)
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 11.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = if (isActive) selectedLabel else "$prefix: $selectedLabel",
+                    color = if (isActive) DiceSurfaceElevated else DiceInk,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+                Icon(
+                    imageVector = Icons.Outlined.KeyboardArrowDown,
+                    contentDescription = "Choose $prefix",
+                    tint = if (isActive) DiceSurfaceElevated else DiceMuted,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = DiceSurfaceElevated
+        ) {
+            options.forEach { (value, label) ->
+                val isCurrent = label == selectedLabel
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = label,
+                            color = if (isCurrent) DiceRed else DiceInk,
+                            fontSize = 13.sp,
+                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal
+                        )
+                    },
+                    onClick = {
+                        onSelect(value)
+                        expanded = false
+                    }
+                )
+            }
         }
     }
 }
