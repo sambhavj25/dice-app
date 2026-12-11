@@ -14,13 +14,34 @@ enum class ApplicationStatus(val label: String) {
     REJECTED("Needs Revision")
 }
 
+enum class AnnouncementCategory(val label: String) {
+    ALL("All"),
+    GENERAL("General"),
+    IMPORTANT("Important"),
+    DEADLINES("Deadlines"),
+    UPDATES("Updates")
+}
+
+enum class AnnouncementPriority(val label: String) {
+    HIGH("High Priority"),
+    MEDIUM("Medium"),
+    NORMAL("Normal")
+}
+
 data class Announcement(
     val id: String,
     val title: String,
     val timeAgo: String,
     val description: String,
+    val category: AnnouncementCategory = AnnouncementCategory.GENERAL,
+    val priority: AnnouncementPriority = AnnouncementPriority.NORMAL,
+    val issuedBy: String = "DICE Office · CUIET",
+    val posterTitle: String? = null,
+    val posterSubtitle: String? = null,
+    val fullBody: List<String> = emptyList(),
     val isUnread: Boolean = false,
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    val isArchived: Boolean = false
 )
 
 data class DiceEvent(
@@ -115,6 +136,15 @@ object DiceSampleData {
             title = "Winter Lab Allocation & Safety Briefing",
             timeAgo = "Pinned",
             description = "Mandatory ID card & safety induction for all DICE lab members before 16 Dec.",
+            category = AnnouncementCategory.IMPORTANT,
+            priority = AnnouncementPriority.HIGH,
+            issuedBy = "Dr. Rajneesh Talwar · Dean DICE",
+            posterTitle = "WINTER LAB INDUCTION 2026",
+            posterSubtitle = "Turing Block Lab 101 · Mandatory for All Members",
+            fullBody = listOf(
+                "All newly onboarded and returning DICE students must complete the winter lab safety induction before accessing soldering stations, LiPo charging bays, and CNC tools.",
+                "Carry your Chitkara University ID card and collect your updated lab access sticker at Turing Block Lab 101 between 10:00 AM and 4:00 PM."
+            ),
             isUnread = true,
             isPinned = true
         ),
@@ -123,6 +153,15 @@ object DiceSampleData {
             title = "Prototype review due Friday",
             timeAgo = "2h ago",
             description = "Upload your DECA hardware demo video before 5:00 PM.",
+            category = AnnouncementCategory.DEADLINES,
+            priority = AnnouncementPriority.HIGH,
+            issuedBy = "DICE Evaluation Cell",
+            posterTitle = "DECA MILESTONE SUBMISSION",
+            posterSubtitle = "Deadline: Friday · 5:00 PM IST",
+            fullBody = listOf(
+                "Teams enrolled in Semester 4 DECA hardware tracks must upload a 90-second working prototype walkthrough along with their circuit schematic PDF.",
+                "Late submissions will not be eligible for component reimbursement."
+            ),
             isUnread = true
         ),
         Announcement(
@@ -130,7 +169,43 @@ object DiceSampleData {
             title = "IoT kit issue window",
             timeAgo = "5h ago",
             description = "Collect ESP32 boards at Turing Block Lab 108, 2:00–4:30 PM.",
+            category = AnnouncementCategory.UPDATES,
+            priority = AnnouncementPriority.MEDIUM,
+            issuedBy = "DICE Inventory Desk",
+            fullBody = listOf(
+                "Fresh stock of ESP32-S3 DevKits, DHT22 sensors, and ultrasonic modules is now available for issued teams.",
+                "One team representative must sign the inventory register with their roll number."
+            ),
             isUnread = false
+        ),
+        Announcement(
+            id = "ann-3",
+            title = "Open Lab Hours Extended for Finals",
+            timeAgo = "1d ago",
+            description = "Turing Block Labs 108 & 204 will remain open until 7:30 PM on weekdays.",
+            category = AnnouncementCategory.GENERAL,
+            priority = AnnouncementPriority.NORMAL,
+            issuedBy = "DICE Lab Coordinators",
+            fullBody = listOf(
+                "To support teams preparing for upcoming hackathons and end-semester hardware demos, extended evening access is enabled Monday through Friday."
+            ),
+            isUnread = false
+        ),
+        Announcement(
+            id = "ann-4",
+            title = "Autumn Showcase Winners Announced",
+            timeAgo = "2w ago",
+            description = "Congratulations to Team VoltSense and Team AgroDrone for securing DICE seed grants.",
+            category = AnnouncementCategory.UPDATES,
+            priority = AnnouncementPriority.NORMAL,
+            issuedBy = "DICE Office · CUIET",
+            posterTitle = "AUTUMN SHOWCASE HONORS",
+            posterSubtitle = "Seed Grants Awarded · ₹30,000 Pool",
+            fullBody = listOf(
+                "Thank you to all 24 student teams who presented prototypes at Exploretorium Hall."
+            ),
+            isUnread = false,
+            isArchived = true
         )
     )
 

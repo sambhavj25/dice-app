@@ -68,6 +68,8 @@ fun HomeScreen(
     opportunities: List<DiceOpportunity>,
     onNavigateToTab: (DiceTab) -> Unit,
     onSeeAllEventsClick: () -> Unit,
+    onSeeAllAnnouncementsClick: () -> Unit,
+    onAnnouncementClick: (Announcement) -> Unit,
     onEventClick: (DiceEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -79,8 +81,9 @@ fun HomeScreen(
         }
     }
 
-    val pinnedAnnouncements = remember(announcements) { announcements.filter { it.isPinned } }
-    val latestAnnouncements = remember(announcements) { announcements.filterNot { it.isPinned } }
+    val activeAnnouncements = remember(announcements) { announcements.filterNot { it.isArchived } }
+    val pinnedAnnouncements = remember(activeAnnouncements) { activeAnnouncements.filter { it.isPinned } }
+    val latestAnnouncements = remember(activeAnnouncements) { activeAnnouncements.filterNot { it.isPinned } }
     val featuredEvents = remember(upcomingEvents) { upcomingEvents.filter { it.isFeatured } }
     val recommendedOpportunities = remember(opportunities, profile.interests) {
         val matched = opportunities.filter { opp ->
@@ -162,10 +165,17 @@ fun HomeScreen(
         // 3. Important Pinned Announcements
         if (pinnedAnnouncements.isNotEmpty()) {
             item {
-                SectionHeader(title = "Pinned")
+                SectionHeader(
+                    title = "Pinned",
+                    actionText = "All notices →",
+                    onActionClick = onSeeAllAnnouncementsClick
+                )
             }
             items(pinnedAnnouncements, key = { it.id }) { pinned ->
-                PinnedAnnouncementCard(announcement = pinned)
+                PinnedAnnouncementCard(
+                    announcement = pinned,
+                    onClick = { onAnnouncementClick(pinned) }
+                )
             }
         }
 
@@ -220,37 +230,18 @@ fun HomeScreen(
 
         // 7. Latest Announcements
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Latest announcements",
-                    color = DiceInk,
-                    fontSize = 16.sp,
-                    fontFamily = SpaceGroteskFamily,
-                    fontWeight = FontWeight.Bold
-                )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(DiceYellow)
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = latestAnnouncements.size.toString(),
-                        color = DiceInk,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            SectionHeader(
+                title = "Latest announcements",
+                actionText = "See all →",
+                onActionClick = onSeeAllAnnouncementsClick
+            )
         }
 
         items(latestAnnouncements, key = { it.id }) { announcement ->
-            AnnouncementCard(announcement = announcement)
+            AnnouncementCard(
+                announcement = announcement,
+                onClick = { onAnnouncementClick(announcement) }
+            )
         }
 
         // 8. Upcoming Events
@@ -343,9 +334,15 @@ private fun QuickNavTile(
 }
 
 @Composable
-private fun PinnedAnnouncementCard(announcement: Announcement) {
+private fun PinnedAnnouncementCard(
+    announcement: Announcement,
+    onClick: () -> Unit
+) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         color = DiceSurface,
         shadowElevation = 1.dp,
@@ -549,8 +546,11 @@ private fun OpportunityCard(
 }
 
 @Composable
-private fun AnnouncementCard(announcement: Announcement) {
-    DiceCard {
+private fun AnnouncementCard(
+    announcement: Announcement,
+    onClick: () -> Unit
+) {
+    DiceCard(onClick = onClick) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

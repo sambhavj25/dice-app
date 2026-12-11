@@ -49,6 +49,8 @@ import com.example.dice_app.ui.components.DiceIntroOverlay
 import com.example.dice_app.ui.components.DiceTab
 import com.example.dice_app.ui.components.DiceTopBar
 import com.example.dice_app.ui.screens.AcademicDetailsStep
+import com.example.dice_app.ui.screens.AnnouncementDetailScreen
+import com.example.dice_app.ui.screens.AnnouncementsScreen
 import com.example.dice_app.ui.screens.ApplyDiceScreen
 import com.example.dice_app.ui.screens.EventDetailScreen
 import com.example.dice_app.ui.screens.EventsScreen
@@ -217,6 +219,9 @@ fun DiceApp(
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(DiceTab.HOME) }
     var selectedEventId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showAnnouncementsList by rememberSaveable { mutableStateOf(false) }
+    var selectedAnnouncementId by rememberSaveable { mutableStateOf<String?>(null) }
+    var announcements by remember { mutableStateOf(DiceSampleData.announcements) }
     var registeredEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var appliedProjectIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var diceApplication by remember { mutableStateOf(DiceApplication()) }
@@ -229,9 +234,18 @@ fun DiceApp(
     val selectedEvent: DiceEvent? = selectedEventId?.let { id ->
         events.find { it.id == id }
     }
+    val selectedAnnouncement = selectedAnnouncementId?.let { id ->
+        announcements.find { it.id == id }
+    }
 
-    BackHandler(enabled = selectedEvent != null) {
-        selectedEventId = null
+    val isFullScreenOverlay = selectedEvent != null || selectedAnnouncement != null || showAnnouncementsList
+
+    BackHandler(enabled = isFullScreenOverlay) {
+        when {
+            selectedAnnouncementId != null -> selectedAnnouncementId = null
+            showAnnouncementsList -> showAnnouncementsList = false
+            selectedEventId != null -> selectedEventId = null
+        }
     }
 
     Scaffold(
@@ -239,9 +253,9 @@ fun DiceApp(
         containerColor = DiceBackground,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            if (selectedEvent == null) {
+            if (!isFullScreenOverlay) {
                 DiceTopBar(
-                    hasUnreadNotifications = DiceSampleData.announcements.any { it.isUnread },
+                    hasUnreadNotifications = announcements.any { !it.isArchived && it.isUnread },
                     onNotificationClick = { showNotificationsSheet = true }
                 )
             }
@@ -251,6 +265,8 @@ fun DiceApp(
                 selectedTab = if (selectedEvent != null) DiceTab.EVENTS else selectedTab,
                 onTabSelected = { tab ->
                     selectedEventId = null
+                    selectedAnnouncementId = null
+                    showAnnouncementsList = false
                     selectedTab = tab
                 }
             )
@@ -262,13 +278,39 @@ fun DiceApp(
                 .padding(innerPadding)
         ) {
             AnimatedContent(
-                targetState = selectedEvent to selectedTab,
+                targetState = Triple(selectedAnnouncement, showAnnouncementsList, selectedEvent to selectedTab),
                 transitionSpec = {
                     fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
                 },
                 label = "DiceScreenTransition"
-            ) { (eventDetail, tab) ->
-                if (eventDetail != null) {
+            ) { (annDetail, showAnnList, eventAndTab) ->
+                val (eventDetail, tab) = eventAndTab
+                if (annDetail != null) {
+                    AnnouncementDetailScreen(
+                        announcement = annDetail,
+                        onBackClick = { selectedAnnouncementId = null },
+                        onToggleArchive = {
+                            announcements = announcements.map {
+                                if (it.id == annDetail.id) it.copy(isArchived = !it.isArchived) else it
+                            }
+                            selectedAnnouncementId = null
+                        }
+                    )
+                } else if (showAnnList) {
+                    AnnouncementsScreen(
+                        announcements = announcements,
+                        onBackClick = { showAnnouncementsList = false },
+                        onAnnouncementClick = { item ->
+                            announcements = announcements.map {
+                                if (it.id == item.id) it.copy(isUnread = false) else it
+                            }
+                            selectedAnnouncementId = item.id
+                        },
+                        onMarkAllRead = {
+                            announcements = announcements.map { it.copy(isUnread = false) }
+                        }
+                    )
+                } else if (eventDetail != null) {
                     val isRegistered = eventDetail.id in registeredEventIds
                     EventDetailScreen(
                         event = eventDetail,
@@ -291,11 +333,18 @@ fun DiceApp(
                     when (tab) {
                         DiceTab.HOME -> HomeScreen(
                             profile = profile,
-                            announcements = DiceSampleData.announcements,
+                            announcements = announcements,
                             upcomingEvents = events,
                             opportunities = DiceSampleData.opportunities,
                             onNavigateToTab = { nextTab -> selectedTab = nextTab },
                             onSeeAllEventsClick = { selectedTab = DiceTab.EVENTS },
+                            onSeeAllAnnouncementsClick = { showAnnouncementsList = true },
+                            onAnnouncementClick = { item ->
+                                announcements = announcements.map {
+                                    if (it.id == item.id) it.copy(isUnread = false) else it
+                                }
+                                selectedAnnouncementId = item.id
+                            },
                             onEventClick = { event -> selectedEventId = event.id }
                         )
                         DiceTab.EVENTS -> EventsScreen(
