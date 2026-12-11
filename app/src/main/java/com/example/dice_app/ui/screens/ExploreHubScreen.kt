@@ -39,6 +39,7 @@ fun ExploreHubScreen(
     onOpenPastArchive: () -> Unit,
     onOpenIdeaBox: () -> Unit,
     onOpenAnnouncements: () -> Unit,
+    onOpenWhatsAppQr: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -120,6 +121,16 @@ fun ExploreHubScreen(
                 title = "Announcements & Archive",
                 subtitle = "Pinned notices, deadlines, priority updates & archived circulars",
                 onClick = onOpenAnnouncements
+            )
+        }
+
+        item {
+            ExploreHubCard(
+                tag = "Community",
+                tagColor = Color(0xFFDCFCE7),
+                title = "DICE WhatsApp Group",
+                subtitle = "Scan the official QR code to join the DICE student community",
+                onClick = onOpenWhatsAppQr
             )
         }
     }

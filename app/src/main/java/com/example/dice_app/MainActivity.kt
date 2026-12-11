@@ -77,6 +77,7 @@ import com.example.dice_app.ui.screens.ProfileScreen
 import com.example.dice_app.ui.screens.ProjectsScreen
 import com.example.dice_app.ui.screens.RollAndEmailStep
 import com.example.dice_app.ui.screens.SearchDiscoveryScreen
+import com.example.dice_app.ui.screens.WhatsAppQrScreen
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceappTheme
 import kotlinx.coroutines.launch
@@ -260,6 +261,7 @@ private sealed interface DiceRoute {
     data object Search : DiceRoute
     data object Calendar : DiceRoute
     data object IdeaBox : DiceRoute
+    data object WhatsAppQr : DiceRoute
     data class Notifications(val openPrefs: Boolean = false) : DiceRoute
 }
 
@@ -448,7 +450,8 @@ fun DiceApp(
                                         onOpenAchievements = { push(DiceRoute.AchievementsList) },
                                         onOpenPastArchive = { push(DiceRoute.PastArchive) },
                                         onOpenIdeaBox = { push(DiceRoute.IdeaBox) },
-                                        onOpenAnnouncements = { push(DiceRoute.AnnouncementsList) }
+                                        onOpenAnnouncements = { push(DiceRoute.AnnouncementsList) },
+                                        onOpenWhatsAppQr = { push(DiceRoute.WhatsAppQr) }
                                     )
                                 }
                                 DiceTab.APPLY -> ApplyDiceScreen(
@@ -462,7 +465,8 @@ fun DiceApp(
                                     },
                                     onSimulateStatus = { status: ApplicationStatus ->
                                         diceApplication = diceApplication.copy(status = status)
-                                    }
+                                    },
+                                    onOpenWhatsAppQr = { push(DiceRoute.WhatsAppQr) }
                                 )
                                 DiceTab.PROFILE -> ProfileScreen(
                                     profile = profile,
@@ -713,6 +717,9 @@ fun DiceApp(
                             ideaSubmissions = listOf(newItem) + ideaSubmissions
                             newItem
                         }
+                    )
+                    DiceRoute.WhatsAppQr -> WhatsAppQrScreen(
+                        onBackClick = { pop() }
                     )
                     is DiceRoute.Notifications -> NotificationsScreen(
                         notifications = notifications,

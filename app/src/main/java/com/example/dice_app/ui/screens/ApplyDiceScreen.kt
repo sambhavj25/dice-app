@@ -66,6 +66,7 @@ fun ApplyDiceScreen(
     application: DiceApplication,
     onSubmitApplication: (DiceApplication) -> Unit,
     onSimulateStatus: (ApplicationStatus) -> Unit,
+    onOpenWhatsAppQr: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
@@ -112,9 +113,7 @@ fun ApplyDiceScreen(
         item {
             ApplicationStatusCard(
                 status = application.status,
-                onJoinWhatsapp = {
-                    uriHandler.openUri(application.whatsappInviteUrl)
-                }
+                onJoinWhatsapp = onOpenWhatsAppQr
             )
         }
 
