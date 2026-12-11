@@ -70,8 +70,8 @@ import com.example.dice_app.ui.theme.SpaceGroteskFamily
 enum class DiceTab(val label: String) {
     HOME("Home"),
     EVENTS("Events"),
+    EXPLORE("Explore"),
     APPLY("Apply"),
-    PROJECTS("Projects"),
     PROFILE("Profile")
 }
 
@@ -260,13 +260,13 @@ fun DiceBottomBar(
                                 tint = tint,
                                 modifier = Modifier.size(20.dp)
                             )
+                            DiceTab.EXPLORE -> ProjectsNodeIcon(tint = tint)
                             DiceTab.APPLY -> Icon(
                                 imageVector = Icons.Outlined.AddCircle,
                                 contentDescription = tab.label,
                                 tint = tint,
                                 modifier = Modifier.size(20.dp)
                             )
-                            DiceTab.PROJECTS -> ProjectsNodeIcon(tint = tint)
                             DiceTab.PROFILE -> Icon(
                                 imageVector = Icons.Outlined.Person,
                                 contentDescription = tab.label,

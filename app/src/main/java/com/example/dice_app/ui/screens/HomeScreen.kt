@@ -157,8 +157,8 @@ fun HomeScreen(
                     )
                     QuickNavTile(
                         icon = Icons.Outlined.Build,
-                        label = "Projects",
-                        onClick = { onNavigateToTab(DiceTab.PROJECTS) },
+                        label = "Explore",
+                        onClick = { onNavigateToTab(DiceTab.EXPLORE) },
                         modifier = Modifier.weight(1f)
                     )
                     QuickNavTile(
