@@ -102,6 +102,29 @@ data class DiceOpportunity(
     val deadline: String
 )
 
+enum class AchievementCategory(val label: String) {
+    ALL("All"),
+    HACKATHONS("Hackathons"),
+    AWARDS("Awards"),
+    MILESTONES("Milestones"),
+    TEAMS("Teams"),
+    COLLABORATIONS("Collaborations")
+}
+
+data class DiceAchievement(
+    val id: String,
+    val title: String,
+    val category: AchievementCategory,
+    val badge: String,
+    val dateLabel: String,
+    val teamOrWinner: String,
+    val highlightMetric: String,
+    val shortSummary: String,
+    val fullDescription: List<String>,
+    val isFeatured: Boolean = false,
+    val media: List<EventPhoto> = emptyList()
+)
+
 data class DiceProject(
     val id: String,
     val code: String,
@@ -493,6 +516,96 @@ object DiceSampleData {
             subtitle = "1-on-1 prior-art review with Chitkara IPR cell.",
             domain = "Patent & Grants",
             deadline = "Every Friday"
+        )
+    )
+
+    val achievements = listOf(
+        DiceAchievement(
+            id = "ach-1",
+            title = "Smart India Hackathon · Hardware Winner",
+            category = AchievementCategory.HACKATHONS,
+            badge = "1st Place · National",
+            dateLabel = "Nov 2026",
+            teamOrWinner = "Team VoltSense (Aarav, Kabir, Riya, Dev)",
+            highlightMetric = "₹1,00,000 Cash Prize",
+            shortSummary = "Built a real-time CAN-bus EV battery thermal runaway detector selected #1 at the SIH Grand Finale.",
+            fullDescription = listOf(
+                "Team VoltSense from DICE CUIET won 1st place in the Hardware Edition of Smart India Hackathon among 450+ finalist teams nationwide.",
+                "Their low-cost STM32 + NTC thermistor array predicts cell thermal anomalies 12 minutes earlier than conventional BMS thresholds."
+            ),
+            isFeatured = true,
+            media = listOf(
+                EventPhoto("am-1", "Team VoltSense receiving the SIH trophy on stage", "Grand Finale", 0xFF7F1D1D),
+                EventPhoto("am-2", "Live CAN-bus battery test bench at finale", "Prototype", 0xFF1E293B)
+            )
+        ),
+        DiceAchievement(
+            id = "ach-2",
+            title = "IIT Mandi Xpecto · Autonomous Drone Gold",
+            category = AchievementCategory.TEAMS,
+            badge = "Gold Medal",
+            dateLabel = "Oct 2026",
+            teamOrWinner = "DICE Aerial Robotics Squad",
+            highlightMetric = "Top Precision Score",
+            shortSummary = "Autonomous quadcopter completed GPS-denied indoor payload delivery in 48 seconds.",
+            fullDescription = listOf(
+                "Using optical flow and onboard Jetson Orin Nano vision inference, the DICE Aerial Robotics Squad outperformed 32 university teams at IIT Mandi Xpecto.",
+                "The airframe and carbon-fiber gimbal were fabricated in-house at Turing Block Lab 108."
+            ),
+            isFeatured = true,
+            media = listOf(
+                EventPhoto("am-3", "Autonomous drone hovering during obstacle run", "Flight Demo", 0xFF14532D),
+                EventPhoto("am-4", "DICE Aerial Squad with faculty mentor", "Team Photo", 0xFF3F2E18)
+            )
+        ),
+        DiceAchievement(
+            id = "ach-3",
+            title = "Best Interdisciplinary Innovation Lab Award",
+            category = AchievementCategory.AWARDS,
+            badge = "National Recognition",
+            dateLabel = "Sep 2026",
+            teamOrWinner = "DICE · Chitkara University",
+            highlightMetric = "25+ Student Patents",
+            shortSummary = "Recognized by CII Northern Region for undergraduate hardware prototyping and patent output.",
+            fullDescription = listOf(
+                "DICE CUIET was honored for mentoring over 400 undergraduate students into building deployable hardware prototypes and filing 25+ patents in 2026."
+            ),
+            isFeatured = false,
+            media = listOf(
+                EventPhoto("am-5", "CII Northern Region Innovation Award plaque", "Award", 0xFF78350F)
+            )
+        ),
+        DiceAchievement(
+            id = "ach-4",
+            title = "50th Student Prototype Milestone Reached",
+            category = AchievementCategory.MILESTONES,
+            badge = "Lab Milestone",
+            dateLabel = "Aug 2026",
+            teamOrWinner = "DICE Hardware Incubator",
+            highlightMetric = "50 Deployed Builds",
+            shortSummary = "Crossed 50 working hardware prototypes deployed across campus labs and partner startups.",
+            fullDescription = listOf(
+                "From smart LoRaWAN air-quality nodes to assistive haptic gloves, DICE's 50th student prototype entered campus pilot deployment this semester."
+            ),
+            isFeatured = false
+        ),
+        DiceAchievement(
+            id = "ach-5",
+            title = "Punjab Pollution Control Board · Smart Air Grid",
+            category = AchievementCategory.COLLABORATIONS,
+            badge = "Industry & Govt Collab",
+            dateLabel = "Jul 2026",
+            teamOrWinner = "DICE IoT Guild × PPCB",
+            highlightMetric = "12 Campus & City Nodes",
+            shortSummary = "Deployed solar-powered PM2.5 & NO2 telemetry stations in collaboration with state environmental engineers.",
+            fullDescription = listOf(
+                "A joint initiative between DICE IoT Guild and PPCB engineers to monitor hyper-local air quality across Rajpura and nearby industrial corridors.",
+                "Live telemetry feeds directly into student research datasets."
+            ),
+            isFeatured = true,
+            media = listOf(
+                EventPhoto("am-6", "Solar LoRaWAN air monitoring pole installation", "Field Deployment", 0xFF1E1B4B)
+            )
         )
     )
 }

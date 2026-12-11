@@ -69,6 +69,7 @@ fun HomeScreen(
     onNavigateToTab: (DiceTab) -> Unit,
     onSeeAllEventsClick: () -> Unit,
     onSeeAllAnnouncementsClick: () -> Unit,
+    onOpenAchievementsClick: () -> Unit,
     onAnnouncementClick: (Announcement) -> Unit,
     onEventClick: (DiceEvent) -> Unit,
     modifier: Modifier = Modifier
@@ -186,6 +187,40 @@ fun HomeScreen(
                 openLabsCount = 3,
                 grantsCount = opportunities.size
             )
+        }
+
+        // Hall of Fame Entry
+        item {
+            DiceCard(onClick = onOpenAchievementsClick) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        DiceTagChip(text = "Hall of Fame")
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "DICE Achievements & Wins",
+                            color = DiceInk,
+                            fontSize = 15.sp,
+                            fontFamily = SpaceGroteskFamily,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "SIH winners, drone gold, patents & collaborations",
+                            color = DiceMuted,
+                            fontSize = 12.sp
+                        )
+                    }
+                    Text(
+                        text = "Explore →",
+                        color = DiceRed,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
 
         // 5. Featured DICE Events

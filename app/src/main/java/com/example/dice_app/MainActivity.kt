@@ -50,6 +50,8 @@ import com.example.dice_app.ui.components.DiceIntroOverlay
 import com.example.dice_app.ui.components.DiceTab
 import com.example.dice_app.ui.components.DiceTopBar
 import com.example.dice_app.ui.screens.AcademicDetailsStep
+import com.example.dice_app.ui.screens.AchievementDetailScreen
+import com.example.dice_app.ui.screens.AchievementsScreen
 import com.example.dice_app.ui.screens.AnnouncementDetailScreen
 import com.example.dice_app.ui.screens.AnnouncementsScreen
 import com.example.dice_app.ui.screens.ApplyDiceScreen
@@ -226,6 +228,8 @@ fun DiceApp(
     var selectedAnnouncementId by rememberSaveable { mutableStateOf<String?>(null) }
     var showPastArchiveScreen by rememberSaveable { mutableStateOf(false) }
     var selectedPastEventId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showAchievementsScreen by rememberSaveable { mutableStateOf(false) }
+    var selectedAchievementId by rememberSaveable { mutableStateOf<String?>(null) }
     var announcements by remember { mutableStateOf(DiceSampleData.announcements) }
     var registeredEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var bookmarkedEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -248,12 +252,17 @@ fun DiceApp(
     val selectedPastEvent = selectedPastEventId?.let { id ->
         events.find { it.id == id }
     }
+    val selectedAchievement = selectedAchievementId?.let { id ->
+        DiceSampleData.achievements.find { it.id == id }
+    }
 
     val isFullScreenOverlay = selectedEvent != null ||
         selectedAnnouncement != null ||
         showAnnouncementsList ||
         selectedPastEvent != null ||
-        showPastArchiveScreen
+        showPastArchiveScreen ||
+        selectedAchievement != null ||
+        showAchievementsScreen
 
     BackHandler(enabled = isFullScreenOverlay) {
         when {
@@ -261,6 +270,8 @@ fun DiceApp(
             showAnnouncementsList -> showAnnouncementsList = false
             selectedPastEventId != null -> selectedPastEventId = null
             showPastArchiveScreen -> showPastArchiveScreen = false
+            selectedAchievementId != null -> selectedAchievementId = null
+            showAchievementsScreen -> showAchievementsScreen = false
             selectedEventId != null -> selectedEventId = null
         }
     }
@@ -286,6 +297,8 @@ fun DiceApp(
                     showAnnouncementsList = false
                     selectedPastEventId = null
                     showPastArchiveScreen = false
+                    selectedAchievementId = null
+                    showAchievementsScreen = false
                     selectedTab = tab
                 }
             )
@@ -297,13 +310,24 @@ fun DiceApp(
                 .padding(innerPadding)
         ) {
             AnimatedContent(
-                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedEvent?.id, selectedTab),
+                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedAchievement?.id, showAchievementsScreen, selectedEvent?.id, selectedTab),
                 transitionSpec = {
                     fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
                 },
                 label = "DiceScreenTransition"
             ) { _ ->
-                if (selectedAnnouncement != null) {
+                if (selectedAchievement != null) {
+                    AchievementDetailScreen(
+                        achievement = selectedAchievement,
+                        onBackClick = { selectedAchievementId = null }
+                    )
+                } else if (showAchievementsScreen) {
+                    AchievementsScreen(
+                        achievements = DiceSampleData.achievements,
+                        onBackClick = { showAchievementsScreen = false },
+                        onAchievementClick = { item -> selectedAchievementId = item.id }
+                    )
+                } else if (selectedAnnouncement != null) {
                     AnnouncementDetailScreen(
                         announcement = selectedAnnouncement,
                         onBackClick = { selectedAnnouncementId = null },
@@ -401,6 +425,7 @@ fun DiceApp(
                             onNavigateToTab = { nextTab -> selectedTab = nextTab },
                             onSeeAllEventsClick = { selectedTab = DiceTab.EVENTS },
                             onSeeAllAnnouncementsClick = { showAnnouncementsList = true },
+                            onOpenAchievementsClick = { showAchievementsScreen = true },
                             onAnnouncementClick = { item ->
                                 announcements = announcements.map {
                                     if (it.id == item.id) it.copy(isUnread = false) else it
@@ -450,6 +475,7 @@ fun DiceApp(
                             applicationStatus = diceApplication.status,
                             registeredEventsCount = profile.eventsRegistered + registeredEventIds.size,
                             onOpenApplyDice = { selectedTab = DiceTab.APPLY },
+                            onOpenAchievements = { showAchievementsScreen = true },
                             onEventPassesClick = {
                                 scope.launch { snackbarHostState.showSnackbar("Event passes coming soon") }
                             },
