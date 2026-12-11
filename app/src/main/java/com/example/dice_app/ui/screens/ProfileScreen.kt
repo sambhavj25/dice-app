@@ -71,7 +71,7 @@ import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.DiceYellow
 import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
-private val PROFILE_DEPTS = listOf("CSE", "ECE", "AI & DS", "ME", "EE", "Biotech")
+private val PROFILE_DEPTS = listOf("CSE", "CSE-AIML", "CSE-AIFT", "ECE", "ME")
 private val PROFILE_YEARS = listOf(
     "1st Year" to "Semester 2",
     "2nd Year" to "Semester 4",

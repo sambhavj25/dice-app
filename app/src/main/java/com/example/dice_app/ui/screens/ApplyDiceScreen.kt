@@ -3,7 +3,6 @@ package com.example.dice_app.ui.screens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,11 +13,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -27,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,11 +58,30 @@ import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.DiceYellow
 import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
+private val DICE_BRANCHES = listOf("CSE", "CSE-AIML", "CSE-AIFT", "ECE", "ME")
+
+private val DICE_SEMESTERS = listOf(
+    "Semester 1",
+    "Semester 2",
+    "Semester 3",
+    "Semester 4",
+    "Semester 5",
+    "Semester 6",
+    "Semester 7",
+    "Semester 8"
+)
+
 private val DICE_TRACKS = listOf(
     "Robotics & Embedded",
     "IoT & Edge AI",
     "EV & Power Systems",
-    "VLSI & Hardware"
+    "VLSI & FPGA Design",
+    "AI / ML & Computer Vision",
+    "Drones & Autonomous Systems",
+    "3D Printing & Rapid Prototyping",
+    "Assistive & Biomedical Tech",
+    "Product Design & CAD",
+    "Full-Stack & Cloud IoT"
 )
 
 @Composable
@@ -77,10 +101,23 @@ fun ApplyDiceScreen(
     var rollNumber by rememberSaveable {
         mutableStateOf(application.rollNumber.ifBlank { profile.rollNumber })
     }
-    var branchSemester by rememberSaveable {
-        mutableStateOf(application.branchSemester.ifBlank { "${profile.program} · ${profile.semester}" })
+    var selectedBranch by rememberSaveable {
+        mutableStateOf(
+            DICE_BRANCHES.firstOrNull { it.equals(profile.department, ignoreCase = true) }
+                ?: DICE_BRANCHES.first()
+        )
     }
-    var selectedTrack by rememberSaveable { mutableStateOf(application.track) }
+    var selectedSemester by rememberSaveable {
+        mutableStateOf(
+            DICE_SEMESTERS.firstOrNull { it.equals(profile.semester, ignoreCase = true) }
+                ?: "Semester 4"
+        )
+    }
+    var selectedTrack by rememberSaveable {
+        mutableStateOf(
+            DICE_TRACKS.firstOrNull { it == application.track } ?: DICE_TRACKS.first()
+        )
+    }
     var pitch by rememberSaveable { mutableStateOf(application.pitch) }
     var validationError by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -152,46 +189,44 @@ fun ApplyDiceScreen(
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
-                    FormFieldLabel("Branch & Semester")
-                    OutlinedTextField(
-                        value = branchSemester,
-                        onValueChange = { branchSemester = it; validationError = null },
-                        singleLine = true,
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = diceTextFieldColors()
-                    )
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            FormFieldLabel("Branch")
+                            DiceDropdownField(
+                                selectedValue = selectedBranch,
+                                options = DICE_BRANCHES,
+                                onSelect = {
+                                    selectedBranch = it
+                                    validationError = null
+                                }
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            FormFieldLabel("Semester")
+                            DiceDropdownField(
+                                selectedValue = selectedSemester,
+                                options = DICE_SEMESTERS,
+                                onSelect = {
+                                    selectedSemester = it
+                                    validationError = null
+                                }
+                            )
+                        }
+                    }
 
                     Spacer(modifier = Modifier.height(12.dp))
                     FormFieldLabel("Preferred Lab Track")
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        DICE_TRACKS.forEach { track ->
-                            val isSelected = track == selectedTrack
-                            Surface(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable { selectedTrack = track },
-                                shape = RoundedCornerShape(8.dp),
-                                color = if (isSelected) DiceInk else DiceSurfaceElevated,
-                                border = if (isSelected) null else BorderStroke(1.dp, DiceBorder)
-                            ) {
-                                Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)) {
-                                    Text(
-                                        text = track,
-                                        color = if (isSelected) DiceSurfaceElevated else DiceInk,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
+                    DiceDropdownField(
+                        selectedValue = selectedTrack,
+                        options = DICE_TRACKS,
+                        onSelect = {
+                            selectedTrack = it
+                            validationError = null
                         }
-                    }
+                    )
 
                     Spacer(modifier = Modifier.height(12.dp))
                     FormFieldLabel("What do you want to build at DICE?")
@@ -227,7 +262,7 @@ fun ApplyDiceScreen(
                                     application.copy(
                                         fullName = fullName.trim(),
                                         rollNumber = rollNumber.trim(),
-                                        branchSemester = branchSemester.trim(),
+                                        branchSemester = "$selectedBranch · $selectedSemester",
                                         track = selectedTrack,
                                         pitch = pitch.trim(),
                                         status = ApplicationStatus.PENDING
@@ -382,6 +417,74 @@ private fun FormFieldLabel(text: String) {
         fontWeight = FontWeight.SemiBold
     )
     Spacer(modifier = Modifier.height(4.dp))
+}
+
+@Composable
+private fun DiceDropdownField(
+    selectedValue: String,
+    options: List<String>,
+    onSelect: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .clickable { expanded = true },
+            shape = RoundedCornerShape(10.dp),
+            color = DiceSurfaceElevated,
+            border = BorderStroke(1.dp, DiceBorder)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = selectedValue,
+                    color = DiceInk,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.Outlined.KeyboardArrowDown,
+                    contentDescription = "Select option",
+                    tint = DiceMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = DiceSurfaceElevated
+        ) {
+            options.forEach { option ->
+                val isSelected = option == selectedValue
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = option,
+                            color = if (isSelected) DiceRed else DiceInk,
+                            fontSize = 14.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                        )
+                    },
+                    onClick = {
+                        onSelect(option)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
 }
 
 @Composable

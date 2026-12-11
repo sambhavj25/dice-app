@@ -31,7 +31,7 @@ import com.example.dice_app.ui.theme.DiceInk
 import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
 
-private val DEPARTMENTS = listOf("CSE", "ECE", "AI & DS", "ME", "EE", "Biotech")
+private val DEPARTMENTS = listOf("CSE", "CSE-AIML", "CSE-AIFT", "ECE", "ME")
 private val ACADEMIC_YEARS = listOf(
     "1st Year" to "Semester 2",
     "2nd Year" to "Semester 4",
