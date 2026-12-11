@@ -216,7 +216,7 @@ fun HomeScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "SIH winners, drone gold, patents & collaborations",
+                            text = "Plinth 1st Place, SIH, IITs & ₹11.5L grants",
                             color = DiceMuted,
                             fontSize = 12.sp
                         )

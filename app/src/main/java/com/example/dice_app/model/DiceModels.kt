@@ -23,7 +23,8 @@ data class EventPhoto(
     val id: String,
     val caption: String,
     val tag: String,
-    val accentHex: Long
+    val accentHex: Long,
+    val imageUrl: String? = null
 )
 
 data class PastEventRecap(
@@ -118,12 +119,17 @@ data class DiceOpportunity(
     val applyUrl: String
 )
 
+data class PartnerInstitution(
+    val name: String,
+    val tag: String
+)
+
 enum class AchievementCategory(val label: String) {
     ALL("All"),
     HACKATHONS("Hackathons"),
-    AWARDS("Awards"),
-    MILESTONES("Milestones"),
-    TEAMS("Teams"),
+    COMPETITIONS("Competitions"),
+    AWARDS("Funded & Grants"),
+    MILESTONES("Research & Patents"),
     COLLABORATIONS("Collaborations")
 }
 
@@ -660,92 +666,215 @@ object DiceSampleData {
         )
     )
 
+    val partnerInstitutions = listOf(
+        PartnerInstitution("Chitkara University", "Host Institution"),
+        PartnerInstitution("IIT Mandi", "Xpecto '25 & '26"),
+        PartnerInstitution("IIT Roorkee", "Cognizance '26"),
+        PartnerInstitution("IIT Jodhpur", "3rd Place EdTech"),
+        PartnerInstitution("IIT Ropar", "Awadh-TIF Funded"),
+        PartnerInstitution("LNMIIT Jaipur", "1st Place Plinth '25"),
+        PartnerInstitution("SAP University Alliances", "Hackfest '24"),
+        PartnerInstitution("Shopclues", "Smart Cataloging"),
+        PartnerInstitution("Punjab Pollution Control Board", "Waste Reduction"),
+        PartnerInstitution("NewGen IEDC", "Seed Grants"),
+        PartnerInstitution("CURIN", "Agro Expo"),
+        PartnerInstitution("PSCST", "Vigyaan Manthan")
+    )
+
     val achievements = listOf(
         DiceAchievement(
-            id = "ach-1",
-            title = "Smart India Hackathon · Hardware Winner",
+            id = "ach-plinth-2025",
+            title = "1st Position · Plinth 2025 SUST-AIN-A-THON",
+            category = AchievementCategory.COMPETITIONS,
+            badge = "1st Position",
+            dateLabel = "Jan 2025",
+            teamOrWinner = "DICE Team · LNMIIT Jaipur",
+            highlightMetric = "1st Place Overall",
+            shortSummary = "DICE team won First Position in Plinth 2025 SUST-AIN-A-THON held at LNMIIT Jaipur.",
+            fullDescription = listOf(
+                "Representing DICE Chitkara University at LNMIIT Jaipur (24–26 Jan 2025), the student team secured 1st Position in the sustainability & innovation track."
+            ),
+            isFeatured = true,
+            media = listOf(
+                EventPhoto("am-p1", "DICE team at LNMIIT Plinth 2025", "1st Position", 0xFF7F1D1D, "https://sehjalsaxena.github.io/dice-website/media/competitions/lnmiit-plinth-01.jpg"),
+                EventPhoto("am-p2", "Plinth 2025 project presentation", "Showcase", 0xFF1E293B, "https://sehjalsaxena.github.io/dice-website/media/competitions/lnmiit-plinth-02.jpg")
+            )
+        ),
+        DiceAchievement(
+            id = "ach-sih-2026",
+            title = "Internal Smart India Hackathon (SIH) 2026",
             category = AchievementCategory.HACKATHONS,
-            badge = "1st Place · National",
-            dateLabel = "Nov 2026",
-            teamOrWinner = "Team VoltSense (Aarav, Kabir, Riya, Dev)",
-            highlightMetric = "₹1,00,000 Cash Prize",
-            shortSummary = "Built a real-time CAN-bus EV battery thermal runaway detector selected #1 at the SIH Grand Finale.",
-            fullDescription = listOf(
-                "Team VoltSense from DICE CUIET won 1st place in the Hardware Edition of Smart India Hackathon among 450+ finalist teams nationwide.",
-                "Their low-cost STM32 + NTC thermistor array predicts cell thermal anomalies 12 minutes earlier than conventional BMS thresholds."
-            ),
-            isFeatured = true,
-            media = listOf(
-                EventPhoto("am-1", "Team VoltSense receiving the SIH trophy on stage", "Grand Finale", 0xFF7F1D1D),
-                EventPhoto("am-2", "Live CAN-bus battery test bench at finale", "Prototype", 0xFF1E293B)
-            )
-        ),
-        DiceAchievement(
-            id = "ach-2",
-            title = "IIT Mandi Xpecto · Autonomous Drone Gold",
-            category = AchievementCategory.TEAMS,
-            badge = "Gold Medal",
-            dateLabel = "Oct 2026",
-            teamOrWinner = "DICE Aerial Robotics Squad",
-            highlightMetric = "Top Precision Score",
-            shortSummary = "Autonomous quadcopter completed GPS-denied indoor payload delivery in 48 seconds.",
-            fullDescription = listOf(
-                "Using optical flow and onboard Jetson Orin Nano vision inference, the DICE Aerial Robotics Squad outperformed 32 university teams at IIT Mandi Xpecto.",
-                "The airframe and carbon-fiber gimbal were fabricated in-house at Turing Block Lab 108."
-            ),
-            isFeatured = true,
-            media = listOf(
-                EventPhoto("am-3", "Autonomous drone hovering during obstacle run", "Flight Demo", 0xFF14532D),
-                EventPhoto("am-4", "DICE Aerial Squad with faculty mentor", "Team Photo", 0xFF3F2E18)
-            )
-        ),
-        DiceAchievement(
-            id = "ach-3",
-            title = "Best Interdisciplinary Innovation Lab Award",
-            category = AchievementCategory.AWARDS,
-            badge = "National Recognition",
+            badge = "1,206 Students",
             dateLabel = "Sep 2026",
             teamOrWinner = "DICE · Chitkara University",
-            highlightMetric = "25+ Student Patents",
-            shortSummary = "Recognized by CII Northern Region for undergraduate hardware prototyping and patent output.",
+            highlightMetric = "1,206 Registrations",
+            shortSummary = "Organized Internal SIH 2026 on 12 Sep 2026 with 1,206 interdisciplinary student innovators.",
             fullDescription = listOf(
-                "DICE CUIET was honored for mentoring over 400 undergraduate students into building deployable hardware prototypes and filing 25+ patents in 2026."
+                "The Department of Interdisciplinary Courses in Engineering (DICE), Chitkara University organized the Internal Smart India Hackathon (SIH) 2026 on 12 September 2026 with 1,206 students across departments.",
+                "Enriched by speakers Dr. Naveen Babu (Pro Chancellor Academics), Dr. Nitya Parkash (CEO, Quality New Zealand Education), and Dr. Rajneesh Talwar (Professor & Dean, DICE)."
+            ),
+            isFeatured = true
+        ),
+        DiceAchievement(
+            id = "ach-sih-2025",
+            title = "Internal Smart India Hackathon (SIH) 2025",
+            category = AchievementCategory.HACKATHONS,
+            badge = "1,800 Students",
+            dateLabel = "Sep 2025",
+            teamOrWinner = "DICE × Institute Innovation Council",
+            highlightMetric = "1,800 Participants",
+            shortSummary = "Three-day Internal SIH (23–25 Sep 2025) across CSE, ECE, EE, BBA, BCA & Design.",
+            fullDescription = listOf(
+                "Organized by DICE in association with Institute Innovation Council from 23–25 September 2025 to select top teams for Smart India Hackathon in both software and hardware categories."
             ),
             isFeatured = false,
             media = listOf(
-                EventPhoto("am-5", "CII Northern Region Innovation Award plaque", "Award", 0xFF78350F)
+                EventPhoto("am-sih1", "SIH 2025 hardware & software judging", "SIH 2025", 0xFF1E293B, "https://sehjalsaxena.github.io/dice-website/media/hackathons/smart-india-hackathon-01.jpeg"),
+                EventPhoto("am-sih2", "Student teams pitching prototypes", "SIH 2025", 0xFF7F1D1D, "https://sehjalsaxena.github.io/dice-website/media/hackathons/smart-india-hackathon-02.jpeg")
             )
         ),
         DiceAchievement(
-            id = "ach-4",
-            title = "50th Student Prototype Milestone Reached",
-            category = AchievementCategory.MILESTONES,
-            badge = "Lab Milestone",
-            dateLabel = "Aug 2026",
-            teamOrWinner = "DICE Hardware Incubator",
-            highlightMetric = "50 Deployed Builds",
-            shortSummary = "Crossed 50 working hardware prototypes deployed across campus labs and partner startups.",
+            id = "ach-iit-jodhpur-2026",
+            title = "3rd Position · IIT Jodhpur EdTech Showcase",
+            category = AchievementCategory.COMPETITIONS,
+            badge = "3rd Position",
+            dateLabel = "Jan 2026",
+            teamOrWinner = "DICE Team · IIT Jodhpur",
+            highlightMetric = "3rd Place · IIT Jodhpur",
+            shortSummary = "Chitkara (DICE) secured 3rd Position at IIT Jodhpur's technical showcase.",
             fullDescription = listOf(
-                "From smart LoRaWAN air-quality nodes to assistive haptic gloves, DICE's 50th student prototype entered campus pilot deployment this semester."
+                "Competed against national teams at IIT Jodhpur over a 72-hour showcase and earned 3rd Position for interdisciplinary innovation."
+            ),
+            isFeatured = true,
+            media = listOf(
+                EventPhoto("am-j1", "DICE team at IIT Jodhpur showcase", "3rd Position", 0xFF14532D, "https://sehjalsaxena.github.io/dice-website/media/competitions/iit-jodhpur-showcase.jpeg")
+            )
+        ),
+        DiceAchievement(
+            id = "ach-iit-mandi-2026",
+            title = "IIT Mandi Xpecto 2026 & IIT Roorkee Cognizance",
+            category = AchievementCategory.COMPETITIONS,
+            badge = "National Techfest",
+            dateLabel = "Mar 2026",
+            teamOrWinner = "15-Student DICE Contingent",
+            highlightMetric = "IIT Mandi & IIT Roorkee",
+            shortSummary = "15-member DICE contingent competed in WedTech Hackathon, Messier Marathon, and Cognizance '26.",
+            fullDescription = listOf(
+                "From 13–15 March 2026, DICE teams represented Chitkara University at IIT Mandi Xpecto 2026 and IIT Roorkee Cognizance 2026."
+            ),
+            isFeatured = false,
+            media = listOf(
+                EventPhoto("am-m1", "DICE contingent at IIT Mandi Xpecto 2026", "Xpecto '26", 0xFF1E1B4B, "https://sehjalsaxena.github.io/dice-website/media/competitions/iit-mandi-xpecto-01.jpeg")
+            )
+        ),
+        DiceAchievement(
+            id = "ach-grant-farming",
+            title = "AI-Driven Precision Farming with IoT & GIS",
+            category = AchievementCategory.AWARDS,
+            badge = "₹6,50,000 Grant",
+            dateLabel = "Ongoing",
+            teamOrWinner = "Mentor: Dr. Rajneesh Talwar",
+            highlightMetric = "Awadh IIT Ropar-TIF",
+            shortSummary = "₹6,50,000 funded research & prototype grant sponsored by Awadh IIT Ropar-TIF.",
+            fullDescription = listOf(
+                "Funded by Awadh IIT Ropar-TIF (₹6,50,000) under Dr. Rajneesh Talwar to build AI-driven precision agriculture telemetry combining IoT sensors and GIS mapping."
+            ),
+            isFeatured = true
+        ),
+        DiceAchievement(
+            id = "ach-grant-newgen",
+            title = "NewGen IEDC Seed Grants (E-Bike, Cold Storage, Wheelchair)",
+            category = AchievementCategory.AWARDS,
+            badge = "₹5,00,000 Total",
+            dateLabel = "Completed & Ongoing",
+            teamOrWinner = "Mentor: Dr. Rajneesh Talwar",
+            highlightMetric = "3 NewGen IEDC Grants",
+            shortSummary = "E-Bike (₹2,00,000), Cold Storage (₹1,50,000), and Voice-Control Smart Wheelchair (₹1,50,000).",
+            fullDescription = listOf(
+                "Three hardware prototypes funded by NewGen IEDC under Dr. Rajneesh Talwar: E-Bike (₹2,00,000, Completed), Cold Storage (₹1,50,000, Completed), and Affordable Remote/Voice Control Smart Wheelchair (₹1,50,000, Ongoing)."
             ),
             isFeatured = false
         ),
         DiceAchievement(
-            id = "ach-5",
-            title = "Punjab Pollution Control Board · Smart Air Grid",
-            category = AchievementCategory.COLLABORATIONS,
-            badge = "Industry & Govt Collab",
-            dateLabel = "Jul 2026",
-            teamOrWinner = "DICE IoT Guild × PPCB",
-            highlightMetric = "12 Campus & City Nodes",
-            shortSummary = "Deployed solar-powered PM2.5 & NO2 telemetry stations in collaboration with state environmental engineers.",
+            id = "ach-patents-2026",
+            title = "20 Patents & 9 Research Publications",
+            category = AchievementCategory.MILESTONES,
+            badge = "IP & Research",
+            dateLabel = "2023 – 2026",
+            teamOrWinner = "DICE Faculty & Student Inventors",
+            highlightMetric = "20 Patents · 9 Papers",
+            shortSummary = "20 published/filed patents and 9 indexed research publications across IoT, EVs, and Edge AI.",
             fullDescription = listOf(
-                "A joint initiative between DICE IoT Guild and PPCB engineers to monitor hyper-local air quality across Rajpura and nearby industrial corridors.",
-                "Live telemetry feeds directly into student research datasets."
+                "DICE students and faculty have authored 20 patents and 9 research publications with QPS peaking at 99.33 in 2024 and ongoing 2026 research output."
             ),
-            isFeatured = true,
+            isFeatured = false
+        ),
+        DiceAchievement(
+            id = "ach-sap-hackfest",
+            title = "SAP National Hackfest '24 Regional Round",
+            category = AchievementCategory.COLLABORATIONS,
+            badge = "97 Teams · ~380 Students",
+            dateLabel = "Apr 2024",
+            teamOrWinner = "DICE × SAP University Alliances",
+            highlightMetric = "3 Industry Themes",
+            shortSummary = "Hosted SAP Hackfest '24 at Exploretorium on Disaster Management, Green Credits, and Renewable Energy.",
+            fullDescription = listOf(
+                "Hosted on 23 April 2024 at Exploretorium with 97 teams (~380 students) judged by 6 joint industry-academic panels led by Mr. Rahul Sachdev (SAP) and Dr. Rajneesh Talwar (Dean DICE)."
+            ),
+            isFeatured = false,
             media = listOf(
-                EventPhoto("am-6", "Solar LoRaWAN air monitoring pole installation", "Field Deployment", 0xFF1E1B4B)
+                EventPhoto("am-sap1", "SAP Hackfest '24 at Exploretorium", "SAP Hackfest", 0xFF3F2E18, "https://sehjalsaxena.github.io/dice-website/media/hackathons/sap-hackfest-01.jpg")
+            )
+        ),
+        DiceAchievement(
+            id = "ach-shopclues",
+            title = "Smart Cataloging Hackathon with Shopclues",
+            category = AchievementCategory.COLLABORATIONS,
+            badge = "Industry Collab",
+            dateLabel = "2024",
+            teamOrWinner = "DICE Explore Lab × Shopclues",
+            highlightMetric = "2-Day Buildathon",
+            shortSummary = "Two-day digital cataloging hackathon mentored by Shopclues industry engineers and Dr. Rajneesh Talwar.",
+            fullDescription = listOf(
+                "Students collaborated with Shopclues mentors over two days of web development, mentoring rounds, and final judging."
+            ),
+            isFeatured = false,
+            media = listOf(
+                EventPhoto("am-sc1", "Shopclues Smart Cataloging Hackathon", "Shopclues", 0xFF1F2937, "https://sehjalsaxena.github.io/dice-website/media/hackathons/smart-cataloging-01.jpeg")
+            )
+        ),
+        DiceAchievement(
+            id = "ach-ppcb-2023",
+            title = "Waste Reduction Hackathon with PPCB",
+            category = AchievementCategory.COLLABORATIONS,
+            badge = "Govt Collaboration",
+            dateLabel = "2023",
+            teamOrWinner = "DICE × Punjab Pollution Control Board",
+            highlightMetric = "Hardware & Software Tracks",
+            shortSummary = "2-day sustainability hackathon with PPCB engineers and Dr. Madhu Chitkara, Pro Chancellor.",
+            fullDescription = listOf(
+                "Evaluated by Mr. Rajeev Goyal and Er. Rohit Singla (PPCB) alongside Dr. Rajneesh Talwar, awarding winners across water contamination and PET plastic degradation tracks."
+            ),
+            isFeatured = false,
+            media = listOf(
+                EventPhoto("am-pp1", "PPCB Waste Reduction Hackathon awards", "PPCB", 0xFF14532D, "https://sehjalsaxena.github.io/dice-website/media/hackathons/punjab-pollution-01.jpg")
+            )
+        ),
+        DiceAchievement(
+            id = "ach-legacy-wins",
+            title = "15+ National Podium Finishes (2022 – 2025)",
+            category = AchievementCategory.COMPETITIONS,
+            badge = "1st / 2nd / 3rd Places",
+            dateLabel = "2022 – 2025",
+            teamOrWinner = "DICE Competition Squads",
+            highlightMetric = "IITs, IISF, MoHUA & More",
+            shortSummary = "Podiums at TechQuake (1st/2nd/3rd), Hack IT Sapiens (1st/2nd), IIT Ropar (3rd), FITT-IIT Delhi (3rd), IISF Bhopal (3rd) & Swach Challenge (3rd).",
+            fullDescription = listOf(
+                "Highlights include: CURIN Agro Expo 2025 (2nd & 3rd), TechQuake 2023 (1st, 2nd & 3rd), Hack IT Sapiens Jaipur 2023 (1st & 2nd), IIT Ropar Energy Conservation Week (3rd), India International Science Festival Bhopal (3rd), Swach Technology Challenge MoHUA (3rd), FITT-IIT Delhi Tech. Future Hackathon (3rd), and CentuRITon Bengaluru (3rd)."
+            ),
+            isFeatured = false,
+            media = listOf(
+                EventPhoto("am-l1", "CURIN Agro Expo e-bike showcase", "Agro Expo", 0xFF78350F, "https://sehjalsaxena.github.io/dice-website/media/hero/hero-10-electric-bike.jpg")
             )
         )
     )

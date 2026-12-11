@@ -328,7 +328,7 @@ fun ProfileScreen(
                     ProfileMenuRow(
                         icon = Icons.Outlined.Star,
                         title = "DICE Hall of Fame",
-                        trailingText = "14 Wins",
+                        trailingText = "19+ Events",
                         onClick = onOpenAchievements,
                         showArrow = true
                     )

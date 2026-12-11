@@ -7,6 +7,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dice_app.model.AchievementCategory
 import com.example.dice_app.model.DiceAchievement
+import com.example.dice_app.model.DiceSampleData
 import com.example.dice_app.model.EventPhoto
 import com.example.dice_app.ui.components.DiceCard
 import com.example.dice_app.ui.components.DiceLogoMark
@@ -66,6 +70,7 @@ import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AchievementsScreen(
     achievements: List<DiceAchievement>,
@@ -159,9 +164,9 @@ fun AchievementsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            HallOfFameStat("50+", "Prototypes", Modifier.weight(1f))
-                            HallOfFameStat("25+", "Patents Filed", Modifier.weight(1f))
-                            HallOfFameStat("14", "National Wins", Modifier.weight(1f))
+                            HallOfFameStat("19", "Competitions", Modifier.weight(1f))
+                            HallOfFameStat("20", "Patents", Modifier.weight(1f))
+                            HallOfFameStat("₹11.5L", "Grants", Modifier.weight(1f))
                         }
                     }
                 }
@@ -224,6 +229,27 @@ fun AchievementsScreen(
                     achievement = achievement,
                     onClick = { onAchievementClick(achievement) }
                 )
+            }
+
+            item {
+                DiceCard {
+                    Text(
+                        text = "Partner Institutions & Collaborators",
+                        color = DiceInk,
+                        fontSize = 15.sp,
+                        fontFamily = SpaceGroteskFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        DiceSampleData.partnerInstitutions.forEach { partner ->
+                            DiceTagChip(text = "${partner.name} · ${partner.tag}")
+                        }
+                    }
+                }
             }
         }
     }
@@ -387,6 +413,7 @@ fun AchievementDetailScreen(
     modifier: Modifier = Modifier
 ) {
     var activePhoto by remember { mutableStateOf<EventPhoto?>(null) }
+    val uriHandler = LocalUriHandler.current
 
     Column(
         modifier = modifier
@@ -590,8 +617,15 @@ fun AchievementDetailScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { activePhoto = null }) {
-                    Text("Close", color = Color(0xFFFACC15), fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (photo.imageUrl != null) {
+                        TextButton(onClick = { uriHandler.openUri(photo.imageUrl) }) {
+                            Text("Open Photo ↗", color = Color(0xFFFAF8F4), fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    TextButton(onClick = { activePhoto = null }) {
+                        Text("Close", color = Color(0xFFFACC15), fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         )
