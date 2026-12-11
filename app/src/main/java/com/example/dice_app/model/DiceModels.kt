@@ -186,6 +186,33 @@ data class IdeaSubmission(
     val reviewerNote: String? = null
 )
 
+enum class NotificationType(val label: String) {
+    ANNOUNCEMENT("Announcement"),
+    EVENT("New Event"),
+    DEADLINE("Deadline"),
+    REMINDER("Event Reminder"),
+    ALERT("Venue / Alert")
+}
+
+data class DiceNotification(
+    val id: String,
+    val type: NotificationType,
+    val title: String,
+    val message: String,
+    val timeAgo: String,
+    val isUnread: Boolean = true,
+    val targetId: String? = null
+)
+
+data class NotificationPreferences(
+    val pushEnabled: Boolean = true,
+    val newAnnouncements: Boolean = true,
+    val newEvents: Boolean = true,
+    val opportunityDeadlines: Boolean = true,
+    val eventReminders: Boolean = true,
+    val cancellationAndVenueAlerts: Boolean = true
+)
+
 data class StudentProfile(
     val initials: String,
     val name: String,
@@ -758,6 +785,54 @@ object DiceSampleData {
             status = IdeaSubmissionStatus.DECLINED,
             submittedAt = "25 Nov 2026",
             reviewerNote = "High-voltage benches require faculty/safety supervision per university policy."
+        )
+    )
+
+    val notifications = listOf(
+        DiceNotification(
+            id = "not-1",
+            type = NotificationType.ALERT,
+            title = "Schedule Update: VLSI & FPGA Clinic",
+            message = "Rescheduled from 20 Dec to 24 Dec (2:00 PM) at Picasso Block Lab 302.",
+            timeAgo = "30m ago",
+            isUnread = true,
+            targetId = "evt-3"
+        ),
+        DiceNotification(
+            id = "not-2",
+            type = NotificationType.ANNOUNCEMENT,
+            title = "New Announcement: Winter Lab Briefing",
+            message = "Mandatory ID card & safety induction before 16 Dec at Lab 101.",
+            timeAgo = "2h ago",
+            isUnread = true,
+            targetId = "ann-0"
+        ),
+        DiceNotification(
+            id = "not-3",
+            type = NotificationType.DEADLINE,
+            title = "Deadline Soon: Robocon Bot Trials",
+            message = "Applications close on 22 Dec 2026. Submit your portfolio link.",
+            timeAgo = "4h ago",
+            isUnread = true,
+            targetId = "opp-4"
+        ),
+        DiceNotification(
+            id = "not-4",
+            type = NotificationType.EVENT,
+            title = "New Event: Embedded AI & Edge Robotics",
+            message = "18 Dec · 10:00 AM at Turing Block Lab 204. Seats filling fast.",
+            timeAgo = "1d ago",
+            isUnread = false,
+            targetId = "evt-1"
+        ),
+        DiceNotification(
+            id = "not-5",
+            type = NotificationType.REMINDER,
+            title = "Reminder: DICE Winter Hardware Sprint",
+            message = "Starts 21 Dec at 09:30 AM in Exploretorium Hall.",
+            timeAgo = "2d ago",
+            isUnread = false,
+            targetId = "evt-2"
         )
     )
 }

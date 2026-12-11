@@ -46,6 +46,8 @@ import com.example.dice_app.model.DiceSampleData
 import com.example.dice_app.model.EventFeedback
 import com.example.dice_app.model.IdeaSubmission
 import com.example.dice_app.model.IdeaSubmissionStatus
+import com.example.dice_app.model.NotificationPreferences
+import com.example.dice_app.model.NotificationType
 import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceBottomBar
 import com.example.dice_app.ui.components.DiceIntroOverlay
@@ -66,6 +68,7 @@ import com.example.dice_app.ui.screens.IdentityOtpStep
 import com.example.dice_app.ui.screens.InterestSelectionScreen
 import com.example.dice_app.ui.screens.LoginScreen
 import com.example.dice_app.ui.screens.NameInputStep
+import com.example.dice_app.ui.screens.NotificationsScreen
 import com.example.dice_app.ui.screens.OpportunitiesScreen
 import com.example.dice_app.ui.screens.OpportunityDetailScreen
 import com.example.dice_app.ui.screens.PastEventDetailScreen
@@ -244,6 +247,10 @@ fun DiceApp(
     var showCalendarScreen by rememberSaveable { mutableStateOf(false) }
     var showIdeaBoxScreen by rememberSaveable { mutableStateOf(false) }
     var ideaSubmissions by remember { mutableStateOf(DiceSampleData.ideaSubmissions) }
+    var showNotificationsScreen by rememberSaveable { mutableStateOf(false) }
+    var openNotificationPrefs by rememberSaveable { mutableStateOf(false) }
+    var notifications by remember { mutableStateOf(DiceSampleData.notifications) }
+    var notificationPreferences by remember { mutableStateOf(NotificationPreferences()) }
     var announcements by remember { mutableStateOf(DiceSampleData.announcements) }
     var registeredEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var bookmarkedEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -251,7 +258,6 @@ fun DiceApp(
     var eventFeedbacks by remember { mutableStateOf(mapOf<String, EventFeedback>()) }
     var appliedProjectIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var diceApplication by remember { mutableStateOf(DiceApplication()) }
-    var showNotificationsSheet by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -284,7 +290,8 @@ fun DiceApp(
         showOpportunitiesScreen ||
         showSearchScreen ||
         showCalendarScreen ||
-        showIdeaBoxScreen
+        showIdeaBoxScreen ||
+        showNotificationsScreen
 
     BackHandler(enabled = isFullScreenOverlay) {
         when {
@@ -299,6 +306,7 @@ fun DiceApp(
             selectedEventId != null -> selectedEventId = null
             showCalendarScreen -> showCalendarScreen = false
             showIdeaBoxScreen -> showIdeaBoxScreen = false
+            showNotificationsScreen -> showNotificationsScreen = false
             showSearchScreen -> showSearchScreen = false
         }
     }
@@ -310,9 +318,12 @@ fun DiceApp(
         topBar = {
             if (!isFullScreenOverlay) {
                 DiceTopBar(
-                    hasUnreadNotifications = announcements.any { !it.isArchived && it.isUnread },
+                    hasUnreadNotifications = notifications.any { it.isUnread },
                     onSearchClick = { showSearchScreen = true },
-                    onNotificationClick = { showNotificationsSheet = true }
+                    onNotificationClick = {
+                        openNotificationPrefs = false
+                        showNotificationsScreen = true
+                    }
                 )
             }
         },
@@ -332,6 +343,7 @@ fun DiceApp(
                     showSearchScreen = false
                     showCalendarScreen = false
                     showIdeaBoxScreen = false
+                    showNotificationsScreen = false
                     selectedTab = tab
                 }
             )
@@ -343,7 +355,7 @@ fun DiceApp(
                 .padding(innerPadding)
         ) {
             AnimatedContent(
-                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedAchievement?.id, showAchievementsScreen, selectedOpportunity?.id, showOpportunitiesScreen, showSearchScreen, showCalendarScreen, showIdeaBoxScreen, selectedEvent?.id, selectedTab),
+                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedAchievement?.id, showAchievementsScreen, selectedOpportunity?.id, showOpportunitiesScreen, showSearchScreen, showCalendarScreen, showIdeaBoxScreen, showNotificationsScreen, selectedEvent?.id, selectedTab),
                 transitionSpec = {
                     fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
                 },
@@ -376,6 +388,40 @@ fun DiceApp(
                         },
                         onBackClick = { showOpportunitiesScreen = false },
                         onOpportunityClick = { opp -> selectedOpportunityId = opp.id }
+                    )
+                } else if (showNotificationsScreen) {
+                    NotificationsScreen(
+                        notifications = notifications,
+                        preferences = notificationPreferences,
+                        initialShowPreferences = openNotificationPrefs,
+                        onBackClick = { showNotificationsScreen = false },
+                        onNotificationClick = { notif ->
+                            notifications = notifications.map {
+                                if (it.id == notif.id) it.copy(isUnread = false) else it
+                            }
+                            when (notif.type) {
+                                NotificationType.ANNOUNCEMENT -> {
+                                    if (notif.targetId != null) selectedAnnouncementId = notif.targetId
+                                }
+                                NotificationType.DEADLINE -> {
+                                    if (notif.targetId != null) selectedOpportunityId = notif.targetId
+                                }
+                                NotificationType.EVENT,
+                                NotificationType.REMINDER,
+                                NotificationType.ALERT -> {
+                                    if (notif.targetId != null) selectedEventId = notif.targetId
+                                }
+                            }
+                        },
+                        onMarkAllRead = {
+                            notifications = notifications.map { it.copy(isUnread = false) }
+                        },
+                        onUpdatePreferences = { updated ->
+                            notificationPreferences = updated
+                        },
+                        onPushStatusMessage = { msg ->
+                            scope.launch { snackbarHostState.showSnackbar(msg) }
+                        }
                     )
                 } else if (showIdeaBoxScreen) {
                     IdeaBoxScreen(
@@ -607,6 +653,10 @@ fun DiceApp(
                             onOpenAchievements = { showAchievementsScreen = true },
                             onOpenCalendar = { showCalendarScreen = true },
                             onOpenIdeaBox = { showIdeaBoxScreen = true },
+                            onOpenNotificationPrefs = {
+                                openNotificationPrefs = true
+                                showNotificationsScreen = true
+                            },
                             onEventPassesClick = {
                                 scope.launch { snackbarHostState.showSnackbar("Event passes coming soon") }
                             },
@@ -617,52 +667,6 @@ fun DiceApp(
                         )
                     }
                 }
-            }
-        }
-    }
-
-    if (showNotificationsSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showNotificationsSheet = false },
-            containerColor = DiceSurfaceElevated
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "Notifications",
-                    color = DiceInk,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                HorizontalDivider(thickness = 1.dp, color = DiceBorder)
-                DiceSampleData.announcements.forEach { item ->
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = item.title,
-                            color = DiceInk,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = item.description,
-                            color = DiceMuted,
-                            fontSize = 14.sp,
-                            lineHeight = 20.sp
-                        )
-                        Text(
-                            text = item.timeAgo,
-                            color = DiceMuted,
-                            fontSize = 11.sp
-                        )
-                    }
-                    HorizontalDivider(thickness = 0.75.dp, color = DiceBorder)
-                }
-                Spacer(modifier = Modifier.height(4.dp))
             }
         }
     }

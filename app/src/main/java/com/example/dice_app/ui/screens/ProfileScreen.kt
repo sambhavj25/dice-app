@@ -71,6 +71,7 @@ fun ProfileScreen(
     onOpenAchievements: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
     onOpenIdeaBox: () -> Unit = {},
+    onOpenNotificationPrefs: () -> Unit = {},
     onEventPassesClick: () -> Unit = {},
     onLabBookingsClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
@@ -201,6 +202,13 @@ fun ProfileScreen(
                         icon = Icons.Outlined.Info,
                         title = "IdeaBox · Ideas & Feedback",
                         onClick = onOpenIdeaBox,
+                        showArrow = true
+                    )
+                    HorizontalDivider(thickness = 1.dp, color = DiceBorder)
+                    ProfileMenuRow(
+                        icon = Icons.Outlined.Info,
+                        title = "Notification Preferences",
+                        onClick = onOpenNotificationPrefs,
                         showArrow = true
                     )
                     HorizontalDivider(thickness = 1.dp, color = DiceBorder)
