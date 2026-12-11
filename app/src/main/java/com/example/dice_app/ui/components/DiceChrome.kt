@@ -81,10 +81,10 @@ fun HazardStripeBar(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .height(4.dp)
+            .height(9.dp)
             .clip(RoundedCornerShape(99.dp))
             .drawWithCache {
-                val stripeWidth = 7.dp.toPx()
+                val stripeWidth = 10.dp.toPx()
                 val step = stripeWidth * 2f
                 val stripesPath = Path().apply {
                     var x = -size.height * 2f

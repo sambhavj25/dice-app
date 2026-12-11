@@ -354,10 +354,10 @@ private fun IntroHazardBar(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .height(5.dp)
+            .height(10.dp)
             .clip(RoundedCornerShape(99.dp))
             .drawWithCache {
-                val stripeWidth = 8.dp.toPx()
+                val stripeWidth = 11.dp.toPx()
                 val step = stripeWidth * 2f
                 val stripesPath = Path().apply {
                     var x = -size.height * 2f
