@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import android.util.Patterns
+import com.example.dice_app.model.DiceSampleData
+import com.example.dice_app.model.StudentProfile
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -26,6 +28,15 @@ object AuthRepository {
     private const val PREFS_NAME = "dice_supabase_auth"
     private const val KEY_ACCESS_TOKEN = "access_token"
     private const val KEY_USER_EMAIL = "user_email"
+    private const val KEY_ONBOARDED = "onboarding_completed"
+    private const val KEY_VERIFIED = "identity_verified"
+    private const val KEY_FULL_NAME = "profile_full_name"
+    private const val KEY_ROLL_NUMBER = "profile_roll_number"
+    private const val KEY_DEPARTMENT = "profile_department"
+    private const val KEY_ACADEMIC_YEAR = "profile_academic_year"
+    private const val KEY_SEMESTER = "profile_semester"
+    private const val KEY_CAMPUS = "profile_campus"
+    private const val KEY_INTERESTS = "profile_interests"
 
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -147,6 +158,66 @@ object AuthRepository {
 
     fun signOut() {
         prefs?.edit()?.clear()?.apply()
+    }
+
+    fun isOnboardingCompleted(): Boolean =
+        prefs?.getBoolean(KEY_ONBOARDED, false) ?: false
+
+    fun saveOnboardingProfile(
+        email: String,
+        fullName: String,
+        rollNumber: String,
+        department: String,
+        academicYear: String,
+        semester: String,
+        campus: String,
+        interests: List<String>
+    ) {
+        prefs?.edit()
+            ?.putString(KEY_USER_EMAIL, email)
+            ?.putBoolean(KEY_VERIFIED, true)
+            ?.putBoolean(KEY_ONBOARDED, true)
+            ?.putString(KEY_FULL_NAME, fullName.trim())
+            ?.putString(KEY_ROLL_NUMBER, rollNumber.trim())
+            ?.putString(KEY_DEPARTMENT, department)
+            ?.putString(KEY_ACADEMIC_YEAR, academicYear)
+            ?.putString(KEY_SEMESTER, semester)
+            ?.putString(KEY_CAMPUS, campus)
+            ?.putString(KEY_INTERESTS, interests.joinToString("|"))
+            ?.apply()
+    }
+
+    fun loadStudentProfile(): StudentProfile {
+        val base = DiceSampleData.profile
+        val p = prefs ?: return base
+        val savedName = p.getString(KEY_FULL_NAME, null)?.takeIf { it.isNotBlank() } ?: return base
+        val savedEmail = p.getString(KEY_USER_EMAIL, null) ?: base.email
+        val savedRoll = p.getString(KEY_ROLL_NUMBER, null)?.takeIf { it.isNotBlank() } ?: base.rollNumber
+        val dept = p.getString(KEY_DEPARTMENT, null) ?: base.department
+        val year = p.getString(KEY_ACADEMIC_YEAR, null) ?: base.academicYear
+        val sem = p.getString(KEY_SEMESTER, null) ?: base.semester
+        val campus = p.getString(KEY_CAMPUS, null) ?: base.campus
+        val rawInterests = p.getString(KEY_INTERESTS, null).orEmpty()
+        val interests = if (rawInterests.isBlank()) base.interests else rawInterests.split("|").filter { it.isNotBlank() }
+        val parts = savedName.trim().split(Regex("\\s+"))
+        val initials = parts.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "ST" }
+        val firstName = parts.firstOrNull() ?: savedName
+
+        return base.copy(
+            initials = initials,
+            name = savedName,
+            firstName = firstName,
+            rollNumber = savedRoll,
+            email = savedEmail,
+            program = "B.E. $dept",
+            department = dept,
+            academicYear = year,
+            semester = sem,
+            badgeLabel = "$dept · $year",
+            interests = interests,
+            isIdentityVerified = p.getBoolean(KEY_VERIFIED, true),
+            campus = campus
+        )
     }
 
     private fun saveSession(accessToken: String, email: String) {

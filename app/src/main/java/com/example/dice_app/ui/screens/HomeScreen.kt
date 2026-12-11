@@ -54,15 +54,16 @@ fun HomeScreen(
             .fillMaxSize()
             .background(DiceBackground),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             Column {
                 Text(
                     text = "Good morning, ${profile.firstName}",
                     color = DiceInk,
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 23.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.3).sp
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 DiceTagChip(text = profile.badgeLabel)
@@ -70,7 +71,7 @@ fun HomeScreen(
         }
 
         item {
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -79,7 +80,7 @@ fun HomeScreen(
                 Text(
                     text = "Latest announcements",
                     color = DiceInk,
-                    fontSize = 17.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Box(
@@ -92,7 +93,7 @@ fun HomeScreen(
                     Text(
                         text = announcements.size.toString(),
                         color = DiceInk,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -113,7 +114,7 @@ fun HomeScreen(
                 Text(
                     text = "Upcoming events",
                     color = DiceInk,
-                    fontSize = 17.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
@@ -163,7 +164,8 @@ private fun AnnouncementCard(announcement: Announcement) {
                     text = announcement.title,
                     color = DiceInk,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 20.sp
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
@@ -174,7 +176,7 @@ private fun AnnouncementCard(announcement: Announcement) {
                 fontFamily = FontFamily.Monospace
             )
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(5.dp))
         Text(
             text = announcement.description,
             color = DiceMuted,

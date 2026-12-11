@@ -58,23 +58,24 @@ fun EventsScreen(
             .fillMaxSize()
             .background(DiceBackground),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             Column {
                 Text(
                     text = "Events",
                     color = DiceInk,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.3).sp
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = "Workshops, hackathons, and lab sessions",
                     color = DiceMuted,
                     fontSize = 13.sp
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -91,7 +92,7 @@ fun EventsScreen(
                             color = if (isSelected) DiceInk else DiceSurface,
                             border = if (isSelected) null else BorderStroke(1.dp, DiceBorder)
                         ) {
-                            Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)) {
+                            Box(modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)) {
                                 Text(
                                     text = category.label,
                                     color = if (isSelected) DiceSurfaceElevated else DiceInk,

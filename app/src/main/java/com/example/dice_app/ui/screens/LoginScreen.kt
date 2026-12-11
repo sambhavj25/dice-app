@@ -41,8 +41,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dice_app.auth.AuthRepository
 import com.example.dice_app.auth.AuthResult
-import com.example.dice_app.ui.components.DiceLogoMark
 import com.example.dice_app.ui.components.DiceTagChip
+import com.example.dice_app.ui.components.DiceWordmarkLogo
 import com.example.dice_app.ui.components.HazardStripeBar
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
@@ -78,24 +78,16 @@ fun LoginScreen(
                 .padding(horizontal = 20.dp, vertical = 28.dp),
             verticalArrangement = Arrangement.Center
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                DiceLogoMark()
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(
-                        text = "DICE",
-                        color = DiceInk,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "CHITKARA · CUIET",
-                        color = DiceMuted,
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 0.8.sp
-                    )
-                }
+            Column {
+                DiceWordmarkLogo(modifier = Modifier.height(42.dp))
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "CHITKARA · CUIET",
+                    color = DiceMuted,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 0.9.sp
+                )
             }
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -105,15 +97,16 @@ fun LoginScreen(
             Text(
                 text = if (isSignUpMode) "Create DICE account" else "Sign in to DICE",
                 color = DiceInk,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 30.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.5).sp
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "Use your official @chitkara.edu.in email to access announcements, events, and lab projects.",
                 color = DiceMuted,
-                fontSize = 13.sp,
-                lineHeight = 18.sp
+                fontSize = 14.sp,
+                lineHeight = 20.sp
             )
 
             Spacer(modifier = Modifier.height(20.dp))
@@ -128,7 +121,7 @@ fun LoginScreen(
                     Text(
                         text = "Chitkara Email (@chitkara.edu.in)",
                         color = DiceInk,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(6.dp))
@@ -159,7 +152,7 @@ fun LoginScreen(
                     Text(
                         text = "Password",
                         color = DiceInk,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.height(6.dp))
@@ -225,8 +218,8 @@ fun LoginScreen(
                         enabled = !isLoading,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(10.dp),
+                            .height(52.dp),
+                        shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = DiceRed,
                             contentColor = DiceSurfaceElevated

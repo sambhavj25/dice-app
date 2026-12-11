@@ -132,9 +132,10 @@ fun EventDetailScreen(
             Text(
                 text = event.title,
                 color = DiceInk,
-                fontSize = 24.sp,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                lineHeight = 30.sp
+                lineHeight = 28.sp,
+                letterSpacing = (-0.3).sp
             )
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -193,7 +194,7 @@ fun EventDetailScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
+                    .height(46.dp),
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = if (isRegistered) DiceInk else DiceRed,
@@ -202,7 +203,7 @@ fun EventDetailScreen(
             ) {
                 Text(
                     text = if (isRegistered) "Registered · Open Form ↗" else "Register (External Form) ↗",
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
             }

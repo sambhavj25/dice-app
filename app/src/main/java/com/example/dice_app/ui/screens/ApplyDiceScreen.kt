@@ -87,17 +87,18 @@ fun ApplyDiceScreen(
             .fillMaxSize()
             .background(DiceBackground),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             Column {
                 Text(
                     text = "Apply to DICE",
                     color = DiceInk,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.3).sp
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = "Join Chitkara's interdisciplinary hardware & research labs",
                     color = DiceMuted,
@@ -349,7 +350,7 @@ private fun ApplicationStatusCard(
         )
 
         if (status == ApplicationStatus.ACCEPTED) {
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Button(
                 onClick = onJoinWhatsapp,
                 modifier = Modifier

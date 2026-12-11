@@ -104,12 +104,18 @@ fun HazardStripeBar(modifier: Modifier = Modifier) {
 @Composable
 fun DiceLogoMark(modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(id = R.drawable.ic_launcher_foreground),
+        painter = painterResource(id = R.drawable.ic_dice_cube),
+        contentDescription = "DICE Cube Logo",
+        modifier = modifier.size(32.dp)
+    )
+}
+
+@Composable
+fun DiceWordmarkLogo(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(id = R.drawable.ic_dice_wordmark_logo),
         contentDescription = "DICE Logo",
-        modifier = modifier
-            .size(34.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF0D0D10))
+        modifier = modifier.height(30.dp)
     )
 }
 
@@ -132,25 +138,15 @@ fun DiceTopBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                DiceLogoMark()
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(
-                        text = "DICE",
-                        color = DiceInk,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        lineHeight = 17.sp
-                    )
-                    Text(
-                        text = "CHITKARA · CUIET",
-                        color = DiceMuted,
-                        fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 0.8.sp
-                    )
-                }
+            Column {
+                DiceWordmarkLogo(modifier = Modifier.height(28.dp))
+                Text(
+                    text = "CHITKARA · CUIET",
+                    color = DiceMuted,
+                    fontSize = 10.sp,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 0.8.sp
+                )
             }
 
             Surface(
@@ -160,6 +156,7 @@ fun DiceTopBar(
                     .clickable(onClick = onNotificationClick),
                 shape = RoundedCornerShape(10.dp),
                 color = DiceSurfaceElevated,
+                shadowElevation = 0.5.dp,
                 border = BorderStroke(1.dp, DiceBorder)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -200,7 +197,7 @@ fun DiceBottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 8.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -256,7 +253,7 @@ fun DiceBottomBar(
                         color = tint,
                         fontSize = 11.sp,
                         maxLines = 1,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                     )
                 }
             }
@@ -290,6 +287,7 @@ fun DiceCard(
         modifier = clickableModifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         color = DiceSurface,
+        shadowElevation = 1.dp,
         border = BorderStroke(1.dp, DiceBorder)
     ) {
         Column(
@@ -343,12 +341,13 @@ fun EventSummaryCard(
                 fontFamily = FontFamily.Monospace
             )
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = event.title,
             color = DiceInk,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.Bold
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            lineHeight = 20.sp
         )
         Spacer(modifier = Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {

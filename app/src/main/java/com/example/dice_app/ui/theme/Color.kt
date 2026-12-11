@@ -2,17 +2,17 @@ package com.example.dice_app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// DICE Brand & Surface Tokens
-val DiceBackground = Color(0xFFE6E3DC)
-val DiceSurface = Color(0xFFF2EFE8)
-val DiceSurfaceElevated = Color(0xFFF7F5F0)
-val DiceBorder = Color(0xFFD2CEC4)
+// DICE Clean White & Brand Palette
+val DiceBackground = Color(0xFFF9F9F8)
+val DiceSurface = Color(0xFFFFFFFF)
+val DiceSurfaceElevated = Color(0xFFFFFFFF)
+val DiceBorder = Color(0xFFE5E5E2)
 
-val DiceInk = Color(0xFF1E1D1A)
-val DiceMuted = Color(0xFF6B675F)
+val DiceInk = Color(0xFF18181B)
+val DiceMuted = Color(0xFF6B7280)
 
-val DiceRed = Color(0xFF9F1B1B)
-val DiceYellow = Color(0xFFE2CA81)
-val DiceYellowSoft = Color(0xFFE9D79E)
-val DiceStripeDark = Color(0xFF23211E)
-val DiceStripeGold = Color(0xFFE0B422)
+val DiceRed = Color(0xFFB91C1C)
+val DiceYellow = Color(0xFFFEF08A)
+val DiceYellowSoft = Color(0xFFFEF9C3)
+val DiceStripeDark = Color(0xFF18181B)
+val DiceStripeGold = Color(0xFFFACC15)

@@ -5,12 +5,26 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,24 +33,37 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.dice_app.auth.AuthRepository
 import com.example.dice_app.model.ApplicationStatus
 import com.example.dice_app.model.DiceApplication
 import com.example.dice_app.model.DiceEvent
 import com.example.dice_app.model.DiceSampleData
+import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceBottomBar
 import com.example.dice_app.ui.components.DiceIntroOverlay
 import com.example.dice_app.ui.components.DiceTab
 import com.example.dice_app.ui.components.DiceTopBar
+import com.example.dice_app.ui.screens.AcademicDetailsStep
 import com.example.dice_app.ui.screens.ApplyDiceScreen
 import com.example.dice_app.ui.screens.EventDetailScreen
 import com.example.dice_app.ui.screens.EventsScreen
 import com.example.dice_app.ui.screens.HomeScreen
+import com.example.dice_app.ui.screens.IdentityOtpStep
+import com.example.dice_app.ui.screens.InterestSelectionScreen
 import com.example.dice_app.ui.screens.LoginScreen
+import com.example.dice_app.ui.screens.NameInputStep
 import com.example.dice_app.ui.screens.ProfileScreen
 import com.example.dice_app.ui.screens.ProjectsScreen
+import com.example.dice_app.ui.screens.RollAndEmailStep
 import com.example.dice_app.ui.theme.DiceBackground
+import com.example.dice_app.ui.theme.DiceBorder
+import com.example.dice_app.ui.theme.DiceInk
+import com.example.dice_app.ui.theme.DiceMuted
+import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.DiceappTheme
 import kotlinx.coroutines.launch
 
@@ -56,20 +83,116 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun DiceAppRoot() {
     var showIntro by rememberSaveable { mutableStateOf(true) }
-    var isLoggedIn by rememberSaveable { mutableStateOf(AuthRepository.currentUserEmail() != null) }
+    var activeEmail by rememberSaveable { mutableStateOf(AuthRepository.currentUserEmail()) }
+    var isOnboarded by rememberSaveable { mutableStateOf(AuthRepository.isOnboardingCompleted()) }
+    var onboardingStep by rememberSaveable { mutableStateOf(0) }
+
+    // Draft onboarding state across the 5 steps (nothing pre-selected)
+    var draftRollNumber by rememberSaveable { mutableStateOf("") }
+    var draftEmail by rememberSaveable { mutableStateOf("") }
+    var draftFullName by rememberSaveable { mutableStateOf("") }
+    var draftDepartment by rememberSaveable { mutableStateOf<String?>(null) }
+    var draftYear by rememberSaveable { mutableStateOf<String?>(null) }
+    var draftSemester by rememberSaveable { mutableStateOf("Semester 4") }
+    var studentProfile by remember { mutableStateOf(AuthRepository.loadStudentProfile()) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        if (!isLoggedIn) {
-            LoginScreen(
-                onLoginSuccess = { isLoggedIn = true }
-            )
-        } else {
-            DiceApp(
-                onSignOut = {
-                    AuthRepository.signOut()
-                    isLoggedIn = false
+        when {
+            activeEmail == null -> {
+                LoginScreen(
+                    onLoginSuccess = { email ->
+                        activeEmail = email
+                        draftEmail = if (email.endsWith("@chitkara.edu.in")) email else ""
+                        isOnboarded = AuthRepository.isOnboardingCompleted()
+                        if (isOnboarded) {
+                            studentProfile = AuthRepository.loadStudentProfile()
+                        } else {
+                            onboardingStep = 0
+                        }
+                    }
+                )
+            }
+            !isOnboarded -> {
+                AnimatedContent(
+                    targetState = onboardingStep,
+                    transitionSpec = {
+                        fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
+                    },
+                    label = "OnboardingStepTransition"
+                ) { step ->
+                    when (step) {
+                        0 -> RollAndEmailStep(
+                            initialRollNumber = draftRollNumber,
+                            initialEmail = draftEmail,
+                            onBackToLogin = {
+                                AuthRepository.signOut()
+                                activeEmail = null
+                                onboardingStep = 0
+                            },
+                            onContinue = { roll, email ->
+                                draftRollNumber = roll
+                                draftEmail = email
+                                activeEmail = email
+                                onboardingStep = 1
+                            }
+                        )
+                        1 -> IdentityOtpStep(
+                            email = draftEmail,
+                            onBack = { onboardingStep = 0 },
+                            onVerified = { onboardingStep = 2 }
+                        )
+                        2 -> NameInputStep(
+                            initialName = draftFullName,
+                            rollNumber = draftRollNumber,
+                            onBack = { onboardingStep = 1 },
+                            onContinue = { name ->
+                                draftFullName = name
+                                onboardingStep = 3
+                            }
+                        )
+                        3 -> AcademicDetailsStep(
+                            initialDepartment = draftDepartment,
+                            initialYear = draftYear,
+                            onBack = { onboardingStep = 2 },
+                            onContinue = { dept, year, sem ->
+                                draftDepartment = dept
+                                draftYear = year
+                                draftSemester = sem
+                                onboardingStep = 4
+                            }
+                        )
+                        else -> InterestSelectionScreen(
+                            initialInterests = emptyList(),
+                            onBack = { onboardingStep = 3 },
+                            onComplete = { interests ->
+                                AuthRepository.saveOnboardingProfile(
+                                    email = draftEmail,
+                                    fullName = draftFullName,
+                                    rollNumber = draftRollNumber,
+                                    department = draftDepartment ?: "CSE",
+                                    academicYear = draftYear ?: "2nd Year",
+                                    semester = draftSemester,
+                                    campus = "Chitkara Rajpura Campus",
+                                    interests = interests
+                                )
+                                studentProfile = AuthRepository.loadStudentProfile()
+                                isOnboarded = true
+                            }
+                        )
+                    }
                 }
-            )
+            }
+            else -> {
+                DiceApp(
+                    profile = studentProfile,
+                    onSignOut = {
+                        AuthRepository.signOut()
+                        activeEmail = null
+                        isOnboarded = false
+                        onboardingStep = 0
+                    }
+                )
+            }
         }
 
         if (showIntro) {
@@ -80,8 +203,10 @@ fun DiceAppRoot() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiceApp(
+    profile: StudentProfile = DiceSampleData.profile,
     onSignOut: () -> Unit = {}
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(DiceTab.HOME) }
@@ -89,6 +214,7 @@ fun DiceApp(
     var registeredEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var appliedProjectIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var diceApplication by remember { mutableStateOf(DiceApplication()) }
+    var showNotificationsSheet by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -110,11 +236,7 @@ fun DiceApp(
             if (selectedEvent == null) {
                 DiceTopBar(
                     hasUnreadNotifications = DiceSampleData.announcements.any { it.isUnread },
-                    onNotificationClick = {
-                        scope.launch {
-                            snackbarHostState.showSnackbar("You have ${DiceSampleData.announcements.size} announcements")
-                        }
-                    }
+                    onNotificationClick = { showNotificationsSheet = true }
                 )
             }
         },
@@ -133,75 +255,129 @@ fun DiceApp(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            if (selectedEvent != null) {
-                val isRegistered = selectedEvent.id in registeredEventIds
-                EventDetailScreen(
-                    event = selectedEvent,
-                    isRegistered = isRegistered,
-                    onBackClick = { selectedEventId = null },
-                    onToggleRegister = {
-                        registeredEventIds = if (isRegistered) {
-                            registeredEventIds - selectedEvent.id
-                        } else {
-                            registeredEventIds + selectedEvent.id
+            AnimatedContent(
+                targetState = selectedEvent to selectedTab,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
+                },
+                label = "DiceScreenTransition"
+            ) { (eventDetail, tab) ->
+                if (eventDetail != null) {
+                    val isRegistered = eventDetail.id in registeredEventIds
+                    EventDetailScreen(
+                        event = eventDetail,
+                        isRegistered = isRegistered,
+                        onBackClick = { selectedEventId = null },
+                        onToggleRegister = {
+                            registeredEventIds = if (isRegistered) {
+                                registeredEventIds - eventDetail.id
+                            } else {
+                                registeredEventIds + eventDetail.id
+                            }
+                        },
+                        onShareClick = {
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Share link ready for ${eventDetail.title}")
+                            }
                         }
-                    },
-                    onShareClick = {
-                        scope.launch {
-                            snackbarHostState.showSnackbar("Share link ready for ${selectedEvent.title}")
-                        }
+                    )
+                } else {
+                    when (tab) {
+                        DiceTab.HOME -> HomeScreen(
+                            profile = profile,
+                            announcements = DiceSampleData.announcements,
+                            upcomingEvents = events,
+                            onSeeAllEventsClick = { selectedTab = DiceTab.EVENTS },
+                            onEventClick = { event -> selectedEventId = event.id }
+                        )
+                        DiceTab.EVENTS -> EventsScreen(
+                            events = events,
+                            onEventClick = { event -> selectedEventId = event.id }
+                        )
+                        DiceTab.APPLY -> ApplyDiceScreen(
+                            profile = profile,
+                            application = diceApplication,
+                            onSubmitApplication = { updated ->
+                                diceApplication = updated
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("DICE application submitted!")
+                                }
+                            },
+                            onSimulateStatus = { status: ApplicationStatus ->
+                                diceApplication = diceApplication.copy(status = status)
+                            }
+                        )
+                        DiceTab.PROJECTS -> ProjectsScreen(
+                            projects = DiceSampleData.projects,
+                            appliedProjectIds = appliedProjectIds,
+                            onApplyToProject = { project, _ ->
+                                appliedProjectIds = appliedProjectIds + project.id
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Applied to ${project.title}")
+                                }
+                            }
+                        )
+                        DiceTab.PROFILE -> ProfileScreen(
+                            profile = profile,
+                            applicationStatus = diceApplication.status,
+                            registeredEventsCount = profile.eventsRegistered + registeredEventIds.size,
+                            onOpenApplyDice = { selectedTab = DiceTab.APPLY },
+                            onEventPassesClick = {
+                                scope.launch { snackbarHostState.showSnackbar("Event passes coming soon") }
+                            },
+                            onLabBookingsClick = {
+                                scope.launch { snackbarHostState.showSnackbar("Lab bookings coming soon") }
+                            },
+                            onSignOutClick = onSignOut
+                        )
                     }
-                )
-            } else {
-                when (selectedTab) {
-                    DiceTab.HOME -> HomeScreen(
-                        profile = DiceSampleData.profile,
-                        announcements = DiceSampleData.announcements,
-                        upcomingEvents = events,
-                        onSeeAllEventsClick = { selectedTab = DiceTab.EVENTS },
-                        onEventClick = { event -> selectedEventId = event.id }
-                    )
-                    DiceTab.EVENTS -> EventsScreen(
-                        events = events,
-                        onEventClick = { event -> selectedEventId = event.id }
-                    )
-                    DiceTab.APPLY -> ApplyDiceScreen(
-                        profile = DiceSampleData.profile,
-                        application = diceApplication,
-                        onSubmitApplication = { updated ->
-                            diceApplication = updated
-                            scope.launch {
-                                snackbarHostState.showSnackbar("DICE application submitted!")
-                            }
-                        },
-                        onSimulateStatus = { status: ApplicationStatus ->
-                            diceApplication = diceApplication.copy(status = status)
-                        }
-                    )
-                    DiceTab.PROJECTS -> ProjectsScreen(
-                        projects = DiceSampleData.projects,
-                        appliedProjectIds = appliedProjectIds,
-                        onApplyToProject = { project, _ ->
-                            appliedProjectIds = appliedProjectIds + project.id
-                            scope.launch {
-                                snackbarHostState.showSnackbar("Applied to ${project.title}")
-                            }
-                        }
-                    )
-                    DiceTab.PROFILE -> ProfileScreen(
-                        profile = DiceSampleData.profile,
-                        applicationStatus = diceApplication.status,
-                        registeredEventsCount = DiceSampleData.profile.eventsRegistered + registeredEventIds.size,
-                        onOpenApplyDice = { selectedTab = DiceTab.APPLY },
-                        onEventPassesClick = {
-                            scope.launch { snackbarHostState.showSnackbar("Event passes coming soon") }
-                        },
-                        onLabBookingsClick = {
-                            scope.launch { snackbarHostState.showSnackbar("Lab bookings coming soon") }
-                        },
-                        onSignOutClick = onSignOut
-                    )
                 }
+            }
+        }
+    }
+
+    if (showNotificationsSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showNotificationsSheet = false },
+            containerColor = DiceSurfaceElevated
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Notifications",
+                    color = DiceInk,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                HorizontalDivider(thickness = 1.dp, color = DiceBorder)
+                DiceSampleData.announcements.forEach { item ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = item.title,
+                            color = DiceInk,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = item.description,
+                            color = DiceMuted,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp
+                        )
+                        Text(
+                            text = item.timeAgo,
+                            color = DiceMuted,
+                            fontSize = 11.sp
+                        )
+                    }
+                    HorizontalDivider(thickness = 0.75.dp, color = DiceBorder)
+                }
+                Spacer(modifier = Modifier.height(4.dp))
             }
         }
     }

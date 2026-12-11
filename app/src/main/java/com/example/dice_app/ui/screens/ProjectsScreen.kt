@@ -72,23 +72,24 @@ fun ProjectsScreen(
             .fillMaxSize()
             .background(DiceBackground),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             Column {
                 Text(
                     text = "Open Projects",
                     color = DiceInk,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.3).sp
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = "Browse funded lab prototypes and apply to join a team",
                     color = DiceMuted,
                     fontSize = 13.sp
                 )
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChipButton(
                         label = "Open for Applications",
@@ -124,17 +125,17 @@ fun ProjectsScreen(
                 Text(
                     text = project.title,
                     color = DiceInk,
-                    fontSize = 16.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(5.dp))
                 Text(
                     text = project.description,
                     color = DiceMuted,
                     fontSize = 13.sp,
                     lineHeight = 18.sp
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "Mentor: ${project.mentor} · Roles: ${project.rolesNeeded.joinToString(", ")}",
                     color = DiceMuted,
@@ -155,7 +156,9 @@ fun ProjectsScreen(
                                 applyNote = ""
                                 activeProjectForApply = project
                             },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(42.dp),
                             shape = RoundedCornerShape(10.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = DiceRed,
