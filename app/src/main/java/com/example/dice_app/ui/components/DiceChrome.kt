@@ -112,7 +112,7 @@ fun DiceLogoMark(modifier: Modifier = Modifier) {
     Image(
         painter = painterResource(id = R.drawable.ic_dice_cube),
         contentDescription = "DICE Cube Logo",
-        modifier = modifier.size(32.dp)
+        modifier = modifier.size(36.dp)
     )
 }
 
@@ -121,7 +121,7 @@ fun DiceWordmarkLogo(modifier: Modifier = Modifier) {
     Image(
         painter = painterResource(id = R.drawable.ic_dice_wordmark_logo),
         contentDescription = "DICE Logo",
-        modifier = modifier.height(30.dp)
+        modifier = modifier.height(34.dp)
     )
 }
 
@@ -145,13 +145,14 @@ fun DiceTopBar(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                DiceWordmarkLogo(modifier = Modifier.height(28.dp))
+                DiceWordmarkLogo(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "CHITKARA · CUIET",
+                    text = "Chitkara University",
                     color = DiceMuted,
                     fontSize = 10.sp,
                     fontFamily = FontFamily.Monospace,
-                    letterSpacing = 0.8.sp
+                    letterSpacing = 0.6.sp
                 )
             }
 

@@ -80,14 +80,14 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Column {
-                DiceWordmarkLogo(modifier = Modifier.height(42.dp))
+                DiceWordmarkLogo(modifier = Modifier.height(44.dp))
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "CHITKARA · CUIET",
+                    text = "Chitkara University",
                     color = DiceMuted,
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace,
-                    letterSpacing = 0.9.sp
+                    letterSpacing = 0.7.sp
                 )
             }
 
