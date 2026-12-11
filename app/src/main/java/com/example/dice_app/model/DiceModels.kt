@@ -1,5 +1,8 @@
 package com.example.dice_app.model
 
+import androidx.annotation.DrawableRes
+import com.example.dice_app.R
+
 enum class EventCategory(val label: String) {
     ALL("All"),
     WORKSHOP("Workshops"),
@@ -24,7 +27,8 @@ data class EventPhoto(
     val caption: String,
     val tag: String,
     val accentHex: Long,
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+    @DrawableRes val drawableResId: Int? = null
 )
 
 data class PastEventRecap(
@@ -451,9 +455,9 @@ object DiceSampleData {
                     "3 New Robotics Leads Selected"
                 ),
                 gallery = listOf(
-                    EventPhoto("ph-1", "Pixhawk wiring & bench calibration at Lab 108", "Bench Setup", 0xFF1E293B),
-                    EventPhoto("ph-2", "Team hover test at DICE Arena", "Flight Test", 0xFF7F1D1D),
-                    EventPhoto("ph-3", "Mission Planner telemetry log review", "Telemetry", 0xFF14532D)
+                    EventPhoto("ph-1", "Pixhawk wiring & bench calibration at Lab 108", "Bench Setup", 0xFF1E293B, drawableResId = R.drawable.photo_drone_workshop),
+                    EventPhoto("ph-2", "Team hover test at DICE Arena", "Flight Test", 0xFF7F1D1D, drawableResId = R.drawable.photo_hero_prototyping),
+                    EventPhoto("ph-3", "Mission Planner telemetry log review", "Telemetry", 0xFF14532D, drawableResId = R.drawable.photo_hero_showcase)
                 )
             )
         ),
@@ -488,9 +492,9 @@ object DiceSampleData {
                     "₹30,000 Seed Grants Awarded"
                 ),
                 gallery = listOf(
-                    EventPhoto("ph-4", "Opening keynote at Exploretorium Hall", "Keynote", 0xFF3F2E18),
-                    EventPhoto("ph-5", "Team VoltSense presenting CAN telemetry", "Demo", 0xFF991B1B),
-                    EventPhoto("ph-6", "Winners with DICE faculty jury", "Awards", 0xFF1E1B4B)
+                    EventPhoto("ph-4", "Opening keynote at Exploretorium Hall", "Keynote", 0xFF3F2E18, drawableResId = R.drawable.photo_hero_showcase),
+                    EventPhoto("ph-5", "Team VoltSense presenting CAN telemetry", "Demo", 0xFF991B1B, drawableResId = R.drawable.photo_agro_ebike),
+                    EventPhoto("ph-6", "Winners with DICE faculty jury", "Awards", 0xFF1E1B4B, drawableResId = R.drawable.photo_hero_prototyping)
                 )
             )
         ),
@@ -525,8 +529,8 @@ object DiceSampleData {
                     "4 Provisional Filings Initiated"
                 ),
                 gallery = listOf(
-                    EventPhoto("ph-7", "IPR Cell session at Seminar Hall 1", "Seminar", 0xFF1F2937),
-                    EventPhoto("ph-8", "1-on-1 patent abstract review desk", "Mentorship", 0xFF78350F)
+                    EventPhoto("ph-7", "IPR Cell session at Seminar Hall 1", "Seminar", 0xFF1F2937, drawableResId = R.drawable.photo_expert_session_01),
+                    EventPhoto("ph-8", "1-on-1 patent abstract review desk", "Mentorship", 0xFF78350F, drawableResId = R.drawable.photo_hero_prototyping)
                 )
             )
         )
@@ -696,8 +700,8 @@ object DiceSampleData {
             ),
             isFeatured = true,
             media = listOf(
-                EventPhoto("am-p1", "DICE team at LNMIIT Plinth 2025", "1st Position", 0xFF7F1D1D, "https://sehjalsaxena.github.io/dice-website/media/competitions/lnmiit-plinth-01.jpg"),
-                EventPhoto("am-p2", "Plinth 2025 project presentation", "Showcase", 0xFF1E293B, "https://sehjalsaxena.github.io/dice-website/media/competitions/lnmiit-plinth-02.jpg")
+                EventPhoto("am-p1", "DICE team at LNMIIT Plinth 2025", "1st Position", 0xFF7F1D1D, drawableResId = R.drawable.photo_lnmiit_plinth_01),
+                EventPhoto("am-p2", "Plinth 2025 project presentation", "Showcase", 0xFF1E293B, drawableResId = R.drawable.photo_lnmiit_plinth_02)
             )
         ),
         DiceAchievement(
@@ -729,8 +733,8 @@ object DiceSampleData {
             ),
             isFeatured = false,
             media = listOf(
-                EventPhoto("am-sih1", "SIH 2025 hardware & software judging", "SIH 2025", 0xFF1E293B, "https://sehjalsaxena.github.io/dice-website/media/hackathons/smart-india-hackathon-01.jpeg"),
-                EventPhoto("am-sih2", "Student teams pitching prototypes", "SIH 2025", 0xFF7F1D1D, "https://sehjalsaxena.github.io/dice-website/media/hackathons/smart-india-hackathon-02.jpeg")
+                EventPhoto("am-sih1", "SIH 2025 hardware & software judging", "SIH 2025", 0xFF1E293B, drawableResId = R.drawable.photo_sih_01),
+                EventPhoto("am-sih2", "Student teams pitching prototypes", "SIH 2025", 0xFF7F1D1D, drawableResId = R.drawable.photo_sih_02)
             )
         ),
         DiceAchievement(
@@ -747,7 +751,7 @@ object DiceSampleData {
             ),
             isFeatured = true,
             media = listOf(
-                EventPhoto("am-j1", "DICE team at IIT Jodhpur showcase", "3rd Position", 0xFF14532D, "https://sehjalsaxena.github.io/dice-website/media/competitions/iit-jodhpur-showcase.jpeg")
+                EventPhoto("am-j1", "DICE team at IIT Jodhpur showcase", "3rd Position", 0xFF14532D, drawableResId = R.drawable.photo_iit_jodhpur)
             )
         ),
         DiceAchievement(
@@ -764,7 +768,7 @@ object DiceSampleData {
             ),
             isFeatured = false,
             media = listOf(
-                EventPhoto("am-m1", "DICE contingent at IIT Mandi Xpecto 2026", "Xpecto '26", 0xFF1E1B4B, "https://sehjalsaxena.github.io/dice-website/media/competitions/iit-mandi-xpecto-01.jpeg")
+                EventPhoto("am-m1", "DICE contingent at IIT Mandi Xpecto 2026", "Xpecto '26", 0xFF1E1B4B, drawableResId = R.drawable.photo_iit_mandi_01)
             )
         ),
         DiceAchievement(
@@ -823,7 +827,7 @@ object DiceSampleData {
             ),
             isFeatured = false,
             media = listOf(
-                EventPhoto("am-sap1", "SAP Hackfest '24 at Exploretorium", "SAP Hackfest", 0xFF3F2E18, "https://sehjalsaxena.github.io/dice-website/media/hackathons/sap-hackfest-01.jpg")
+                EventPhoto("am-sap1", "SAP Hackfest '24 at Exploretorium", "SAP Hackfest", 0xFF3F2E18, drawableResId = R.drawable.photo_sap_hackfest_01)
             )
         ),
         DiceAchievement(
@@ -840,7 +844,7 @@ object DiceSampleData {
             ),
             isFeatured = false,
             media = listOf(
-                EventPhoto("am-sc1", "Shopclues Smart Cataloging Hackathon", "Shopclues", 0xFF1F2937, "https://sehjalsaxena.github.io/dice-website/media/hackathons/smart-cataloging-01.jpeg")
+                EventPhoto("am-sc1", "Shopclues Smart Cataloging Hackathon", "Shopclues", 0xFF1F2937, drawableResId = R.drawable.photo_shopclues_01)
             )
         ),
         DiceAchievement(
@@ -857,7 +861,7 @@ object DiceSampleData {
             ),
             isFeatured = false,
             media = listOf(
-                EventPhoto("am-pp1", "PPCB Waste Reduction Hackathon awards", "PPCB", 0xFF14532D, "https://sehjalsaxena.github.io/dice-website/media/hackathons/punjab-pollution-01.jpg")
+                EventPhoto("am-pp1", "PPCB Waste Reduction Hackathon awards", "PPCB", 0xFF14532D, drawableResId = R.drawable.photo_ppcb_01)
             )
         ),
         DiceAchievement(
@@ -874,7 +878,7 @@ object DiceSampleData {
             ),
             isFeatured = false,
             media = listOf(
-                EventPhoto("am-l1", "CURIN Agro Expo e-bike showcase", "Agro Expo", 0xFF78350F, "https://sehjalsaxena.github.io/dice-website/media/hero/hero-10-electric-bike.jpg")
+                EventPhoto("am-l1", "CURIN Agro Expo e-bike showcase", "Agro Expo", 0xFF78350F, drawableResId = R.drawable.photo_agro_ebike)
             )
         )
     )
