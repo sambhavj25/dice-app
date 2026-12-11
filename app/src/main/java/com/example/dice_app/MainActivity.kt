@@ -60,6 +60,8 @@ import com.example.dice_app.ui.screens.IdentityOtpStep
 import com.example.dice_app.ui.screens.InterestSelectionScreen
 import com.example.dice_app.ui.screens.LoginScreen
 import com.example.dice_app.ui.screens.NameInputStep
+import com.example.dice_app.ui.screens.PastEventDetailScreen
+import com.example.dice_app.ui.screens.PastEventsArchiveScreen
 import com.example.dice_app.ui.screens.ProfileScreen
 import com.example.dice_app.ui.screens.ProjectsScreen
 import com.example.dice_app.ui.screens.RollAndEmailStep
@@ -222,6 +224,8 @@ fun DiceApp(
     var selectedEventId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAnnouncementsList by rememberSaveable { mutableStateOf(false) }
     var selectedAnnouncementId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showPastArchiveScreen by rememberSaveable { mutableStateOf(false) }
+    var selectedPastEventId by rememberSaveable { mutableStateOf<String?>(null) }
     var announcements by remember { mutableStateOf(DiceSampleData.announcements) }
     var registeredEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var bookmarkedEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -241,13 +245,22 @@ fun DiceApp(
     val selectedAnnouncement = selectedAnnouncementId?.let { id ->
         announcements.find { it.id == id }
     }
+    val selectedPastEvent = selectedPastEventId?.let { id ->
+        events.find { it.id == id }
+    }
 
-    val isFullScreenOverlay = selectedEvent != null || selectedAnnouncement != null || showAnnouncementsList
+    val isFullScreenOverlay = selectedEvent != null ||
+        selectedAnnouncement != null ||
+        showAnnouncementsList ||
+        selectedPastEvent != null ||
+        showPastArchiveScreen
 
     BackHandler(enabled = isFullScreenOverlay) {
         when {
             selectedAnnouncementId != null -> selectedAnnouncementId = null
             showAnnouncementsList -> showAnnouncementsList = false
+            selectedPastEventId != null -> selectedPastEventId = null
+            showPastArchiveScreen -> showPastArchiveScreen = false
             selectedEventId != null -> selectedEventId = null
         }
     }
@@ -266,11 +279,13 @@ fun DiceApp(
         },
         bottomBar = {
             DiceBottomBar(
-                selectedTab = if (selectedEvent != null) DiceTab.EVENTS else selectedTab,
+                selectedTab = if (selectedEvent != null || showPastArchiveScreen || selectedPastEvent != null) DiceTab.EVENTS else selectedTab,
                 onTabSelected = { tab ->
                     selectedEventId = null
                     selectedAnnouncementId = null
                     showAnnouncementsList = false
+                    selectedPastEventId = null
+                    showPastArchiveScreen = false
                     selectedTab = tab
                 }
             )
@@ -282,25 +297,24 @@ fun DiceApp(
                 .padding(innerPadding)
         ) {
             AnimatedContent(
-                targetState = Triple(selectedAnnouncement, showAnnouncementsList, selectedEvent to selectedTab),
+                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedEvent?.id, selectedTab),
                 transitionSpec = {
                     fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
                 },
                 label = "DiceScreenTransition"
-            ) { (annDetail, showAnnList, eventAndTab) ->
-                val (eventDetail, tab) = eventAndTab
-                if (annDetail != null) {
+            ) { _ ->
+                if (selectedAnnouncement != null) {
                     AnnouncementDetailScreen(
-                        announcement = annDetail,
+                        announcement = selectedAnnouncement,
                         onBackClick = { selectedAnnouncementId = null },
                         onToggleArchive = {
                             announcements = announcements.map {
-                                if (it.id == annDetail.id) it.copy(isArchived = !it.isArchived) else it
+                                if (it.id == selectedAnnouncement.id) it.copy(isArchived = !it.isArchived) else it
                             }
                             selectedAnnouncementId = null
                         }
                     )
-                } else if (showAnnList) {
+                } else if (showAnnouncementsList) {
                     AnnouncementsScreen(
                         announcements = announcements,
                         onBackClick = { showAnnouncementsList = false },
@@ -314,53 +328,71 @@ fun DiceApp(
                             announcements = announcements.map { it.copy(isUnread = false) }
                         }
                     )
-                } else if (eventDetail != null) {
-                    val isRegistered = eventDetail.id in registeredEventIds
-                    val isBookmarked = eventDetail.id in bookmarkedEventIds
-                    val hasReminder = eventDetail.id in reminderEventIds
+                } else if (selectedPastEvent != null) {
+                    PastEventDetailScreen(
+                        event = selectedPastEvent,
+                        submittedFeedback = eventFeedbacks[selectedPastEvent.id],
+                        onBackClick = { selectedPastEventId = null },
+                        onSubmitFeedback = { fb ->
+                            eventFeedbacks = eventFeedbacks + (selectedPastEvent.id to fb)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Thank you for rating ${selectedPastEvent.title}!")
+                            }
+                        }
+                    )
+                } else if (showPastArchiveScreen) {
+                    PastEventsArchiveScreen(
+                        events = events,
+                        onBackClick = { showPastArchiveScreen = false },
+                        onEventClick = { event -> selectedPastEventId = event.id }
+                    )
+                } else if (selectedEvent != null) {
+                    val isRegistered = selectedEvent.id in registeredEventIds
+                    val isBookmarked = selectedEvent.id in bookmarkedEventIds
+                    val hasReminder = selectedEvent.id in reminderEventIds
                     EventDetailScreen(
-                        event = eventDetail,
+                        event = selectedEvent,
                         isRegistered = isRegistered,
                         isBookmarked = isBookmarked,
                         hasReminder = hasReminder,
-                        submittedFeedback = eventFeedbacks[eventDetail.id],
+                        submittedFeedback = eventFeedbacks[selectedEvent.id],
                         onBackClick = { selectedEventId = null },
                         onToggleRegister = {
                             registeredEventIds = if (isRegistered) {
-                                registeredEventIds - eventDetail.id
+                                registeredEventIds - selectedEvent.id
                             } else {
-                                registeredEventIds + eventDetail.id
+                                registeredEventIds + selectedEvent.id
                             }
                         },
                         onToggleBookmark = {
                             bookmarkedEventIds = if (isBookmarked) {
-                                bookmarkedEventIds - eventDetail.id
+                                bookmarkedEventIds - selectedEvent.id
                             } else {
-                                bookmarkedEventIds + eventDetail.id
+                                bookmarkedEventIds + selectedEvent.id
                             }
                         },
                         onToggleReminder = {
                             val next = !hasReminder
                             reminderEventIds = if (next) {
-                                reminderEventIds + eventDetail.id
+                                reminderEventIds + selectedEvent.id
                             } else {
-                                reminderEventIds - eventDetail.id
+                                reminderEventIds - selectedEvent.id
                             }
                             scope.launch {
                                 snackbarHostState.showSnackbar(
-                                    if (next) "Reminder set for ${eventDetail.title}" else "Reminder removed"
+                                    if (next) "Reminder set for ${selectedEvent.title}" else "Reminder removed"
                                 )
                             }
                         },
                         onSubmitFeedback = { fb ->
-                            eventFeedbacks = eventFeedbacks + (eventDetail.id to fb)
+                            eventFeedbacks = eventFeedbacks + (selectedEvent.id to fb)
                             scope.launch {
-                                snackbarHostState.showSnackbar("Thank you for rating ${eventDetail.title}!")
+                                snackbarHostState.showSnackbar("Thank you for rating ${selectedEvent.title}!")
                             }
                         }
                     )
                 } else {
-                    when (tab) {
+                    when (selectedTab) {
                         DiceTab.HOME -> HomeScreen(
                             profile = profile,
                             announcements = announcements,
@@ -387,6 +419,7 @@ fun DiceApp(
                                     bookmarkedEventIds + event.id
                                 }
                             },
+                            onOpenPastArchive = { showPastArchiveScreen = true },
                             onEventClick = { event -> selectedEventId = event.id }
                         )
                         DiceTab.APPLY -> ApplyDiceScreen(

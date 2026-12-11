@@ -49,6 +49,7 @@ fun EventsScreen(
     events: List<DiceEvent>,
     bookmarkedEventIds: Set<String>,
     onToggleBookmark: (DiceEvent) -> Unit,
+    onOpenPastArchive: () -> Unit,
     onEventClick: (DiceEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -108,7 +109,7 @@ fun EventsScreen(
                     EventModeChip(
                         label = "Past Archive ($pastCount)",
                         selected = showPastArchive,
-                        onClick = { showPastArchive = true }
+                        onClick = onOpenPastArchive
                     )
                 }
 

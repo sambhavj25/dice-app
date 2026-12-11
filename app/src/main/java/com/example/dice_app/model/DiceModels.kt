@@ -19,6 +19,21 @@ data class EventFeedback(
     val comment: String
 )
 
+data class EventPhoto(
+    val id: String,
+    val caption: String,
+    val tag: String,
+    val accentHex: Long
+)
+
+data class PastEventRecap(
+    val attendanceCount: Int,
+    val recapSummary: String,
+    val highlights: List<String>,
+    val outcomes: List<String>,
+    val gallery: List<EventPhoto>
+)
+
 enum class ApplicationStatus(val label: String) {
     NOT_APPLIED("Not Applied"),
     PENDING("Pending Review"),
@@ -74,7 +89,8 @@ data class DiceEvent(
     val startTimeMillis: Long = 1797568200000L,
     val endTimeMillis: Long = 1797579000000L,
     val isFeatured: Boolean = false,
-    val aboutParagraphs: List<String>
+    val aboutParagraphs: List<String>,
+    val pastRecap: PastEventRecap? = null
 )
 
 data class DiceOpportunity(
@@ -324,6 +340,25 @@ object DiceSampleData {
             posterTagline = "PID TUNING & TELEMETRY LOGS",
             aboutParagraphs = listOf(
                 "Completed hands-on session covering Pixhawk flight controller setup, ESC calibration, and autonomous waypoint missions."
+            ),
+            pastRecap = PastEventRecap(
+                attendanceCount = 64,
+                recapSummary = "64 students across CSE and ECE calibrated 8 quadcopters, tuned PID loops on test rigs, and executed autonomous waypoint flights at the DICE Arena.",
+                highlights = listOf(
+                    "Live Pixhawk & ArduPilot telemetry walkthrough",
+                    "Hands-on ESC calibration and propeller safety checks",
+                    "Outdoor autonomous square-mission flight demo"
+                ),
+                outcomes = listOf(
+                    "64 Attendees",
+                    "8 Drones Calibrated",
+                    "3 New Robotics Leads Selected"
+                ),
+                gallery = listOf(
+                    EventPhoto("ph-1", "Pixhawk wiring & bench calibration at Lab 108", "Bench Setup", 0xFF1E293B),
+                    EventPhoto("ph-2", "Team hover test at DICE Arena", "Flight Test", 0xFF7F1D1D),
+                    EventPhoto("ph-3", "Mission Planner telemetry log review", "Telemetry", 0xFF14532D)
+                )
             )
         ),
         DiceEvent(
@@ -342,6 +377,61 @@ object DiceSampleData {
             posterTagline = "BMS & THERMAL TELEMETRY CHALLENGE",
             aboutParagraphs = listOf(
                 "18 student teams pitched battery management and thermal telemetry prototypes; top 3 teams received DICE seed grants."
+            ),
+            pastRecap = PastEventRecap(
+                attendanceCount = 92,
+                recapSummary = "An 8-hour hardware & software ideathon where 18 interdisciplinary teams prototyped CAN-bus BMS dashboards and thermal runaway alerts.",
+                highlights = listOf(
+                    "Keynote by EV powertrain industry mentors",
+                    "Live CAN-bus sensor bench judging",
+                    "Seed grant pitch finale at Exploretorium"
+                ),
+                outcomes = listOf(
+                    "92 Participants",
+                    "18 Prototypes Pitched",
+                    "₹30,000 Seed Grants Awarded"
+                ),
+                gallery = listOf(
+                    EventPhoto("ph-4", "Opening keynote at Exploretorium Hall", "Keynote", 0xFF3F2E18),
+                    EventPhoto("ph-5", "Team VoltSense presenting CAN telemetry", "Demo", 0xFF991B1B),
+                    EventPhoto("ph-6", "Winners with DICE faculty jury", "Awards", 0xFF1E1B4B)
+                )
+            )
+        ),
+        DiceEvent(
+            id = "evt-7",
+            tag = "Seminar",
+            category = EventCategory.SEMINAR,
+            shortDateTime = "05 Oct · 11:00 AM",
+            fullDateTime = "05 Oct 2026 · 11:00 AM – 1:00 PM",
+            title = "Patent Filing & Hardware IP Clinic",
+            venue = "Turing Block, Seminar Hall 1",
+            campus = "Chitkara University, Rajpura Campus",
+            organizer = "DICE·CUIET · IPR Cell",
+            registrationUrl = "https://forms.gle/dice-ip-clinic",
+            registrationDeadline = "Closed",
+            status = EventStatus.PAST,
+            posterTagline = "FROM LAB PROTOTYPE TO PATENT",
+            aboutParagraphs = listOf(
+                "Interactive seminar with Chitkara IPR Cell on prior-art search, provisional patent drafting, and hardware design protection."
+            ),
+            pastRecap = PastEventRecap(
+                attendanceCount = 110,
+                recapSummary = "Students learned how to convert semester hardware builds into provisional patent filings with live prior-art search demonstrations.",
+                highlights = listOf(
+                    "Prior-art database search workshop",
+                    "Case study of DICE's EV Battery Telemetry patent",
+                    "1-on-1 abstract review for 12 student teams"
+                ),
+                outcomes = listOf(
+                    "110 Attendees",
+                    "12 Abstracts Reviewed",
+                    "4 Provisional Filings Initiated"
+                ),
+                gallery = listOf(
+                    EventPhoto("ph-7", "IPR Cell session at Seminar Hall 1", "Seminar", 0xFF1F2937),
+                    EventPhoto("ph-8", "1-on-1 patent abstract review desk", "Mentorship", 0xFF78350F)
+                )
             )
         )
     )
