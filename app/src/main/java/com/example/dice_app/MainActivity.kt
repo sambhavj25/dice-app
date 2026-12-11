@@ -62,6 +62,8 @@ import com.example.dice_app.ui.screens.IdentityOtpStep
 import com.example.dice_app.ui.screens.InterestSelectionScreen
 import com.example.dice_app.ui.screens.LoginScreen
 import com.example.dice_app.ui.screens.NameInputStep
+import com.example.dice_app.ui.screens.OpportunitiesScreen
+import com.example.dice_app.ui.screens.OpportunityDetailScreen
 import com.example.dice_app.ui.screens.PastEventDetailScreen
 import com.example.dice_app.ui.screens.PastEventsArchiveScreen
 import com.example.dice_app.ui.screens.ProfileScreen
@@ -230,6 +232,9 @@ fun DiceApp(
     var selectedPastEventId by rememberSaveable { mutableStateOf<String?>(null) }
     var showAchievementsScreen by rememberSaveable { mutableStateOf(false) }
     var selectedAchievementId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showOpportunitiesScreen by rememberSaveable { mutableStateOf(false) }
+    var selectedOpportunityId by rememberSaveable { mutableStateOf<String?>(null) }
+    var savedOpportunityIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var announcements by remember { mutableStateOf(DiceSampleData.announcements) }
     var registeredEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var bookmarkedEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -255,6 +260,9 @@ fun DiceApp(
     val selectedAchievement = selectedAchievementId?.let { id ->
         DiceSampleData.achievements.find { it.id == id }
     }
+    val selectedOpportunity = selectedOpportunityId?.let { id ->
+        DiceSampleData.opportunities.find { it.id == id }
+    }
 
     val isFullScreenOverlay = selectedEvent != null ||
         selectedAnnouncement != null ||
@@ -262,7 +270,9 @@ fun DiceApp(
         selectedPastEvent != null ||
         showPastArchiveScreen ||
         selectedAchievement != null ||
-        showAchievementsScreen
+        showAchievementsScreen ||
+        selectedOpportunity != null ||
+        showOpportunitiesScreen
 
     BackHandler(enabled = isFullScreenOverlay) {
         when {
@@ -272,6 +282,8 @@ fun DiceApp(
             showPastArchiveScreen -> showPastArchiveScreen = false
             selectedAchievementId != null -> selectedAchievementId = null
             showAchievementsScreen -> showAchievementsScreen = false
+            selectedOpportunityId != null -> selectedOpportunityId = null
+            showOpportunitiesScreen -> showOpportunitiesScreen = false
             selectedEventId != null -> selectedEventId = null
         }
     }
@@ -299,6 +311,8 @@ fun DiceApp(
                     showPastArchiveScreen = false
                     selectedAchievementId = null
                     showAchievementsScreen = false
+                    selectedOpportunityId = null
+                    showOpportunitiesScreen = false
                     selectedTab = tab
                 }
             )
@@ -310,13 +324,41 @@ fun DiceApp(
                 .padding(innerPadding)
         ) {
             AnimatedContent(
-                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedAchievement?.id, showAchievementsScreen, selectedEvent?.id, selectedTab),
+                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedAchievement?.id, showAchievementsScreen, selectedOpportunity?.id, showOpportunitiesScreen, selectedEvent?.id, selectedTab),
                 transitionSpec = {
                     fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
                 },
                 label = "DiceScreenTransition"
             ) { _ ->
-                if (selectedAchievement != null) {
+                if (selectedOpportunity != null) {
+                    val isSaved = selectedOpportunity.id in savedOpportunityIds
+                    OpportunityDetailScreen(
+                        opportunity = selectedOpportunity,
+                        isSaved = isSaved,
+                        onBackClick = { selectedOpportunityId = null },
+                        onToggleSave = {
+                            savedOpportunityIds = if (isSaved) {
+                                savedOpportunityIds - selectedOpportunity.id
+                            } else {
+                                savedOpportunityIds + selectedOpportunity.id
+                            }
+                        }
+                    )
+                } else if (showOpportunitiesScreen) {
+                    OpportunitiesScreen(
+                        opportunities = DiceSampleData.opportunities,
+                        savedOpportunityIds = savedOpportunityIds,
+                        onToggleSave = { opp ->
+                            savedOpportunityIds = if (opp.id in savedOpportunityIds) {
+                                savedOpportunityIds - opp.id
+                            } else {
+                                savedOpportunityIds + opp.id
+                            }
+                        },
+                        onBackClick = { showOpportunitiesScreen = false },
+                        onOpportunityClick = { opp -> selectedOpportunityId = opp.id }
+                    )
+                } else if (selectedAchievement != null) {
                     AchievementDetailScreen(
                         achievement = selectedAchievement,
                         onBackClick = { selectedAchievementId = null }
@@ -426,6 +468,8 @@ fun DiceApp(
                             onSeeAllEventsClick = { selectedTab = DiceTab.EVENTS },
                             onSeeAllAnnouncementsClick = { showAnnouncementsList = true },
                             onOpenAchievementsClick = { showAchievementsScreen = true },
+                            onOpenOpportunitiesClick = { showOpportunitiesScreen = true },
+                            onOpportunityClick = { opp -> selectedOpportunityId = opp.id },
                             onAnnouncementClick = { item ->
                                 announcements = announcements.map {
                                     if (it.id == item.id) it.copy(isUnread = false) else it

@@ -93,13 +93,29 @@ data class DiceEvent(
     val pastRecap: PastEventRecap? = null
 )
 
+enum class OpportunityCategory(val label: String) {
+    ALL("All"),
+    HACKATHONS("Hackathons"),
+    INTERNSHIPS("Internships"),
+    COMPETITIONS("Competitions"),
+    WORKSHOPS("Workshops"),
+    FELLOWSHIPS("Fellowships"),
+    RESEARCH("Research")
+}
+
 data class DiceOpportunity(
     val id: String,
     val badge: String,
+    val category: OpportunityCategory,
     val title: String,
+    val organization: String,
     val subtitle: String,
+    val description: String,
+    val eligibility: String,
     val domain: String,
-    val deadline: String
+    val deadline: String,
+    val expiresAtMillis: Long,
+    val applyUrl: String
 )
 
 enum class AchievementCategory(val label: String) {
@@ -495,27 +511,101 @@ object DiceSampleData {
     val opportunities = listOf(
         DiceOpportunity(
             id = "opp-1",
-            badge = "Open Lab Role",
-            title = "Autonomous Campus Drone · ROS2",
-            subtitle = "Join Dr. Anupma Gupta's team for vision-guided field mapping.",
+            badge = "₹15,000 Grant",
+            category = OpportunityCategory.RESEARCH,
+            title = "DICE Undergraduate Research Fellowship",
+            organization = "DICE Research Cell · CUIET",
+            subtitle = "Paid semester research track in Edge AI, ROS2, and EV telemetry.",
+            description = "Work 1-on-1 with DICE faculty leads on publishable hardware/AI systems, with lab access, component grants up to ₹15,000, and patent filing support.",
+            eligibility = "B.E. 2nd & 3rd Year (CGPA ≥ 7.5)",
             domain = "Robotics & Drones",
-            deadline = "Closes 20 Dec"
+            deadline = "Apply by 28 Dec 2026",
+            expiresAtMillis = 1798482600000L, // Dec 28, 2026
+            applyUrl = "https://forms.gle/dice-research-fellowship"
         ),
         DiceOpportunity(
             id = "opp-2",
-            badge = "Seed Grant",
-            title = "DICE Student Prototype Grant",
-            subtitle = "Up to ₹15,000 hardware funding for 2nd & 3rd year builds.",
-            domain = "Embedded Systems",
-            deadline = "Apply by 28 Dec"
+            badge = "₹1,50,000 Pool",
+            category = OpportunityCategory.HACKATHONS,
+            title = "National Smart Mobility Hackathon",
+            organization = "Chitkara × Industry Partners",
+            subtitle = "36-hour hardware & embedded telemetry buildathon.",
+            description = "Build smart two-wheeler BMS, road-safety vision, or V2X IoT prototypes. Top 3 teams receive cash prizes and pre-incubation at DICE.",
+            eligibility = "Teams of 2–4 · All Engineering Branches",
+            domain = "EV & Power Systems",
+            deadline = "Apply by 24 Dec 2026",
+            expiresAtMillis = 1798137000000L, // Dec 24, 2026
+            applyUrl = "https://forms.gle/dice-smart-mobility-hack"
         ),
         DiceOpportunity(
             id = "opp-3",
-            badge = "Mentorship",
-            title = "Patent & IP Filing Clinic",
-            subtitle = "1-on-1 prior-art review with Chitkara IPR cell.",
+            badge = "Summer 2027",
+            category = OpportunityCategory.INTERNSHIPS,
+            title = "Embedded Firmware & IoT Intern",
+            organization = "Bosch Mobility Lab (Partner)",
+            subtitle = "6-month industry internship on STM32 & CAN-FD firmware.",
+            description = "Hands-on automotive sensor calibration, RTOS task scheduling, and hardware-in-the-loop testing with DICE industry partners.",
+            eligibility = "B.E. 3rd Year CSE / ECE / EE",
+            domain = "Embedded Systems",
+            deadline = "Apply by 05 Jan 2027",
+            expiresAtMillis = 1799173800000L, // Jan 5, 2027
+            applyUrl = "https://forms.gle/dice-bosch-iot-intern"
+        ),
+        DiceOpportunity(
+            id = "opp-4",
+            badge = "National",
+            category = OpportunityCategory.COMPETITIONS,
+            title = "Robocon India · Autonomous Bot Trials",
+            organization = "DICE Robotics Guild",
+            subtitle = "Represent Chitkara University at the national robotics arena.",
+            description = "Open trials for mechanical CAD designers, PCB layout engineers, and ROS2 vision programmers for the 2027 Robocon squad.",
+            eligibility = "All Undergraduate Years · Portfolio Required",
+            domain = "Robotics & Drones",
+            deadline = "Apply by 22 Dec 2026",
+            expiresAtMillis = 1797964200000L, // Dec 22, 2026
+            applyUrl = "https://forms.gle/dice-robocon-trials"
+        ),
+        DiceOpportunity(
+            id = "opp-5",
+            badge = "Fellowship",
+            category = OpportunityCategory.FELLOWSHIPS,
+            title = "Chitkara Hardware Innovation Fellow",
+            organization = "CURIN & DICE",
+            subtitle = "Year-long fellowship for student patent & product founders.",
+            description = "Includes dedicated workbench at Turing Block, IPR filing fee waiver, and mentorship from startup founders.",
+            eligibility = "Students with 1+ Working Prototype",
             domain = "Patent & Grants",
-            deadline = "Every Friday"
+            deadline = "Apply by 10 Jan 2027",
+            expiresAtMillis = 1799605800000L, // Jan 10, 2027
+            applyUrl = "https://forms.gle/dice-innovation-fellow"
+        ),
+        DiceOpportunity(
+            id = "opp-6",
+            badge = "Hands-on",
+            category = OpportunityCategory.WORKSHOPS,
+            title = "PCB Design & KiCad Fabrication Bootcamp",
+            organization = "DICE Electronics Lab",
+            subtitle = "2-day intensive from schematic capture to 4-layer Gerber files.",
+            description = "Design your own ESP32 carrier board and get your first batch fabricated through the DICE lab quota.",
+            eligibility = "1st & 2nd Year Students",
+            domain = "VLSI & FPGA",
+            deadline = "Apply by 26 Dec 2026",
+            expiresAtMillis = 1798309800000L, // Dec 26, 2026
+            applyUrl = "https://forms.gle/dice-kicad-bootcamp"
+        ),
+        DiceOpportunity(
+            id = "opp-expired",
+            badge = "Closed",
+            category = OpportunityCategory.HACKATHONS,
+            title = "Autumn IoT Sprint (Expired Sample)",
+            organization = "DICE·CUIET",
+            subtitle = "This outdated opportunity is automatically hidden by expiry check.",
+            description = "Expired entry to demonstrate automatic filtering of outdated opportunities.",
+            eligibility = "All Years",
+            domain = "IoT & LoRaWAN",
+            deadline = "Closed 01 Nov 2026",
+            expiresAtMillis = 1793471400000L, // Nov 1, 2026 (past)
+            applyUrl = "https://forms.gle/expired"
         )
     )
 

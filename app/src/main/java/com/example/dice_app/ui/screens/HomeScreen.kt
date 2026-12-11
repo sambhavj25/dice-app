@@ -70,6 +70,8 @@ fun HomeScreen(
     onSeeAllEventsClick: () -> Unit,
     onSeeAllAnnouncementsClick: () -> Unit,
     onOpenAchievementsClick: () -> Unit,
+    onOpenOpportunitiesClick: () -> Unit,
+    onOpportunityClick: (DiceOpportunity) -> Unit,
     onAnnouncementClick: (Announcement) -> Unit,
     onEventClick: (DiceEvent) -> Unit,
     modifier: Modifier = Modifier
@@ -87,10 +89,12 @@ fun HomeScreen(
     val latestAnnouncements = remember(activeAnnouncements) { activeAnnouncements.filterNot { it.isPinned } }
     val featuredEvents = remember(upcomingEvents) { upcomingEvents.filter { it.isFeatured } }
     val recommendedOpportunities = remember(opportunities, profile.interests) {
-        val matched = opportunities.filter { opp ->
+        val now = System.currentTimeMillis()
+        val active = opportunities.filter { it.expiresAtMillis > now }
+        val matched = active.filter { opp ->
             profile.interests.any { it.equals(opp.domain, ignoreCase = true) }
         }
-        (matched + opportunities).distinctBy { it.id }.take(3)
+        (matched + active).distinctBy { it.id }.take(3)
     }
 
     LazyColumn(
@@ -252,13 +256,13 @@ fun HomeScreen(
                 SectionHeader(
                     title = "Recommended for you",
                     actionText = "Explore →",
-                    onActionClick = { onNavigateToTab(DiceTab.PROJECTS) }
+                    onActionClick = onOpenOpportunitiesClick
                 )
             }
             items(recommendedOpportunities, key = { it.id }) { opp ->
                 OpportunityCard(
                     opportunity = opp,
-                    onClick = { onNavigateToTab(DiceTab.PROJECTS) }
+                    onClick = { onOpportunityClick(opp) }
                 )
             }
         }
