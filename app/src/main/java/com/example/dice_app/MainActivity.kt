@@ -7,9 +7,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -29,8 +32,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.example.dice_app.auth.AppPreferences
 import com.example.dice_app.auth.AuthRepository
 import com.example.dice_app.model.ApplicationStatus
@@ -75,6 +80,9 @@ import com.example.dice_app.ui.screens.SearchDiscoveryScreen
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceappTheme
 import kotlinx.coroutines.launch
+
+private val SmoothEmphasizedEasing = CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
+private val SmoothDecelEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -130,12 +138,19 @@ fun DiceAppRoot() {
                 AnimatedContent(
                     targetState = onboardingStep,
                     transitionSpec = {
-                        if (targetState > initialState) {
-                            (slideInHorizontally(tween(220)) { it / 4 } + fadeIn(tween(180))) togetherWith
-                                fadeOut(tween(120))
+                        val forward = targetState > initialState
+                        if (forward) {
+                            (slideInHorizontally(tween(320, easing = SmoothEmphasizedEasing)) { (it * 0.24f).toInt() } +
+                                fadeIn(tween(240, easing = SmoothDecelEasing))) togetherWith
+                                (slideOutHorizontally(tween(280, easing = SmoothEmphasizedEasing)) { -(it * 0.12f).toInt() } +
+                                    fadeOut(tween(180)))
                         } else {
-                            fadeIn(tween(180)) togetherWith
-                                (slideOutHorizontally(tween(200)) { it / 4 } + fadeOut(tween(140)))
+                            (slideInHorizontally(tween(300, easing = SmoothEmphasizedEasing)) { -(it * 0.12f).toInt() } +
+                                fadeIn(tween(240, easing = SmoothDecelEasing))) togetherWith
+                                (slideOutHorizontally(tween(280, easing = SmoothEmphasizedEasing)) { (it * 0.24f).toInt() } +
+                                    fadeOut(tween(180)))
+                        }.apply {
+                            targetContentZIndex = if (forward) 1f else -1f
                         }
                     },
                     label = "OnboardingStepTransition"
@@ -308,64 +323,80 @@ fun DiceApp(
         }
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = DiceBackground,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        topBar = {
-            if (isTopLevelTab) {
-                DiceTopBar(
-                    hasUnreadNotifications = notifications.any { it.isUnread },
-                    onSearchClick = { push(DiceRoute.Search) },
-                    onNotificationClick = { push(DiceRoute.Notifications(openPrefs = false)) }
-                )
-            }
-        },
-        bottomBar = {
-            if (isTopLevelTab) {
-                DiceBottomBar(
-                    selectedTab = activeTab,
-                    onTabSelected = { tab -> switchTab(tab) }
-                )
-            }
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            AnimatedContent(
-                targetState = currentRoute,
-                transitionSpec = {
-                    val isPushing = targetState !is DiceRoute.Tab && initialState is DiceRoute.Tab ||
-                        (targetState !is DiceRoute.Tab && initialState !is DiceRoute.Tab && backStack.size >= lastStackSize)
-                    val isPopping = targetState is DiceRoute.Tab && initialState !is DiceRoute.Tab ||
-                        (backStack.size < lastStackSize)
+    val navLayer: DiceRoute = if (isTopLevelTab) DiceRoute.Tab(DiceTab.HOME) else currentRoute
 
-                    when {
-                        targetState is DiceRoute.Tab && initialState is DiceRoute.Tab -> {
-                            fadeIn(tween(140)) togetherWith fadeOut(tween(100))
-                        }
-                        isPopping -> {
-                            fadeIn(tween(160)) togetherWith
-                                (slideOutHorizontally(tween(180)) { it / 3 } + fadeOut(tween(140)))
-                        }
-                        isPushing -> {
-                            (slideInHorizontally(tween(200)) { it / 3 } + fadeIn(tween(180))) togetherWith
-                                fadeOut(tween(120))
-                        }
-                        else -> {
-                            fadeIn(tween(160)) togetherWith fadeOut(tween(110))
+    Box(modifier = Modifier.fillMaxSize()) {
+        AnimatedContent(
+            targetState = navLayer,
+            transitionSpec = {
+                val isPopping = (targetState is DiceRoute.Tab && initialState !is DiceRoute.Tab) ||
+                    (backStack.size < lastStackSize)
+                val isPushing = (targetState !is DiceRoute.Tab && initialState is DiceRoute.Tab) ||
+                    (backStack.size > lastStackSize)
+
+                when {
+                    isPopping -> {
+                        ((slideInHorizontally(tween(300, easing = SmoothEmphasizedEasing)) { -(it * 0.10f).toInt() } +
+                            scaleIn(initialScale = 0.97f, animationSpec = tween(300, easing = SmoothEmphasizedEasing)) +
+                            fadeIn(tween(220, easing = SmoothDecelEasing))) togetherWith
+                            (slideOutHorizontally(tween(280, easing = SmoothEmphasizedEasing)) { (it * 0.28f).toInt() } +
+                                fadeOut(tween(200)))).apply {
+                            targetContentZIndex = -1f
                         }
                     }
-                },
-                label = "DiceRouteTransition"
-            ) { route ->
-                when (route) {
-                    is DiceRoute.Tab -> {
-                        saveableStateHolder.SaveableStateProvider(route.tab.name) {
-                            when (route.tab) {
+                    isPushing -> {
+                        ((slideInHorizontally(tween(320, easing = SmoothEmphasizedEasing)) { (it * 0.28f).toInt() } +
+                            fadeIn(tween(240, easing = SmoothDecelEasing))) togetherWith
+                            (slideOutHorizontally(tween(300, easing = SmoothEmphasizedEasing)) { -(it * 0.10f).toInt() } +
+                                scaleOut(targetScale = 0.97f, animationSpec = tween(300, easing = SmoothEmphasizedEasing)) +
+                                fadeOut(tween(200)))).apply {
+                            targetContentZIndex = 1f
+                        }
+                    }
+                    else -> {
+                        fadeIn(tween(200, easing = SmoothDecelEasing)) togetherWith
+                            fadeOut(tween(160))
+                    }
+                }
+            },
+            label = "DiceRouteTransition"
+        ) { route ->
+            when (route) {
+                is DiceRoute.Tab -> {
+                    Scaffold(
+                        modifier = Modifier.fillMaxSize(),
+                        containerColor = DiceBackground,
+                        topBar = {
+                            DiceTopBar(
+                                hasUnreadNotifications = notifications.any { it.isUnread },
+                                onSearchClick = { push(DiceRoute.Search) },
+                                onNotificationClick = { push(DiceRoute.Notifications(openPrefs = false)) }
+                            )
+                        },
+                        bottomBar = {
+                            DiceBottomBar(
+                                selectedTab = activeTab,
+                                onTabSelected = { tab -> switchTab(tab) }
+                            )
+                        }
+                    ) { innerPadding ->
+                        AnimatedContent(
+                            targetState = activeTab,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding),
+                            transitionSpec = {
+                                val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                                (slideInHorizontally(tween(260, easing = SmoothEmphasizedEasing)) { dir * (it * 0.06f).toInt() } +
+                                    scaleIn(initialScale = 0.985f, animationSpec = tween(260, easing = SmoothDecelEasing)) +
+                                    fadeIn(tween(220, easing = SmoothDecelEasing))) togetherWith
+                                    (slideOutHorizontally(tween(200, easing = SmoothEmphasizedEasing)) { -dir * (it * 0.04f).toInt() } +
+                                        fadeOut(tween(150)))
+                            },
+                            label = "DiceTabTransition"
+                        ) { tab ->
+                            saveableStateHolder.SaveableStateProvider(tab.name) {
+                                when (tab) {
                                 DiceTab.HOME -> HomeScreen(
                                     profile = profile,
                                     announcements = announcements,
@@ -477,10 +508,12 @@ fun DiceApp(
                                     onOpenNotificationPrefs = { push(DiceRoute.Notifications(openPrefs = true)) },
                                     onSignOutClick = onSignOut
                                 )
+                                }
                             }
                         }
                     }
-                    is DiceRoute.EventDetail -> {
+                }
+                is DiceRoute.EventDetail -> {
                         val event = events.find { it.id == route.id }
                         if (event != null) {
                             val isRegistered = event.id in registeredEventIds
@@ -709,9 +742,14 @@ fun DiceApp(
                             scope.launch { snackbarHostState.showSnackbar(msg) }
                         }
                     )
-                }
             }
         }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = if (isTopLevelTab) 76.dp else 16.dp)
+        )
     }
 }
 
