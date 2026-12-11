@@ -50,8 +50,8 @@ import com.example.dice_app.model.Announcement
 import com.example.dice_app.model.AnnouncementCategory
 import com.example.dice_app.model.AnnouncementPriority
 import com.example.dice_app.ui.components.DiceCard
-import com.example.dice_app.ui.components.DiceLogoMark
 import com.example.dice_app.ui.components.DiceTagChip
+import com.example.dice_app.ui.components.DiceWordmarkLogo
 import com.example.dice_app.ui.components.HazardBorderCard
 import com.example.dice_app.ui.components.HazardStripeBar
 import com.example.dice_app.ui.theme.DiceBackground
@@ -540,16 +540,10 @@ private fun OfficialPosterBanner(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        DiceLogoMark(modifier = Modifier.size(28.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "DICE · CUIET",
-                            color = Color(0xFFD4D4D8),
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
+                    DiceWordmarkLogo(
+                        onDarkSurface = true,
+                        modifier = Modifier.height(26.dp)
+                    )
                     DiceTagChip(text = categoryLabel.uppercase())
                 }
                 Spacer(modifier = Modifier.height(16.dp))

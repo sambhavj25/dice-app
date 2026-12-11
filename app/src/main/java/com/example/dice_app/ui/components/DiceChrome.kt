@@ -163,9 +163,14 @@ fun DiceLogoMark(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun DiceWordmarkLogo(modifier: Modifier = Modifier) {
+fun DiceWordmarkLogo(
+    modifier: Modifier = Modifier,
+    onDarkSurface: Boolean = false
+) {
     Image(
-        painter = painterResource(id = R.drawable.ic_dice_wordmark_logo),
+        painter = painterResource(
+            id = if (onDarkSurface) R.drawable.ic_dice_wordmark_logo_light else R.drawable.ic_dice_wordmark_logo
+        ),
         contentDescription = "DICE Logo",
         modifier = modifier.height(34.dp)
     )

@@ -58,8 +58,8 @@ import com.example.dice_app.model.DiceEvent
 import com.example.dice_app.model.EventFeedback
 import com.example.dice_app.model.EventStatus
 import com.example.dice_app.ui.components.DiceCard
-import com.example.dice_app.ui.components.DiceLogoMark
 import com.example.dice_app.ui.components.DiceTagChip
+import com.example.dice_app.ui.components.DiceWordmarkLogo
 import com.example.dice_app.ui.components.HazardBorderCard
 import com.example.dice_app.ui.components.HazardStripeBar
 import com.example.dice_app.ui.theme.DiceBackground
@@ -377,16 +377,10 @@ private fun EventPosterCard(event: DiceEvent) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        DiceLogoMark(modifier = Modifier.size(26.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "DICE · CHITKARA",
-                            color = Color(0xFFD4D4D8),
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
+                    DiceWordmarkLogo(
+                        onDarkSurface = true,
+                        modifier = Modifier.height(26.dp)
+                    )
                     DiceTagChip(text = event.tag.uppercase())
                 }
                 Spacer(modifier = Modifier.height(14.dp))
