@@ -62,6 +62,7 @@ import com.example.dice_app.ui.theme.DiceStripeGold
 import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.DiceYellow
+import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
 enum class DiceTab(val label: String) {
     HOME("Home"),
@@ -346,6 +347,7 @@ fun EventSummaryCard(
             text = event.title,
             color = DiceInk,
             fontSize = 15.sp,
+            fontFamily = SpaceGroteskFamily,
             fontWeight = FontWeight.Bold,
             lineHeight = 20.sp
         )

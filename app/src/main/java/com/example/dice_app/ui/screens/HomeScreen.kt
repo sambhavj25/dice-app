@@ -39,6 +39,7 @@ import com.example.dice_app.ui.theme.DiceMuted
 import com.example.dice_app.ui.theme.DiceRed
 import com.example.dice_app.ui.theme.DiceStripeGold
 import com.example.dice_app.ui.theme.DiceYellow
+import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
 @Composable
 fun HomeScreen(
@@ -62,6 +63,7 @@ fun HomeScreen(
                     text = "Good morning, ${profile.firstName}",
                     color = DiceInk,
                     fontSize = 23.sp,
+                    fontFamily = SpaceGroteskFamily,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.3).sp
                 )
@@ -81,6 +83,7 @@ fun HomeScreen(
                     text = "Latest announcements",
                     color = DiceInk,
                     fontSize = 16.sp,
+                    fontFamily = SpaceGroteskFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Box(
@@ -115,6 +118,7 @@ fun HomeScreen(
                     text = "Upcoming events",
                     color = DiceInk,
                     fontSize = 16.sp,
+                    fontFamily = SpaceGroteskFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Text(

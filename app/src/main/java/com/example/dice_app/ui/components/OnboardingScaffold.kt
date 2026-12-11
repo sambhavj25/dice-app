@@ -39,6 +39,7 @@ import com.example.dice_app.ui.theme.DiceInk
 import com.example.dice_app.ui.theme.DiceMuted
 import com.example.dice_app.ui.theme.DiceRed
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
+import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
 @Composable
 fun OnboardingScaffold(
@@ -143,7 +144,8 @@ fun OnboardingScaffold(
                 text = title,
                 color = DiceInk,
                 fontSize = 28.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontFamily = SpaceGroteskFamily,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.5).sp,
                 lineHeight = 34.sp
             )

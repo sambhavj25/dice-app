@@ -49,6 +49,7 @@ import com.example.dice_app.ui.theme.DiceMuted
 import com.example.dice_app.ui.theme.DiceRed
 import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
+import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
 @Composable
 fun ProjectsScreen(
@@ -80,6 +81,7 @@ fun ProjectsScreen(
                     text = "Open Projects",
                     color = DiceInk,
                     fontSize = 24.sp,
+                    fontFamily = SpaceGroteskFamily,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.3).sp
                 )
@@ -126,6 +128,7 @@ fun ProjectsScreen(
                     text = project.title,
                     color = DiceInk,
                     fontSize = 15.sp,
+                    fontFamily = SpaceGroteskFamily,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(5.dp))

@@ -39,6 +39,7 @@ import com.example.dice_app.ui.theme.DiceInk
 import com.example.dice_app.ui.theme.DiceMuted
 import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
+import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
 @Composable
 fun EventsScreen(
@@ -66,6 +67,7 @@ fun EventsScreen(
                     text = "Events",
                     color = DiceInk,
                     fontSize = 24.sp,
+                    fontFamily = SpaceGroteskFamily,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.3).sp
                 )

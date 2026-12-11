@@ -59,6 +59,7 @@ import com.example.dice_app.ui.theme.DiceRed
 import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.DiceYellow
+import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -85,6 +86,7 @@ fun ProfileScreen(
                 text = "Profile",
                 color = DiceInk,
                 fontSize = 24.sp,
+                fontFamily = SpaceGroteskFamily,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.3).sp
             )

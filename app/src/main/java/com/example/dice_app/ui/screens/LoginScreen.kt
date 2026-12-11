@@ -51,6 +51,7 @@ import com.example.dice_app.ui.theme.DiceMuted
 import com.example.dice_app.ui.theme.DiceRed
 import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
+import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
 @Composable
 fun LoginScreen(
@@ -98,7 +99,8 @@ fun LoginScreen(
                 text = if (isSignUpMode) "Create DICE account" else "Sign in to DICE",
                 color = DiceInk,
                 fontSize = 30.sp,
-                fontWeight = FontWeight.ExtraBold,
+                fontFamily = SpaceGroteskFamily,
+                fontWeight = FontWeight.Bold,
                 letterSpacing = (-0.5).sp
             )
             Spacer(modifier = Modifier.height(6.dp))

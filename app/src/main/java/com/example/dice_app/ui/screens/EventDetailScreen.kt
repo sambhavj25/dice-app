@@ -59,6 +59,7 @@ import com.example.dice_app.ui.theme.DiceStripeGold
 import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.DiceYellow
+import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
 @Composable
 fun EventDetailScreen(
@@ -133,6 +134,7 @@ fun EventDetailScreen(
                 text = event.title,
                 color = DiceInk,
                 fontSize = 22.sp,
+                fontFamily = SpaceGroteskFamily,
                 fontWeight = FontWeight.Bold,
                 lineHeight = 28.sp,
                 letterSpacing = (-0.3).sp
@@ -171,6 +173,7 @@ fun EventDetailScreen(
                 text = "About this event",
                 color = DiceInk,
                 fontSize = 16.sp,
+                fontFamily = SpaceGroteskFamily,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(8.dp))
