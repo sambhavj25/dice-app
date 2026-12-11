@@ -70,6 +70,7 @@ fun ProfileScreen(
     onOpenApplyDice: () -> Unit = {},
     onOpenAchievements: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
+    onOpenIdeaBox: () -> Unit = {},
     onEventPassesClick: () -> Unit = {},
     onLabBookingsClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
@@ -193,6 +194,13 @@ fun ProfileScreen(
                         icon = Icons.Outlined.Star,
                         title = "My Schedule & Calendar",
                         onClick = onOpenCalendar,
+                        showArrow = true
+                    )
+                    HorizontalDivider(thickness = 1.dp, color = DiceBorder)
+                    ProfileMenuRow(
+                        icon = Icons.Outlined.Info,
+                        title = "IdeaBox · Ideas & Feedback",
+                        onClick = onOpenIdeaBox,
                         showArrow = true
                     )
                     HorizontalDivider(thickness = 1.dp, color = DiceBorder)

@@ -162,6 +162,30 @@ data class DiceApplication(
     val whatsappInviteUrl: String = "https://chat.whatsapp.com/DICEChitkaraInviteDemo"
 )
 
+enum class IdeaBoxCategory(val label: String) {
+    IDEAS("Ideas & Suggestions"),
+    FEEDBACK("Student Feedback"),
+    LABS("Labs & Equipment"),
+    EVENTS("Events & Workshops")
+}
+
+enum class IdeaSubmissionStatus(val label: String) {
+    RECEIVED("Received"),
+    UNDER_REVIEW("Under Review"),
+    ACCEPTED("Accepted"),
+    DECLINED("Declined")
+}
+
+data class IdeaSubmission(
+    val id: String,
+    val title: String,
+    val description: String,
+    val category: IdeaBoxCategory,
+    val status: IdeaSubmissionStatus,
+    val submittedAt: String,
+    val reviewerNote: String? = null
+)
+
 data class StudentProfile(
     val initials: String,
     val name: String,
@@ -696,6 +720,44 @@ object DiceSampleData {
             media = listOf(
                 EventPhoto("am-6", "Solar LoRaWAN air monitoring pole installation", "Field Deployment", 0xFF1E1B4B)
             )
+        )
+    )
+
+    val ideaSubmissions = listOf(
+        IdeaSubmission(
+            id = "IDB-104",
+            title = "Weekend Soldering & PCB Rework Clinic",
+            description = "Host a 2-hour peer-led SMD soldering clinic every alternate Saturday for 1st-year students.",
+            category = IdeaBoxCategory.IDEAS,
+            status = IdeaSubmissionStatus.ACCEPTED,
+            submittedAt = "08 Dec 2026",
+            reviewerNote = "Approved by DICE Lab Leads — scheduled for Jan 2027."
+        ),
+        IdeaSubmission(
+            id = "IDB-102",
+            title = "Add Oscilloscope Probes to Lab 108",
+            description = "Two bench oscilloscopes in Turing Lab 108 need replacement 10x probes for analog labs.",
+            category = IdeaBoxCategory.LABS,
+            status = IdeaSubmissionStatus.UNDER_REVIEW,
+            submittedAt = "04 Dec 2026",
+            reviewerNote = "Inventory check in progress with lab technician."
+        ),
+        IdeaSubmission(
+            id = "IDB-098",
+            title = "Feedback on Embedded AI Workshop Pace",
+            description = "The TinyML deployment demo was great; sharing the dataset repo 24h earlier would help everyone.",
+            category = IdeaBoxCategory.FEEDBACK,
+            status = IdeaSubmissionStatus.RECEIVED,
+            submittedAt = "10 Dec 2026"
+        ),
+        IdeaSubmission(
+            id = "IDB-091",
+            title = "24/7 Overnight Lab Access Without Mentor",
+            description = "Requesting unmonitored overnight access to high-voltage battery benches.",
+            category = IdeaBoxCategory.LABS,
+            status = IdeaSubmissionStatus.DECLINED,
+            submittedAt = "25 Nov 2026",
+            reviewerNote = "High-voltage benches require faculty/safety supervision per university policy."
         )
     )
 }

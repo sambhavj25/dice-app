@@ -71,6 +71,7 @@ fun HomeScreen(
     onSeeAllAnnouncementsClick: () -> Unit,
     onOpenAchievementsClick: () -> Unit,
     onOpenOpportunitiesClick: () -> Unit,
+    onOpenIdeaBoxClick: () -> Unit,
     onOpportunityClick: (DiceOpportunity) -> Unit,
     onAnnouncementClick: (Announcement) -> Unit,
     onEventClick: (DiceEvent) -> Unit,
@@ -160,8 +161,8 @@ fun HomeScreen(
                 )
                 QuickNavTile(
                     icon = Icons.Outlined.Person,
-                    label = "Profile",
-                    onClick = { onNavigateToTab(DiceTab.PROFILE) },
+                    label = "IdeaBox",
+                    onClick = onOpenIdeaBoxClick,
                     modifier = Modifier.weight(1f)
                 )
             }

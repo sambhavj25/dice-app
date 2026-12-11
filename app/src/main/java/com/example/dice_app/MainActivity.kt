@@ -44,6 +44,8 @@ import com.example.dice_app.model.DiceApplication
 import com.example.dice_app.model.DiceEvent
 import com.example.dice_app.model.DiceSampleData
 import com.example.dice_app.model.EventFeedback
+import com.example.dice_app.model.IdeaSubmission
+import com.example.dice_app.model.IdeaSubmissionStatus
 import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceBottomBar
 import com.example.dice_app.ui.components.DiceIntroOverlay
@@ -59,6 +61,7 @@ import com.example.dice_app.ui.screens.CalendarScheduleScreen
 import com.example.dice_app.ui.screens.EventDetailScreen
 import com.example.dice_app.ui.screens.EventsScreen
 import com.example.dice_app.ui.screens.HomeScreen
+import com.example.dice_app.ui.screens.IdeaBoxScreen
 import com.example.dice_app.ui.screens.IdentityOtpStep
 import com.example.dice_app.ui.screens.InterestSelectionScreen
 import com.example.dice_app.ui.screens.LoginScreen
@@ -239,6 +242,8 @@ fun DiceApp(
     var savedOpportunityIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var showSearchScreen by rememberSaveable { mutableStateOf(false) }
     var showCalendarScreen by rememberSaveable { mutableStateOf(false) }
+    var showIdeaBoxScreen by rememberSaveable { mutableStateOf(false) }
+    var ideaSubmissions by remember { mutableStateOf(DiceSampleData.ideaSubmissions) }
     var announcements by remember { mutableStateOf(DiceSampleData.announcements) }
     var registeredEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var bookmarkedEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -278,7 +283,8 @@ fun DiceApp(
         selectedOpportunity != null ||
         showOpportunitiesScreen ||
         showSearchScreen ||
-        showCalendarScreen
+        showCalendarScreen ||
+        showIdeaBoxScreen
 
     BackHandler(enabled = isFullScreenOverlay) {
         when {
@@ -292,6 +298,7 @@ fun DiceApp(
             showOpportunitiesScreen -> showOpportunitiesScreen = false
             selectedEventId != null -> selectedEventId = null
             showCalendarScreen -> showCalendarScreen = false
+            showIdeaBoxScreen -> showIdeaBoxScreen = false
             showSearchScreen -> showSearchScreen = false
         }
     }
@@ -324,6 +331,7 @@ fun DiceApp(
                     showOpportunitiesScreen = false
                     showSearchScreen = false
                     showCalendarScreen = false
+                    showIdeaBoxScreen = false
                     selectedTab = tab
                 }
             )
@@ -335,7 +343,7 @@ fun DiceApp(
                 .padding(innerPadding)
         ) {
             AnimatedContent(
-                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedAchievement?.id, showAchievementsScreen, selectedOpportunity?.id, showOpportunitiesScreen, showSearchScreen, showCalendarScreen, selectedEvent?.id, selectedTab),
+                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedAchievement?.id, showAchievementsScreen, selectedOpportunity?.id, showOpportunitiesScreen, showSearchScreen, showCalendarScreen, showIdeaBoxScreen, selectedEvent?.id, selectedTab),
                 transitionSpec = {
                     fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
                 },
@@ -368,6 +376,23 @@ fun DiceApp(
                         },
                         onBackClick = { showOpportunitiesScreen = false },
                         onOpportunityClick = { opp -> selectedOpportunityId = opp.id }
+                    )
+                } else if (showIdeaBoxScreen) {
+                    IdeaBoxScreen(
+                        submissions = ideaSubmissions,
+                        onBackClick = { showIdeaBoxScreen = false },
+                        onSubmitIdea = { title, description, category ->
+                            val newItem = IdeaSubmission(
+                                id = "IDB-${105 + ideaSubmissions.size}",
+                                title = title,
+                                description = description,
+                                category = category,
+                                status = IdeaSubmissionStatus.RECEIVED,
+                                submittedAt = "Just now"
+                            )
+                            ideaSubmissions = listOf(newItem) + ideaSubmissions
+                            newItem
+                        }
                     )
                 } else if (showCalendarScreen) {
                     CalendarScheduleScreen(
@@ -527,6 +552,7 @@ fun DiceApp(
                             onSeeAllAnnouncementsClick = { showAnnouncementsList = true },
                             onOpenAchievementsClick = { showAchievementsScreen = true },
                             onOpenOpportunitiesClick = { showOpportunitiesScreen = true },
+                            onOpenIdeaBoxClick = { showIdeaBoxScreen = true },
                             onOpportunityClick = { opp -> selectedOpportunityId = opp.id },
                             onAnnouncementClick = { item ->
                                 announcements = announcements.map {
@@ -580,6 +606,7 @@ fun DiceApp(
                             onOpenApplyDice = { selectedTab = DiceTab.APPLY },
                             onOpenAchievements = { showAchievementsScreen = true },
                             onOpenCalendar = { showCalendarScreen = true },
+                            onOpenIdeaBox = { showIdeaBoxScreen = true },
                             onEventPassesClick = {
                                 scope.launch { snackbarHostState.showSnackbar("Event passes coming soon") }
                             },
