@@ -1,30 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:pathData="M31,63.928c0,0 6.4,-11 12.1,-13.1c7.2,-2.6 26,-1.4 26,-1.4l38.1,38.1L107,108.928l-32,-1L31,63.928z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="85.84757"
-                android:endY="92.4963"
-                android:startX="42.9492"
-                android:startY="49.59793"
-                android:type="linear">
-                <item
-                    android:color="#44000000"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00000000"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="nonZero"
-        android:pathData="M65.3,45.828l3.8,-6.6c0.2,-0.4 0.1,-0.9 -0.3,-1.1c-0.4,-0.2 -0.9,-0.1 -1.1,0.3l-3.9,6.7c-6.3,-2.8 -13.4,-2.8 -19.7,0l-3.9,-6.7c-0.2,-0.4 -0.7,-0.5 -1.1,-0.3C38.8,38.328 38.7,38.828 38.9,39.228l3.8,6.6C36.2,49.428 31.7,56.028 31,63.928h46C76.3,56.028 71.8,49.428 65.3,45.828zM43.4,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2c-0.3,-0.7 -0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C45.3,56.528 44.5,57.328 43.4,57.328L43.4,57.328zM64.6,57.328c-0.8,0 -1.5,-0.5 -1.8,-1.2s-0.1,-1.5 0.4,-2.1c0.5,-0.5 1.4,-0.7 2.1,-0.4c0.7,0.3 1.2,1 1.2,1.8C66.5,56.528 65.6,57.328 64.6,57.328L64.6,57.328z"
-        android:strokeWidth="1"
-        android:strokeColor="#00000000" />
+    <group
+        android:translateX="54"
+        android:translateY="54"
+        android:scaleX="0.38"
+        android:scaleY="0.38">
+        <group
+            android:translateX="-393.5"
+            android:translateY="-77.5">
+            <path
+                android:fillColor="#DC2626"
+                android:strokeColor="#DC2626"
+                android:strokeWidth="1.5"
+                android:strokeLineJoin="round"
+                android:pathData="M 333.67 63.04 Q 320 60 330.89 51.2 L 361.11 26.8 Q 372 18 385.79 20.42 L 432.21 28.58 Q 446 31 450.36 44.3 L 462.64 81.7 Q 467 95 456.11 103.8 L 425.89 128.2 Q 415 137 410.06 123.9 L 394.47 82.55 Q 392 76 385.17 74.48 Z" />
+            <path
+                android:fillColor="#FAF8F4"
+                android:pathData="M 334.26 60.71 Q 324.41 58.98 332.19 52.7 L 364.99 26.2 Q 372.77 19.92 382.62 21.65 L 431.74 30.29 Q 441.59 32.02 433.81 38.3 L 401.01 64.8 Q 393.23 71.08 383.38 69.35 Z" />
+            <path
+                android:fillColor="#ECE9E2"
+                android:pathData="M 399.68 83.27 Q 396.56 73.77 404.34 67.49 L 437.14 40.99 Q 444.92 34.71 448.04 44.21 L 461.32 84.73 Q 464.44 94.23 456.66 100.51 L 423.86 127.01 Q 416.08 133.29 412.96 123.79 Z" />
+            <path
+                android:fillColor="#DC2626"
+                android:pathData="M 376.84 30.1 L 418.28 37.38 L 389.16 60.9 L 382.2 59.68 L 406.43 40.11 L 371.95 34.05 Z" />
+            <path
+                android:fillColor="#DC2626"
+                android:pathData="M 367.99 37.25 L 397.08 42.36 L 376.81 58.73 L 369.85 57.51 L 385.22 45.09 L 363.1 41.2 Z" />
+            <path
+                android:fillColor="#DC2626"
+                android:pathData="M 358.49 44.92 L 374.16 47.67 L 363.38 56.37 L 347.72 53.62 Z" />
+            <path
+                android:fillColor="#DC2626"
+                android:pathData="M 409.33 77.62 L 439.49 53.26 L 451.67 90.38 L 446.6 94.47 L 436.47 63.59 L 411.38 83.86 Z" />
+            <path
+                android:fillColor="#DC2626"
+                android:pathData="M 413.03 88.9 L 434.21 71.8 L 442.68 97.64 L 437.62 101.73 L 431.18 82.13 L 415.08 95.14 Z" />
+            <path
+                android:fillColor="#DC2626"
+                android:pathData="M 417 101.01 L 428.4 91.8 L 432.91 105.53 L 421.51 114.74 Z" />
+        </group>
+    </group>
 </vector>

@@ -41,6 +41,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
+import com.example.dice_app.R
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -67,49 +73,44 @@ enum class DiceTab(val label: String) {
 
 @Composable
 fun HazardStripeBar(modifier: Modifier = Modifier) {
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(6.dp)
-    ) {
-        clipRect {
-            drawRect(color = DiceStripeDark)
-            val stripeWidth = 10.dp.toPx()
-            val step = stripeWidth * 2f
-            var x = -size.height
-            while (x < size.width + size.height) {
-                val path = Path().apply {
-                    moveTo(x, size.height)
-                    lineTo(x + stripeWidth, size.height)
-                    lineTo(x + stripeWidth + size.height, 0f)
-                    lineTo(x + size.height, 0f)
-                    close()
+    Column(modifier = modifier.fillMaxWidth()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)
+        ) {
+            clipRect {
+                drawRect(color = DiceStripeDark)
+                val stripeWidth = 6.dp.toPx()
+                val step = stripeWidth * 2f
+                var x = -size.height * 2f
+                while (x < size.width + size.height * 2f) {
+                    val path = Path().apply {
+                        moveTo(x, size.height)
+                        lineTo(x + stripeWidth, size.height)
+                        lineTo(x + stripeWidth + size.height, 0f)
+                        lineTo(x + size.height, 0f)
+                        close()
+                    }
+                    drawPath(path = path, color = Color(0xFFDAB12E))
+                    x += step
                 }
-                drawPath(path = path, color = DiceStripeGold)
-                x += step
             }
         }
+        HorizontalDivider(thickness = 0.75.dp, color = DiceStripeDark.copy(alpha = 0.25f))
     }
 }
 
 @Composable
 fun DiceLogoMark(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.size(28.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = Stroke(width = 1.6.dp.toPx(), cap = StrokeCap.Round)
-        val wingPath = Path().apply {
-            moveTo(w * 0.12f, h * 0.30f)
-            lineTo(w * 0.56f, h * 0.18f)
-            lineTo(w * 0.88f, h * 0.52f)
-            lineTo(w * 0.54f, h * 0.84f)
-            close()
-        }
-        drawPath(wingPath, color = DiceRed, style = stroke)
-        drawLine(DiceRed, Offset(w * 0.24f, h * 0.42f), Offset(w * 0.68f, h * 0.42f), strokeWidth = 1.4.dp.toPx())
-        drawLine(DiceRed, Offset(w * 0.32f, h * 0.56f), Offset(w * 0.66f, h * 0.56f), strokeWidth = 1.4.dp.toPx())
-        drawLine(DiceRed, Offset(w * 0.42f, h * 0.70f), Offset(w * 0.60f, h * 0.70f), strokeWidth = 1.4.dp.toPx())
-    }
+    Image(
+        painter = painterResource(id = R.drawable.ic_launcher_foreground),
+        contentDescription = "DICE Logo",
+        modifier = modifier
+            .size(34.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF0D0D10))
+    )
 }
 
 @Composable
@@ -218,7 +219,7 @@ fun DiceBottomBar(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
                             .background(if (isSelected) DiceYellow else Color.Transparent)
-                            .padding(horizontal = 16.dp, vertical = 5.dp),
+                            .padding(horizontal = 11.dp, vertical = 5.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         when (tab) {
@@ -254,6 +255,7 @@ fun DiceBottomBar(
                         text = tab.label,
                         color = tint,
                         fontSize = 11.sp,
+                        maxLines = 1,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                     )
                 }

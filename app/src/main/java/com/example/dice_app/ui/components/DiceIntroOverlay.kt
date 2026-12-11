@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -58,8 +59,22 @@ private val IntroHazardDark = Color(0xFF111113)
 private val EaseOutExpo = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 private val EaseExit = CubicBezierEasing(0.76f, 0f, 0.24f, 1f)
 
-private fun parseSvgPath(d: String): Path =
-    PathParser().parsePathString(d).toPath()
+private class CachedStrokePath(val path: Path) {
+    private val measure = PathMeasure().apply { setPath(path, false) }
+    private val totalLength = measure.length
+    val segment = Path()
+
+    fun segmentAt(progress: Float): Path {
+        if (progress >= 0.999f) return path
+        segment.reset()
+        measure.getSegment(0f, totalLength * progress.coerceIn(0f, 1f), segment, true)
+        return segment
+    }
+}
+
+private class CachedShape(val path: Path) {
+    val center: Offset = path.getBounds().center
+}
 
 @Composable
 fun DiceIntroOverlay(
@@ -110,27 +125,28 @@ fun DiceIntroOverlay(
     val centerScale = remember { Animatable(1f) }
     val overlayAlpha = remember { Animatable(1f) }
 
-    // Pre-parsed SVG paths from dice-website
+    // Pre-parsed SVG paths & cached PathMeasure helpers (zero per-frame allocations)
     val paths = remember {
+        fun parse(d: String) = PathParser().parsePathString(d).toPath()
         object {
-            val dOuter = parseSvgPath("M 26 81.5 H 104 C 122 81.5, 128 89, 128 99.5 C 128 110, 122 117.5, 104 117.5 H 26")
-            val dStem = parseSvgPath("M 28.75 93 V 120.25")
-            val iBar = parseSvgPath("M 145 79 V 119")
-            val cArch = parseSvgPath("M 259 81.5 H 185 C 166 81.5, 161 89, 161 99.5 C 161 110, 166 117.5, 185 117.5 H 259")
-            val eOuter = parseSvgPath("M 371 82.5 H 275 V 115.5 H 371")
-            val eMiddle = parseSvgPath("M 275 99 H 345")
+            val dOuter = CachedStrokePath(parse("M 26 81.5 H 104 C 122 81.5, 128 89, 128 99.5 C 128 110, 122 117.5, 104 117.5 H 26"))
+            val dStem = CachedStrokePath(parse("M 28.75 93 V 120.25"))
+            val iBar = CachedStrokePath(parse("M 145 79 V 119"))
+            val cArch = CachedStrokePath(parse("M 259 81.5 H 185 C 166 81.5, 161 89, 161 99.5 C 161 110, 166 117.5, 185 117.5 H 259"))
+            val eOuter = CachedStrokePath(parse("M 371 82.5 H 275 V 115.5 H 371"))
+            val eMiddle = CachedStrokePath(parse("M 275 99 H 345"))
 
-            val cubeShell = parseSvgPath("M 333.67 63.04 Q 320 60 330.89 51.2 L 361.11 26.8 Q 372 18 385.79 20.42 L 432.21 28.58 Q 446 31 450.36 44.3 L 462.64 81.7 Q 467 95 456.11 103.8 L 425.89 128.2 Q 415 137 410.06 123.9 L 394.47 82.55 Q 392 76 385.17 74.48 Z")
-            val cubeTopFace = parseSvgPath("M 334.26 60.71 Q 324.41 58.98 332.19 52.7 L 364.99 26.2 Q 372.77 19.92 382.62 21.65 L 431.74 30.29 Q 441.59 32.02 433.81 38.3 L 401.01 64.8 Q 393.23 71.08 383.38 69.35 Z")
-            val cubeRightFace = parseSvgPath("M 399.68 83.27 Q 396.56 73.77 404.34 67.49 L 437.14 40.99 Q 444.92 34.71 448.04 44.21 L 461.32 84.73 Q 464.44 94.23 456.66 100.51 L 423.86 127.01 Q 416.08 133.29 412.96 123.79 Z")
+            val cubeShellStroke = CachedStrokePath(parse("M 333.67 63.04 Q 320 60 330.89 51.2 L 361.11 26.8 Q 372 18 385.79 20.42 L 432.21 28.58 Q 446 31 450.36 44.3 L 462.64 81.7 Q 467 95 456.11 103.8 L 425.89 128.2 Q 415 137 410.06 123.9 L 394.47 82.55 Q 392 76 385.17 74.48 Z"))
+            val cubeTopFace = parse("M 334.26 60.71 Q 324.41 58.98 332.19 52.7 L 364.99 26.2 Q 372.77 19.92 382.62 21.65 L 431.74 30.29 Q 441.59 32.02 433.81 38.3 L 401.01 64.8 Q 393.23 71.08 383.38 69.35 Z")
+            val cubeRightFace = parse("M 399.68 83.27 Q 396.56 73.77 404.34 67.49 L 437.14 40.99 Q 444.92 34.71 448.04 44.21 L 461.32 84.73 Q 464.44 94.23 456.66 100.51 L 423.86 127.01 Q 416.08 133.29 412.96 123.79 Z")
 
-            val topOuter = parseSvgPath("M 376.84 30.1 L 418.28 37.38 L 389.16 60.9 L 382.2 59.68 L 406.43 40.11 L 371.95 34.05 Z")
-            val topInner = parseSvgPath("M 367.99 37.25 L 397.08 42.36 L 376.81 58.73 L 369.85 57.51 L 385.22 45.09 L 363.1 41.2 Z")
-            val topSquare = parseSvgPath("M 358.49 44.92 L 374.16 47.67 L 363.38 56.37 L 347.72 53.62 Z")
+            val topOuter = CachedShape(parse("M 376.84 30.1 L 418.28 37.38 L 389.16 60.9 L 382.2 59.68 L 406.43 40.11 L 371.95 34.05 Z"))
+            val topInner = CachedShape(parse("M 367.99 37.25 L 397.08 42.36 L 376.81 58.73 L 369.85 57.51 L 385.22 45.09 L 363.1 41.2 Z"))
+            val topSquare = CachedShape(parse("M 358.49 44.92 L 374.16 47.67 L 363.38 56.37 L 347.72 53.62 Z"))
 
-            val rightOuter = parseSvgPath("M 409.33 77.62 L 439.49 53.26 L 451.67 90.38 L 446.6 94.47 L 436.47 63.59 L 411.38 83.86 Z")
-            val rightInner = parseSvgPath("M 413.03 88.9 L 434.21 71.8 L 442.68 97.64 L 437.62 101.73 L 431.18 82.13 L 415.08 95.14 Z")
-            val rightSquare = parseSvgPath("M 417 101.01 L 428.4 91.8 L 432.91 105.53 L 421.51 114.74 Z")
+            val rightOuter = CachedShape(parse("M 409.33 77.62 L 439.49 53.26 L 451.67 90.38 L 446.6 94.47 L 436.47 63.59 L 411.38 83.86 Z"))
+            val rightInner = CachedShape(parse("M 413.03 88.9 L 434.21 71.8 L 442.68 97.64 L 437.62 101.73 L 431.18 82.13 L 415.08 95.14 Z"))
+            val rightSquare = CachedShape(parse("M 417 101.01 L 428.4 91.8 L 432.91 105.53 L 421.51 114.74 Z"))
         }
     }
 
@@ -212,7 +228,7 @@ fun DiceIntroOverlay(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = 12.dp)
                     .graphicsLayer {
                         alpha = centerFade.value
                         scaleX = centerScale.value
@@ -224,89 +240,98 @@ fun DiceIntroOverlay(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.Start
                 ) {
-                    Canvas(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(476f / 128f)
-                    ) {
-                        val scaleFactor = size.width / 476f
-                        scale(scaleX = scaleFactor, scaleY = scaleFactor, pivot = Offset.Zero) {
-                            translate(left = -12f, top = -10f) {
-                                // Wordmark strokes
-                                drawPathSegment(paths.dOuter, dOuterProg.value, IntroStrokeWhite, 5.5f, StrokeCap.Butt, StrokeJoin.Miter)
-                                drawPathSegment(paths.dStem, dStemProg.value, IntroStrokeWhite, 5.5f, StrokeCap.Butt, StrokeJoin.Miter)
-                                drawPathSegment(paths.iBar, iBarProg.value, IntroStrokeWhite, 6.2f, StrokeCap.Butt, StrokeJoin.Miter)
-                                drawPathSegment(paths.cArch, cArchProg.value, IntroStrokeWhite, 5.5f, StrokeCap.Butt, StrokeJoin.Miter)
-                                drawPathSegment(paths.eOuter, eOuterProg.value, IntroStrokeWhite, 6.2f, StrokeCap.Butt, StrokeJoin.Round)
-                                drawPathSegment(paths.eMiddle, eMiddleProg.value, IntroStrokeWhite, 6.0f, StrokeCap.Round, StrokeJoin.Miter)
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val widthDp = maxWidth
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Canvas(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(476f / 128f)
+                            ) {
+                                val scaleFactor = size.width / 476f
+                                scale(scaleX = scaleFactor, scaleY = scaleFactor, pivot = Offset.Zero) {
+                                    translate(left = -12f, top = -10f) {
+                                        // Wordmark strokes
+                                        drawPathSegment(paths.dOuter, dOuterProg.value, IntroStrokeWhite, 5.5f, StrokeCap.Butt, StrokeJoin.Miter)
+                                        drawPathSegment(paths.dStem, dStemProg.value, IntroStrokeWhite, 5.5f, StrokeCap.Butt, StrokeJoin.Miter)
+                                        drawPathSegment(paths.iBar, iBarProg.value, IntroStrokeWhite, 6.2f, StrokeCap.Butt, StrokeJoin.Miter)
+                                        drawPathSegment(paths.cArch, cArchProg.value, IntroStrokeWhite, 5.5f, StrokeCap.Butt, StrokeJoin.Miter)
+                                        drawPathSegment(paths.eOuter, eOuterProg.value, IntroStrokeWhite, 6.2f, StrokeCap.Butt, StrokeJoin.Round)
+                                        drawPathSegment(paths.eMiddle, eMiddleProg.value, IntroStrokeWhite, 6.0f, StrokeCap.Round, StrokeJoin.Miter)
 
-                                // 3D Isometric Cube
-                                val cubePivot = Offset(394f, 78f)
-                                translate(top = cubeGroupOffsetY.value) {
-                                    scale(scaleX = cubeGroupScale.value, scaleY = cubeGroupScale.value, pivot = cubePivot) {
-                                        val gAlpha = cubeGroupAlpha.value
-                                        if (gAlpha > 0f) {
-                                            drawPathSegment(
-                                                paths.cubeShell,
-                                                cubeShellStroke.value,
-                                                IntroCubeRed.copy(alpha = gAlpha),
-                                                1.5f,
-                                                StrokeCap.Round,
-                                                StrokeJoin.Round
-                                            )
-                                            drawPath(
-                                                path = paths.cubeShell,
-                                                color = IntroCubeRed.copy(alpha = gAlpha * cubeShellFill.value)
-                                            )
-                                            drawPath(
-                                                path = paths.cubeTopFace,
-                                                color = IntroStrokeWhite.copy(alpha = gAlpha * cubeTopFaceAlpha.value)
-                                            )
-                                            drawPath(
-                                                path = paths.cubeRightFace,
-                                                color = IntroCubeRight.copy(alpha = gAlpha * cubeRightFaceAlpha.value)
-                                            )
+                                        // 3D Isometric Cube
+                                        val cubePivot = Offset(394f, 78f)
+                                        translate(top = cubeGroupOffsetY.value) {
+                                            scale(scaleX = cubeGroupScale.value, scaleY = cubeGroupScale.value, pivot = cubePivot) {
+                                                val gAlpha = cubeGroupAlpha.value
+                                                if (gAlpha > 0f) {
+                                                    drawPathSegment(
+                                                        paths.cubeShellStroke,
+                                                        cubeShellStroke.value,
+                                                        IntroCubeRed.copy(alpha = gAlpha),
+                                                        1.5f,
+                                                        StrokeCap.Round,
+                                                        StrokeJoin.Round
+                                                    )
+                                                    drawPath(
+                                                        path = paths.cubeShellStroke.path,
+                                                        color = IntroCubeRed.copy(alpha = gAlpha * cubeShellFill.value)
+                                                    )
+                                                    drawPath(
+                                                        path = paths.cubeTopFace,
+                                                        color = IntroStrokeWhite.copy(alpha = gAlpha * cubeTopFaceAlpha.value)
+                                                    )
+                                                    drawPath(
+                                                        path = paths.cubeRightFace,
+                                                        color = IntroCubeRight.copy(alpha = gAlpha * cubeRightFaceAlpha.value)
+                                                    )
 
-                                            // Top face chevrons & square
-                                            drawScaledPath(paths.topOuter, topOuterScale.value, IntroCubeRed.copy(alpha = gAlpha * topOuterAlpha.value))
-                                            drawScaledPath(paths.topInner, topInnerScale.value, IntroCubeRed.copy(alpha = gAlpha * topInnerAlpha.value))
-                                            drawScaledPath(paths.topSquare, topSquareScale.value, IntroCubeRed.copy(alpha = gAlpha * topSquareAlpha.value))
+                                                    // Top face chevrons & square
+                                                    drawScaledPath(paths.topOuter, topOuterScale.value, IntroCubeRed.copy(alpha = gAlpha * topOuterAlpha.value))
+                                                    drawScaledPath(paths.topInner, topInnerScale.value, IntroCubeRed.copy(alpha = gAlpha * topInnerAlpha.value))
+                                                    drawScaledPath(paths.topSquare, topSquareScale.value, IntroCubeRed.copy(alpha = gAlpha * topSquareAlpha.value))
 
-                                            // Right face chevrons & square
-                                            drawScaledPath(paths.rightOuter, rightOuterScale.value, IntroCubeRed.copy(alpha = gAlpha * rightOuterAlpha.value))
-                                            drawScaledPath(paths.rightInner, rightInnerScale.value, IntroCubeRed.copy(alpha = gAlpha * rightInnerAlpha.value))
-                                            drawScaledPath(paths.rightSquare, rightSquareScale.value, IntroCubeRed.copy(alpha = gAlpha * rightSquareAlpha.value))
+                                                    // Right face chevrons & square
+                                                    drawScaledPath(paths.rightOuter, rightOuterScale.value, IntroCubeRed.copy(alpha = gAlpha * rightOuterAlpha.value))
+                                                    drawScaledPath(paths.rightInner, rightInnerScale.value, IntroCubeRed.copy(alpha = gAlpha * rightInnerAlpha.value))
+                                                    drawScaledPath(paths.rightSquare, rightSquareScale.value, IntroCubeRed.copy(alpha = gAlpha * rightSquareAlpha.value))
+                                                }
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
-                    }
 
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Column(
-                        modifier = Modifier
-                            .padding(start = 10.dp)
-                            .graphicsLayer {
-                                alpha = subtitleAlpha.value
-                                translationY = subtitleOffsetY.value * density
+                            Spacer(modifier = Modifier.height(6.dp))
+                            val subFontSize = (widthDp.value * 0.025f).coerceIn(8.5f, 13f).sp
+                            val subTracking = (widthDp.value * 0.0045f).coerceIn(1.1f, 2.2f).sp
+                            Column(
+                                modifier = Modifier
+                                    .padding(start = widthDp * (14f / 476f))
+                                    .graphicsLayer {
+                                        alpha = subtitleAlpha.value
+                                        translationY = subtitleOffsetY.value * density
+                                    }
+                            ) {
+                                Text(
+                                    text = "DEPARTMENT OF INTERDISCIPLINARY",
+                                    color = IntroSubtitleTop,
+                                    fontSize = subFontSize,
+                                    fontWeight = FontWeight.Light,
+                                    letterSpacing = subTracking,
+                                    maxLines = 1
+                                )
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(
+                                    text = "COURSES IN ENGINEERING",
+                                    color = IntroHazardYellow,
+                                    fontSize = subFontSize,
+                                    fontWeight = FontWeight.Normal,
+                                    letterSpacing = subTracking,
+                                    maxLines = 1
+                                )
                             }
-                    ) {
-                        Text(
-                            text = "DEPARTMENT OF INTERDISCIPLINARY",
-                            color = IntroSubtitleTop,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Light,
-                            letterSpacing = 1.6.sp
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "COURSES IN ENGINEERING",
-                            color = IntroHazardYellow,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Normal,
-                            letterSpacing = 1.6.sp
-                        )
+                        }
                     }
                 }
             }
@@ -325,14 +350,14 @@ private fun IntroHazardBar(modifier: Modifier = Modifier) {
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(12.dp)
+            .height(6.dp)
     ) {
         clipRect {
             drawRect(color = IntroHazardDark)
-            val stripeWidth = 12.dp.toPx()
+            val stripeWidth = 7.dp.toPx()
             val step = stripeWidth * 2f
-            var x = -size.height
-            while (x < size.width + size.height) {
+            var x = -size.height * 2f
+            while (x < size.width + size.height * 2f) {
                 val path = Path().apply {
                     moveTo(x, size.height)
                     lineTo(x + stripeWidth, size.height)
@@ -340,7 +365,7 @@ private fun IntroHazardBar(modifier: Modifier = Modifier) {
                     lineTo(x + size.height, 0f)
                     close()
                 }
-                drawPath(path = path, color = IntroHazardYellow)
+                drawPath(path = path, color = IntroHazardYellow.copy(alpha = 0.90f))
                 x += step
             }
         }
@@ -348,7 +373,7 @@ private fun IntroHazardBar(modifier: Modifier = Modifier) {
 }
 
 private fun DrawScope.drawPathSegment(
-    path: Path,
+    cached: CachedStrokePath,
     progress: Float,
     color: Color,
     strokeWidth: Float,
@@ -356,25 +381,20 @@ private fun DrawScope.drawPathSegment(
     join: StrokeJoin
 ) {
     if (progress <= 0f) return
-    val measure = PathMeasure()
-    measure.setPath(path, false)
-    val segment = Path()
-    measure.getSegment(0f, measure.length * progress.coerceIn(0f, 1f), segment, true)
     drawPath(
-        path = segment,
+        path = cached.segmentAt(progress),
         color = color.copy(alpha = color.alpha * (0.2f + 0.8f * progress)),
         style = Stroke(width = strokeWidth, cap = cap, join = join)
     )
 }
 
 private fun DrawScope.drawScaledPath(
-    path: Path,
+    cached: CachedShape,
     scaleVal: Float,
     color: Color
 ) {
     if (color.alpha <= 0f) return
-    val bounds = path.getBounds()
-    scale(scaleX = scaleVal, scaleY = scaleVal, pivot = bounds.center) {
-        drawPath(path = path, color = color)
+    scale(scaleX = scaleVal, scaleY = scaleVal, pivot = cached.center) {
+        drawPath(path = cached.path, color = color)
     }
 }
