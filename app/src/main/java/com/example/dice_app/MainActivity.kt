@@ -43,6 +43,7 @@ import com.example.dice_app.model.ApplicationStatus
 import com.example.dice_app.model.DiceApplication
 import com.example.dice_app.model.DiceEvent
 import com.example.dice_app.model.DiceSampleData
+import com.example.dice_app.model.EventFeedback
 import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceBottomBar
 import com.example.dice_app.ui.components.DiceIntroOverlay
@@ -223,6 +224,9 @@ fun DiceApp(
     var selectedAnnouncementId by rememberSaveable { mutableStateOf<String?>(null) }
     var announcements by remember { mutableStateOf(DiceSampleData.announcements) }
     var registeredEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var bookmarkedEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var reminderEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var eventFeedbacks by remember { mutableStateOf(mapOf<String, EventFeedback>()) }
     var appliedProjectIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var diceApplication by remember { mutableStateOf(DiceApplication()) }
     var showNotificationsSheet by remember { mutableStateOf(false) }
@@ -312,9 +316,14 @@ fun DiceApp(
                     )
                 } else if (eventDetail != null) {
                     val isRegistered = eventDetail.id in registeredEventIds
+                    val isBookmarked = eventDetail.id in bookmarkedEventIds
+                    val hasReminder = eventDetail.id in reminderEventIds
                     EventDetailScreen(
                         event = eventDetail,
                         isRegistered = isRegistered,
+                        isBookmarked = isBookmarked,
+                        hasReminder = hasReminder,
+                        submittedFeedback = eventFeedbacks[eventDetail.id],
                         onBackClick = { selectedEventId = null },
                         onToggleRegister = {
                             registeredEventIds = if (isRegistered) {
@@ -323,9 +332,30 @@ fun DiceApp(
                                 registeredEventIds + eventDetail.id
                             }
                         },
-                        onShareClick = {
+                        onToggleBookmark = {
+                            bookmarkedEventIds = if (isBookmarked) {
+                                bookmarkedEventIds - eventDetail.id
+                            } else {
+                                bookmarkedEventIds + eventDetail.id
+                            }
+                        },
+                        onToggleReminder = {
+                            val next = !hasReminder
+                            reminderEventIds = if (next) {
+                                reminderEventIds + eventDetail.id
+                            } else {
+                                reminderEventIds - eventDetail.id
+                            }
                             scope.launch {
-                                snackbarHostState.showSnackbar("Share link ready for ${eventDetail.title}")
+                                snackbarHostState.showSnackbar(
+                                    if (next) "Reminder set for ${eventDetail.title}" else "Reminder removed"
+                                )
+                            }
+                        },
+                        onSubmitFeedback = { fb ->
+                            eventFeedbacks = eventFeedbacks + (eventDetail.id to fb)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Thank you for rating ${eventDetail.title}!")
                             }
                         }
                     )
@@ -349,6 +379,14 @@ fun DiceApp(
                         )
                         DiceTab.EVENTS -> EventsScreen(
                             events = events,
+                            bookmarkedEventIds = bookmarkedEventIds,
+                            onToggleBookmark = { event ->
+                                bookmarkedEventIds = if (event.id in bookmarkedEventIds) {
+                                    bookmarkedEventIds - event.id
+                                } else {
+                                    bookmarkedEventIds + event.id
+                                }
+                            },
                             onEventClick = { event -> selectedEventId = event.id }
                         )
                         DiceTab.APPLY -> ApplyDiceScreen(

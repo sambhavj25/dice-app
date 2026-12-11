@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dice_app.model.DiceEvent
+import com.example.dice_app.model.EventStatus
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
@@ -323,7 +324,9 @@ fun DiceTagChip(
 fun EventSummaryCard(
     event: DiceEvent,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isBookmarked: Boolean = false,
+    onToggleBookmark: (() -> Unit)? = null
 ) {
     DiceCard(
         modifier = modifier,
@@ -334,13 +337,39 @@ fun EventSummaryCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            DiceTagChip(text = event.tag)
-            Text(
-                text = event.shortDateTime,
-                color = DiceMuted,
-                fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DiceTagChip(text = event.tag)
+                if (event.status == EventStatus.POSTPONED) {
+                    DiceTagChip(text = "Postponed", backgroundColor = Color(0xFFFDE68A))
+                } else if (event.status == EventStatus.CANCELLED) {
+                    DiceTagChip(text = "Cancelled", backgroundColor = Color(0xFFFEE2E2))
+                } else if (event.isFeatured) {
+                    DiceTagChip(text = "Featured", backgroundColor = Color(0xFFFEE2E2))
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = event.shortDateTime,
+                    color = DiceMuted,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+                if (onToggleBookmark != null) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isBookmarked) "★" else "☆",
+                        color = if (isBookmarked) DiceRed else DiceMuted,
+                        fontSize = 16.sp,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable(onClick = onToggleBookmark)
+                            .padding(horizontal = 4.dp)
+                    )
+                }
+            }
         }
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -352,18 +381,30 @@ fun EventSummaryCard(
             lineHeight = 20.sp
         )
         Spacer(modifier = Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = Icons.Outlined.LocationOn,
-                contentDescription = null,
-                tint = DiceMuted,
-                modifier = Modifier.size(14.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.LocationOn,
+                    contentDescription = null,
+                    tint = DiceMuted,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = event.venue,
+                    color = DiceMuted,
+                    fontSize = 12.sp
+                )
+            }
             Text(
-                text = event.venue,
+                text = event.registrationDeadline,
                 color = DiceMuted,
-                fontSize = 12.sp
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace
             )
         }
     }

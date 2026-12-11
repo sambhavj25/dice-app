@@ -32,11 +32,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dice_app.model.DiceEvent
 import com.example.dice_app.model.EventCategory
+import com.example.dice_app.model.EventStatus
+import com.example.dice_app.ui.components.DiceCard
 import com.example.dice_app.ui.components.EventSummaryCard
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
 import com.example.dice_app.ui.theme.DiceMuted
+import com.example.dice_app.ui.theme.DiceRed
 import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.SpaceGroteskFamily
@@ -44,15 +47,28 @@ import com.example.dice_app.ui.theme.SpaceGroteskFamily
 @Composable
 fun EventsScreen(
     events: List<DiceEvent>,
+    bookmarkedEventIds: Set<String>,
+    onToggleBookmark: (DiceEvent) -> Unit,
     onEventClick: (DiceEvent) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf(EventCategory.ALL) }
-    val filteredEvents = if (selectedCategory == EventCategory.ALL) {
-        events
+    var showPastArchive by rememberSaveable { mutableStateOf(false) }
+    var savedOnly by rememberSaveable { mutableStateOf(false) }
+
+    val scopedByTime = if (showPastArchive) {
+        events.filter { it.status == EventStatus.PAST }
     } else {
-        events.filter { it.category == selectedCategory }
+        events.filter { it.status != EventStatus.PAST }
     }
+
+    val filteredEvents = scopedByTime.filter { event ->
+        val matchesCat = selectedCategory == EventCategory.ALL || event.category == selectedCategory
+        val matchesSaved = !savedOnly || event.id in bookmarkedEventIds
+        matchesCat && matchesSaved
+    }
+
+    val pastCount = events.count { it.status == EventStatus.PAST }
 
     LazyColumn(
         modifier = modifier
@@ -64,7 +80,7 @@ fun EventsScreen(
         item {
             Column {
                 Text(
-                    text = "Events",
+                    text = if (showPastArchive) "Past Events Archive" else "Events",
                     color = DiceInk,
                     fontSize = 24.sp,
                     fontFamily = SpaceGroteskFamily,
@@ -73,11 +89,30 @@ fun EventsScreen(
                 )
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
-                    text = "Workshops, hackathons, and lab sessions",
+                    text = if (showPastArchive) {
+                        "Completed workshops & hackathons · Tap to rate"
+                    } else {
+                        "Workshops, hackathons, and lab sessions"
+                    },
                     color = DiceMuted,
                     fontSize = 13.sp
                 )
+
                 Spacer(modifier = Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    EventModeChip(
+                        label = "Upcoming",
+                        selected = !showPastArchive,
+                        onClick = { showPastArchive = false }
+                    )
+                    EventModeChip(
+                        label = "Past Archive ($pastCount)",
+                        selected = showPastArchive,
+                        onClick = { showPastArchive = true }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -85,11 +120,14 @@ fun EventsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     EventCategory.entries.forEach { category ->
-                        val isSelected = category == selectedCategory
+                        val isSelected = !savedOnly && category == selectedCategory
                         Surface(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable { selectedCategory = category },
+                                .clickable {
+                                    savedOnly = false
+                                    selectedCategory = category
+                                },
                             shape = RoundedCornerShape(8.dp),
                             color = if (isSelected) DiceInk else DiceSurface,
                             border = if (isSelected) null else BorderStroke(1.dp, DiceBorder)
@@ -104,14 +142,83 @@ fun EventsScreen(
                             }
                         }
                     }
+
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { savedOnly = !savedOnly },
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (savedOnly) DiceInk else DiceSurface,
+                        border = if (savedOnly) null else BorderStroke(1.dp, DiceBorder)
+                    ) {
+                        Box(modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)) {
+                            Text(
+                                text = "★ Saved (${bookmarkedEventIds.size})",
+                                color = if (savedOnly) DiceSurfaceElevated else DiceInk,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
             }
         }
 
-        items(filteredEvents, key = { it.id }) { event ->
-            EventSummaryCard(
-                event = event,
-                onClick = { onEventClick(event) }
+        if (filteredEvents.isEmpty()) {
+            item {
+                DiceCard {
+                    Text(
+                        text = if (savedOnly) "No saved events yet" else "No events match this filter",
+                        color = DiceInk,
+                        fontSize = 15.sp,
+                        fontFamily = SpaceGroteskFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = if (savedOnly) {
+                            "Tap ☆ on any event card to bookmark it here."
+                        } else {
+                            "Try selecting another category."
+                        },
+                        color = DiceMuted,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        } else {
+            items(filteredEvents, key = { it.id }) { event ->
+                EventSummaryCard(
+                    event = event,
+                    isBookmarked = event.id in bookmarkedEventIds,
+                    onToggleBookmark = { onToggleBookmark(event) },
+                    onClick = { onEventClick(event) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventModeChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(8.dp),
+        color = if (selected) DiceRed else DiceSurface,
+        border = if (selected) null else BorderStroke(1.dp, DiceBorder)
+    ) {
+        Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)) {
+            Text(
+                text = label,
+                color = if (selected) DiceSurfaceElevated else DiceInk,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }

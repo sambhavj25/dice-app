@@ -1,7 +1,8 @@
 package com.example.dice_app.ui.screens
 
+import android.content.Intent
+import android.provider.CalendarContract
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,32 +23,42 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dice_app.model.DiceEvent
+import com.example.dice_app.model.EventFeedback
+import com.example.dice_app.model.EventStatus
+import com.example.dice_app.ui.components.DiceCard
+import com.example.dice_app.ui.components.DiceLogoMark
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.components.HazardStripeBar
 import com.example.dice_app.ui.theme.DiceBackground
@@ -55,7 +66,6 @@ import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
 import com.example.dice_app.ui.theme.DiceMuted
 import com.example.dice_app.ui.theme.DiceRed
-import com.example.dice_app.ui.theme.DiceStripeGold
 import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.DiceYellow
@@ -65,12 +75,19 @@ import com.example.dice_app.ui.theme.SpaceGroteskFamily
 fun EventDetailScreen(
     event: DiceEvent,
     isRegistered: Boolean,
+    isBookmarked: Boolean,
+    hasReminder: Boolean,
+    submittedFeedback: EventFeedback?,
     onBackClick: () -> Unit,
     onToggleRegister: () -> Unit,
-    onShareClick: () -> Unit = {},
+    onToggleBookmark: () -> Unit,
+    onToggleReminder: () -> Unit,
+    onSubmitFeedback: (EventFeedback) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -85,7 +102,7 @@ fun EventDetailScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -98,13 +115,41 @@ fun EventDetailScreen(
                     text = "Event details",
                     color = DiceInk,
                     fontSize = 16.sp,
+                    fontFamily = SpaceGroteskFamily,
                     fontWeight = FontWeight.Bold
                 )
-                DetailIconButton(
-                    icon = Icons.Outlined.Share,
-                    contentDescription = "Share",
-                    onClick = onShareClick
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onToggleBookmark),
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isBookmarked) DiceYellow else DiceSurfaceElevated,
+                        border = BorderStroke(1.dp, DiceBorder)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = if (isBookmarked) "★" else "☆",
+                                color = if (isBookmarked) DiceRed else DiceInk,
+                                fontSize = 17.sp
+                            )
+                        }
+                    }
+                    DetailIconButton(
+                        icon = Icons.Outlined.Share,
+                        contentDescription = "Share",
+                        onClick = {
+                            val shareText = "${event.title}\n${event.fullDateTime}\n${event.venue}\nRegister: ${event.registrationUrl}"
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, event.title)
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            context.startActivity(Intent.createChooser(intent, "Share DICE Event"))
+                        }
+                    )
+                }
             }
         }
 
@@ -113,20 +158,30 @@ fun EventDetailScreen(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(bottom = 20.dp)
+                .padding(bottom = 24.dp)
         ) {
-            EventHeroBanner()
-            Spacer(modifier = Modifier.height(16.dp))
+            EventPosterCard(event = event)
+            Spacer(modifier = Modifier.height(14.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                DiceTagChip(text = event.tag)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = event.organizer,
-                    color = DiceMuted,
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace
+            if (event.status == EventStatus.POSTPONED || event.status == EventStatus.CANCELLED) {
+                EventStatusAlertBanner(
+                    status = event.status,
+                    note = event.statusNote ?: "Check DICE announcements for updated schedule."
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                DiceTagChip(text = event.tag)
+                if (event.isFeatured) {
+                    DiceTagChip(text = "Featured", backgroundColor = Color(0xFFFEE2E2))
+                }
+                if (event.status == EventStatus.PAST) {
+                    DiceTagChip(text = "Completed", backgroundColor = DiceSurface)
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -154,21 +209,96 @@ fun EventDetailScreen(
                         primary = event.fullDateTime,
                         secondary = null
                     )
-                    HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
-                        thickness = 1.dp,
-                        color = DiceBorder
-                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), thickness = 1.dp, color = DiceBorder)
                     EventMetaRow(
                         icon = Icons.Outlined.LocationOn,
                         label = "Venue",
                         primary = event.venue,
                         secondary = event.campus
                     )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), thickness = 1.dp, color = DiceBorder)
+                    EventMetaRow(
+                        icon = Icons.Outlined.Person,
+                        label = "Organizer",
+                        primary = event.organizer,
+                        secondary = null
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), thickness = 1.dp, color = DiceBorder)
+                    EventMetaRow(
+                        icon = Icons.Outlined.Info,
+                        label = "Registration deadline",
+                        primary = event.registrationDeadline,
+                        secondary = null
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            if (event.status != EventStatus.PAST && event.status != EventStatus.CANCELLED) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            val calIntent = Intent(Intent.ACTION_INSERT).apply {
+                                data = CalendarContract.Events.CONTENT_URI
+                                putExtra(CalendarContract.Events.TITLE, event.title)
+                                putExtra(CalendarContract.Events.EVENT_LOCATION, "${event.venue}, ${event.campus}")
+                                putExtra(CalendarContract.Events.DESCRIPTION, event.aboutParagraphs.joinToString("\n\n"))
+                                putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.startTimeMillis)
+                                putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.endTimeMillis)
+                            }
+                            context.startActivity(calIntent)
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, DiceBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = DiceSurface,
+                            contentColor = DiceInk
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.DateRange,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Google Calendar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
+
+                    OutlinedButton(
+                        onClick = onToggleReminder,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(42.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, if (hasReminder) DiceInk else DiceBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (hasReminder) DiceYellow else DiceSurface,
+                            contentColor = DiceInk
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Notifications,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (hasReminder) "Reminder Set ✓" else "Remind Me",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = "About this event",
                 color = DiceInk,
@@ -189,34 +319,225 @@ fun EventDetailScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            if (event.status == EventStatus.PAST) {
+                Spacer(modifier = Modifier.height(18.dp))
+                EventFeedbackCard(
+                    submittedFeedback = submittedFeedback,
+                    onSubmitFeedback = onSubmitFeedback
+                )
+            } else {
+                Spacer(modifier = Modifier.height(18.dp))
+                Button(
+                    onClick = {
+                        onToggleRegister()
+                        uriHandler.openUri(event.registrationUrl)
+                    },
+                    enabled = event.status != EventStatus.CANCELLED,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isRegistered) DiceInk else DiceRed,
+                        contentColor = DiceSurfaceElevated
+                    )
+                ) {
+                    Text(
+                        text = when {
+                            event.status == EventStatus.CANCELLED -> "Registration Closed (Cancelled)"
+                            isRegistered -> "Registered · Open Form ↗"
+                            else -> "Register (External Form) ↗"
+                        },
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = event.registrationUrl,
+                    color = DiceMuted,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventPosterCard(event: DiceEvent) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = Color(0xFF111113),
+        border = BorderStroke(1.dp, Color(0xFF27272A))
+    ) {
+        Column {
+            HazardStripeBar()
+            Column(modifier = Modifier.padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        DiceLogoMark(modifier = Modifier.size(26.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "DICE · CHITKARA",
+                            color = Color(0xFFD4D4D8),
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    DiceTagChip(text = event.tag.uppercase())
+                }
+                Spacer(modifier = Modifier.height(14.dp))
+                Text(
+                    text = event.posterTagline,
+                    color = Color(0xFFFACC15),
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 0.8.sp
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = event.title,
+                    color = Color(0xFFFAF8F4),
+                    fontSize = 19.sp,
+                    fontFamily = SpaceGroteskFamily,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 24.sp
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "${event.shortDateTime} · ${event.venue}",
+                    color = Color(0xFFA1A1AA),
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventStatusAlertBanner(
+    status: EventStatus,
+    note: String
+) {
+    val bg = if (status == EventStatus.CANCELLED) Color(0xFFFEE2E2) else Color(0xFFFEF3C7)
+    val accent = if (status == EventStatus.CANCELLED) DiceRed else DiceInk
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = bg,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.3f))
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = "Event ${status.label}",
+                color = accent,
+                fontSize = 13.sp,
+                fontFamily = SpaceGroteskFamily,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = note,
+                color = DiceInk,
+                fontSize = 12.sp,
+                lineHeight = 17.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun EventFeedbackCard(
+    submittedFeedback: EventFeedback?,
+    onSubmitFeedback: (EventFeedback) -> Unit
+) {
+    var rating by rememberSaveable { mutableIntStateOf(submittedFeedback?.rating ?: 0) }
+    var comment by rememberSaveable { mutableStateOf(submittedFeedback?.comment.orEmpty()) }
+
+    DiceCard {
+        Text(
+            text = "Event Feedback & Rating",
+            color = DiceInk,
+            fontSize = 15.sp,
+            fontFamily = SpaceGroteskFamily,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        if (submittedFeedback != null) {
+            Text(
+                text = "Your rating: ${"★".repeat(submittedFeedback.rating)}${"☆".repeat(5 - submittedFeedback.rating)} (${submittedFeedback.rating}/5)",
+                color = DiceRed,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
+            if (submittedFeedback.comment.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "\"${submittedFeedback.comment}\"",
+                    color = DiceMuted,
+                    fontSize = 13.sp
+                )
+            }
+        } else {
+            Text(
+                text = "How was your experience at this session?",
+                color = DiceMuted,
+                fontSize = 13.sp
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (1..5).forEach { star ->
+                    Text(
+                        text = if (star <= rating) "★" else "☆",
+                        color = if (star <= rating) DiceRed else DiceMuted,
+                        fontSize = 26.sp,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { rating = star }
+                            .padding(horizontal = 4.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedTextField(
+                value = comment,
+                onValueChange = { comment = it },
+                placeholder = { Text("Share feedback for DICE organizers (optional)...", fontSize = 13.sp) },
+                minLines = 2,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = DiceInk,
+                    unfocusedBorderColor = DiceBorder,
+                    focusedContainerColor = DiceSurfaceElevated,
+                    unfocusedContainerColor = DiceSurfaceElevated
+                )
+            )
+            Spacer(modifier = Modifier.height(12.dp))
             Button(
                 onClick = {
-                    onToggleRegister()
-                    uriHandler.openUri(event.registrationUrl)
+                    if (rating > 0) {
+                        onSubmitFeedback(EventFeedback(rating = rating, comment = comment.trim()))
+                    }
                 },
+                enabled = rating > 0,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp),
+                    .height(44.dp),
                 shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (isRegistered) DiceInk else DiceRed,
+                    containerColor = DiceRed,
                     contentColor = DiceSurfaceElevated
                 )
             ) {
-                Text(
-                    text = if (isRegistered) "Registered · Open Form ↗" else "Register (External Form) ↗",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text("Submit Feedback", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = event.registrationUrl,
-                color = DiceMuted,
-                fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace
-            )
         }
     }
 }
@@ -289,55 +610,6 @@ private fun EventMetaRow(
                     fontSize = 12.sp
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun EventHeroBanner() {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(170.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = DiceSurface,
-        border = BorderStroke(1.dp, DiceBorder)
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawRect(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(Color(0xFFD5D1C5), Color(0xFFEAE5D7), Color(0xFFD0CCC0))
-                )
-            )
-            val cardW = size.width * 0.40f
-            val cardH = size.height * 0.90f
-            val cardLeft = (size.width - cardW) / 2f
-            val cardTop = size.height * 0.05f
-            drawRoundRect(
-                color = Color(0xFFF3EFE4),
-                topLeft = Offset(cardLeft, cardTop),
-                size = Size(cardW, cardH),
-                cornerRadius = CornerRadius(10.dp.toPx(), 10.dp.toPx())
-            )
-            val cx = size.width / 2f
-            val cy = size.height / 2f
-            // Circuit traces
-            val traceColor = DiceStripeGold.copy(alpha = 0.7f)
-            drawLine(traceColor, Offset(cx - 42.dp.toPx(), cy - 28.dp.toPx()), Offset(cx - 14.dp.toPx(), cy - 28.dp.toPx()), strokeWidth = 2.dp.toPx())
-            drawLine(traceColor, Offset(cx - 14.dp.toPx(), cy - 28.dp.toPx()), Offset(cx - 14.dp.toPx(), cy - 6.dp.toPx()), strokeWidth = 2.dp.toPx())
-            drawLine(traceColor, Offset(cx + 18.dp.toPx(), cy + 28.dp.toPx()), Offset(cx + 46.dp.toPx(), cy + 28.dp.toPx()), strokeWidth = 2.dp.toPx())
-            // Chip node
-            drawRoundRect(
-                color = DiceInk,
-                topLeft = Offset(cx - 14.dp.toPx(), cy - 14.dp.toPx()),
-                size = Size(28.dp.toPx(), 28.dp.toPx()),
-                cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx()),
-                style = Stroke(width = 2.dp.toPx())
-            )
-            drawCircle(color = DiceStripeGold, radius = 5.dp.toPx(), center = Offset(cx, cy))
-            // Robotic arm accent
-            drawLine(DiceInk, Offset(cx + 16.dp.toPx(), cy + 44.dp.toPx()), Offset(cx + 28.dp.toPx(), cy + 4.dp.toPx()), strokeWidth = 5.dp.toPx(), cap = StrokeCap.Round)
-            drawLine(DiceInk, Offset(cx + 28.dp.toPx(), cy + 4.dp.toPx()), Offset(cx + 4.dp.toPx(), cy - 12.dp.toPx()), strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
         }
     }
 }

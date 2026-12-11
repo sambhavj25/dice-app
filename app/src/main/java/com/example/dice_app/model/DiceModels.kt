@@ -7,6 +7,18 @@ enum class EventCategory(val label: String) {
     SEMINAR("Seminars")
 }
 
+enum class EventStatus(val label: String) {
+    UPCOMING("Upcoming"),
+    POSTPONED("Postponed"),
+    CANCELLED("Cancelled"),
+    PAST("Completed")
+}
+
+data class EventFeedback(
+    val rating: Int,
+    val comment: String
+)
+
 enum class ApplicationStatus(val label: String) {
     NOT_APPLIED("Not Applied"),
     PENDING("Pending Review"),
@@ -55,6 +67,12 @@ data class DiceEvent(
     val campus: String,
     val organizer: String,
     val registrationUrl: String,
+    val registrationDeadline: String = "Open until seats fill",
+    val status: EventStatus = EventStatus.UPCOMING,
+    val statusNote: String? = null,
+    val posterTagline: String = "HANDS-ON LAB SESSION",
+    val startTimeMillis: Long = 1797568200000L,
+    val endTimeMillis: Long = 1797579000000L,
     val isFeatured: Boolean = false,
     val aboutParagraphs: List<String>
 )
@@ -219,8 +237,12 @@ object DiceSampleData {
             title = "Embedded AI & Edge Robotics",
             venue = "Turing Block, Lab 204",
             campus = "Chitkara University, Rajpura Campus",
-            organizer = "DICE·CUIET",
+            organizer = "DICE·CUIET · Dr. Anupma Gupta",
             registrationUrl = "https://forms.gle/dice-embedded-ai-workshop",
+            registrationDeadline = "Register by 16 Dec · 6:00 PM",
+            posterTagline = "ESP32-S3 · TINYML · COMPUTER VISION",
+            startTimeMillis = 1797568200000L,
+            endTimeMillis = 1797579000000L,
             isFeatured = true,
             aboutParagraphs = listOf(
                 "Learn how to train lightweight computer vision models and deploy them directly on ESP32-S3 microcontrollers for real-time robotics navigation.",
@@ -236,8 +258,12 @@ object DiceSampleData {
             title = "DICE Winter Hardware Sprint",
             venue = "Exploretorium Hall",
             campus = "Chitkara University, Rajpura Campus",
-            organizer = "DICE·CUIET",
+            organizer = "DICE·CUIET · Innovation Cell",
             registrationUrl = "https://forms.gle/dice-winter-hardware-sprint",
+            registrationDeadline = "Register by 19 Dec · 11:59 PM",
+            posterTagline = "9-HOUR RAPID PROTOTYPING SPRINT",
+            startTimeMillis = 1797825600000L,
+            endTimeMillis = 1797856200000L,
             isFeatured = true,
             aboutParagraphs = listOf(
                 "A full-day rapid prototyping sprint focused on smart campus automation, energy monitoring, and assistive hardware.",
@@ -253,8 +279,12 @@ object DiceSampleData {
             title = "VLSI & FPGA Prototyping Clinic",
             venue = "Picasso Block, Lab 302",
             campus = "Chitkara University, Rajpura Campus",
-            organizer = "DICE·CUIET",
+            organizer = "DICE·CUIET · VLSI Lab",
             registrationUrl = "https://forms.gle/dice-vlsi-fpga-clinic",
+            registrationDeadline = "Register by 22 Dec",
+            status = EventStatus.POSTPONED,
+            statusNote = "Rescheduled from 20 Dec to 24 Dec due to semester lab maintenance.",
+            posterTagline = "VERILOG SYNTHESIS ON ARTIX-7",
             aboutParagraphs = listOf(
                 "Hands-on Verilog synthesis and timing analysis on Artix-7 FPGA boards.",
                 "Open to 2nd and 3rd year engineering students interested in digital hardware design."
@@ -269,11 +299,49 @@ object DiceSampleData {
             title = "Smart Campus IoT Demo Day",
             venue = "Turing Block, Seminar Hall 1",
             campus = "Chitkara University, Rajpura Campus",
-            organizer = "DICE·CUIET",
+            organizer = "DICE·CUIET · IoT Guild",
             registrationUrl = "https://forms.gle/dice-iot-demo-day",
+            registrationDeadline = "Register by 04 Jan",
+            posterTagline = "LORAWAN & TELEMETRY SHOWCASE",
             aboutParagraphs = listOf(
                 "Live showcase of student-built LoRaWAN environmental sensors, smart parking nodes, and lab telemetry dashboards.",
                 "Includes Q&A with industry partners and patent cell advisors."
+            )
+        ),
+        DiceEvent(
+            id = "evt-5",
+            tag = "Workshop",
+            category = EventCategory.WORKSHOP,
+            shortDateTime = "14 Nov · 10:00 AM",
+            fullDateTime = "14 Nov 2026 · 10:00 AM – 1:00 PM",
+            title = "Drone Flight & ArduPilot Calibration",
+            venue = "DICE Arena & Turing Lab 108",
+            campus = "Chitkara University, Rajpura Campus",
+            organizer = "DICE·CUIET · Robotics Club",
+            registrationUrl = "https://forms.gle/dice-drone-calibration",
+            registrationDeadline = "Closed",
+            status = EventStatus.PAST,
+            posterTagline = "PID TUNING & TELEMETRY LOGS",
+            aboutParagraphs = listOf(
+                "Completed hands-on session covering Pixhawk flight controller setup, ESC calibration, and autonomous waypoint missions."
+            )
+        ),
+        DiceEvent(
+            id = "evt-6",
+            tag = "Hackathon",
+            category = EventCategory.HACKATHON,
+            shortDateTime = "22 Oct · 09:00 AM",
+            fullDateTime = "22 Oct 2026 · 09:00 AM – 5:00 PM",
+            title = "Autumn EV & Battery Ideathon",
+            venue = "Exploretorium Hall",
+            campus = "Chitkara University, Rajpura Campus",
+            organizer = "DICE·CUIET · EV Lab",
+            registrationUrl = "https://forms.gle/dice-ev-ideathon",
+            registrationDeadline = "Closed",
+            status = EventStatus.PAST,
+            posterTagline = "BMS & THERMAL TELEMETRY CHALLENGE",
+            aboutParagraphs = listOf(
+                "18 student teams pitched battery management and thermal telemetry prototypes; top 3 teams received DICE seed grants."
             )
         )
     )
