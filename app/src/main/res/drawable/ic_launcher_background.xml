@@ -1,43 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Soft White-to-Blush Diagonal Backdrop -->
-    <path android:pathData="M0,0h108v108h-108z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="108"
-                android:endY="108"
-                android:startX="0"
-                android:startY="0"
-                android:type="linear">
-                <item
-                    android:color="#FFFBEBEB"
-                    android:offset="0.0" />
-                <item
-                    android:color="#FFFFFFFF"
-                    android:offset="0.45" />
-                <item
-                    android:color="#FFFFFFFF"
-                    android:offset="0.60" />
-                <item
-                    android:color="#FFFCE8E8"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Subtle Top-Left Curved Sheen Ribbon -->
     <path
-        android:fillColor="#70FFFFFF"
-        android:pathData="M0,0 L76,0 Q40,12 0,34 Z" />
-
-    <!-- Subtle Bottom-Right Curved Sheen Ribbon -->
-    <path
-        android:fillColor="#66FFFFFF"
-        android:pathData="M108,108 L46,108 Q82,94 108,68 Z" />
+        android:fillColor="#FFFAFA"
+        android:pathData="M0,0h108v108h-108z" />
 </vector>
