@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DICE Admin Panel · Chitkara CUIET</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="hazard-stripe"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">DICE</div>
+      <div>
+        <h1>DICE Admin Panel</h1>
+        <p class="mono">CHITKARA · CUIET · CONTENT &amp; APPLICATIONS</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="post">Post Content</button>
+      <button class="tab" data-tab="applications">DICE Applications</button>
+      <button class="tab" data-tab="projects">Project Applications</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: POST CONTENT -->
+    <section id="tab-post" class="tab-panel active">
+      <div class="grid-3">
+        <!-- Post Announcement -->
+        <div class="card">
+          <div class="card-header">
+            <span class="tag">Announcement</span>
+            <span class="mono muted">Home Feed</span>
+          </div>
+          <h2>Post Announcement</h2>
+          <form id="announcement-form" class="form">
+            <label>Title
+              <input type="text" id="ann-title" placeholder="e.g. Lab Safety Briefing" required />
+            </label>
+            <label>Message
+              <textarea id="ann-desc" rows="3" placeholder="Details for students..." required></textarea>
+            </label>
+            <button type="submit" class="btn-primary">Publish Announcement</button>
+          </form>
+          <div class="list-divider"></div>
+          <h3>Recent Announcements</h3>
+          <ul id="announcements-list" class="item-list"></ul>
+        </div>
+
+        <!-- Post Event -->
+        <div class="card">
+          <div class="card-header">
+            <span class="tag">Event</span>
+            <span class="mono muted">External Registration</span>
+          </div>
+          <h2>Post Event</h2>
+          <form id="event-form" class="form">
+            <label>Event Title
+              <input type="text" id="evt-title" placeholder="e.g. ROS2 Navigation Bootcamp" required />
+            </label>
+            <div class="row-2">
+              <label>Category
+                <select id="evt-category">
+                  <option value="Workshop">Workshop</option>
+                  <option value="Hackathon">Hackathon</option>
+                  <option value="Seminar">Seminar</option>
+                </select>
+              </label>
+              <label>Date &amp; Time
+                <input type="text" id="evt-time" placeholder="28 Dec · 10:00 AM" required />
+              </label>
+            </div>
+            <label>Venue
+              <input type="text" id="evt-venue" placeholder="Turing Block, Lab 204" required />
+            </label>
+            <label>External Registration URL
+              <input type="url" id="evt-url" placeholder="https://forms.gle/..." required />
+            </label>
+            <button type="submit" class="btn-primary">Publish Event</button>
+          </form>
+          <div class="list-divider"></div>
+          <h3>Published Events</h3>
+          <ul id="events-list" class="item-list"></ul>
+        </div>
+
+        <!-- Post Open Project -->
+        <div class="card">
+          <div class="card-header">
+            <span class="tag">Open Project</span>
+            <span class="mono muted">Lab Recruitment</span>
+          </div>
+          <h2>Post Open Project</h2>
+          <form id="project-form" class="form">
+            <div class="row-2">
+              <label>Code
+                <input type="text" id="prj-code" placeholder="PRJ-10" required />
+              </label>
+              <label>Tag
+                <input type="text" id="prj-tag" placeholder="Robotics Lab" required />
+              </label>
+            </div>
+            <label>Project Title
+              <input type="text" id="prj-title" placeholder="Smart Greenhouse Node" required />
+            </label>
+            <label>Roles Needed
+              <input type="text" id="prj-roles" placeholder="Embedded C, Flutter" required />
+            </label>
+            <label>Description
+              <textarea id="prj-desc" rows="2" placeholder="Short summary..." required></textarea>
+            </label>
+            <button type="submit" class="btn-primary">Publish Project</button>
+          </form>
+          <div class="list-divider"></div>
+          <h3>Open Projects</h3>
+          <ul id="projects-list" class="item-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: REVIEW DICE APPLICATIONS -->
+    <section id="tab-applications" class="tab-panel">
+      <div class="section-head">
+        <h2>DICE Membership Applications</h2>
+        <p class="muted">Accepted students automatically unlock the DICE WhatsApp group button in the app.</p>
+      </div>
+      <div id="dice-apps-list" class="cards-stack"></div>
+    </section>
+
+    <!-- TAB 3: REVIEW PROJECT APPLICATIONS -->
+    <section id="tab-projects" class="tab-panel">
+      <div class="section-head">
+        <h2>Open Project Applications</h2>
+        <p class="muted">Review student pitches for open lab prototypes.</p>
+      </div>
+      <div id="project-apps-list" class="cards-stack"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

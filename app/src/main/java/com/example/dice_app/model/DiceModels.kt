@@ -1,0 +1,209 @@
+package com.example.dice_app.model
+
+enum class EventCategory(val label: String) {
+    ALL("All"),
+    WORKSHOP("Workshops"),
+    HACKATHON("Hackathons"),
+    SEMINAR("Seminars")
+}
+
+enum class ApplicationStatus(val label: String) {
+    NOT_APPLIED("Not Applied"),
+    PENDING("Pending Review"),
+    ACCEPTED("Accepted"),
+    REJECTED("Needs Revision")
+}
+
+data class Announcement(
+    val id: String,
+    val title: String,
+    val timeAgo: String,
+    val description: String,
+    val isUnread: Boolean = false
+)
+
+data class DiceEvent(
+    val id: String,
+    val tag: String,
+    val category: EventCategory,
+    val shortDateTime: String,
+    val fullDateTime: String,
+    val title: String,
+    val venue: String,
+    val campus: String,
+    val organizer: String,
+    val registrationUrl: String,
+    val aboutParagraphs: List<String>
+)
+
+data class DiceProject(
+    val id: String,
+    val code: String,
+    val tag: String,
+    val title: String,
+    val description: String,
+    val isOpenForApplications: Boolean = true,
+    val rolesNeeded: List<String> = emptyList(),
+    val mentor: String = "DICE Lab"
+)
+
+data class DiceApplication(
+    val fullName: String = "",
+    val rollNumber: String = "",
+    val branchSemester: String = "",
+    val track: String = "Robotics & Embedded",
+    val pitch: String = "",
+    val status: ApplicationStatus = ApplicationStatus.NOT_APPLIED,
+    val whatsappInviteUrl: String = "https://chat.whatsapp.com/DICEChitkaraInviteDemo"
+)
+
+data class StudentProfile(
+    val initials: String,
+    val name: String,
+    val firstName: String,
+    val rollNumber: String,
+    val email: String,
+    val program: String,
+    val semester: String,
+    val club: String,
+    val badgeLabel: String,
+    val eventsRegistered: Int,
+    val activeProjects: Int,
+    val campus: String,
+    val curriculumTag: String
+)
+
+object DiceSampleData {
+    val profile = StudentProfile(
+        initials = "AS",
+        name = "Aarav Sharma",
+        firstName = "Aarav",
+        rollNumber = "2310990142",
+        email = "aarav2310990142@chitkara.edu.in",
+        program = "B.E. CSE",
+        semester = "Semester 4",
+        club = "DICE Robotics Club",
+        badgeLabel = "B.E. CSE · Sem 4",
+        eventsRegistered = 3,
+        activeProjects = 2,
+        campus = "Chitkara Rajpura Campus",
+        curriculumTag = "NEP 2020"
+    )
+
+    val announcements = listOf(
+        Announcement(
+            id = "ann-1",
+            title = "Prototype review due Friday",
+            timeAgo = "2h ago",
+            description = "Upload your DECA hardware demo video before 5:00 PM.",
+            isUnread = true
+        ),
+        Announcement(
+            id = "ann-2",
+            title = "IoT kit issue window",
+            timeAgo = "5h ago",
+            description = "Collect ESP32 boards at Turing Block Lab 108, 2:00–4:30 PM.",
+            isUnread = false
+        )
+    )
+
+    val events = listOf(
+        DiceEvent(
+            id = "evt-1",
+            tag = "Workshop",
+            category = EventCategory.WORKSHOP,
+            shortDateTime = "18 Dec · 10:00 AM",
+            fullDateTime = "18 Dec 2026 · 10:00 AM – 1:00 PM",
+            title = "Embedded AI & Edge Robotics",
+            venue = "Turing Block, Lab 204",
+            campus = "Chitkara University, Rajpura Campus",
+            organizer = "DICE·CUIET",
+            registrationUrl = "https://forms.gle/dice-embedded-ai-workshop",
+            aboutParagraphs = listOf(
+                "Learn how to train lightweight computer vision models and deploy them directly on ESP32-S3 microcontrollers for real-time robotics navigation.",
+                "Hosted by Dr. Anupma Gupta and the DICE Robotics Club. Hardware kits will be provided at the lab; please bring your laptop with Python 3.10+ installed."
+            )
+        ),
+        DiceEvent(
+            id = "evt-2",
+            tag = "Hackathon",
+            category = EventCategory.HACKATHON,
+            shortDateTime = "21 Dec · 09:30 AM",
+            fullDateTime = "21 Dec 2026 · 09:30 AM – 6:00 PM",
+            title = "DICE Winter Hardware Sprint",
+            venue = "Exploretorium Hall",
+            campus = "Chitkara University, Rajpura Campus",
+            organizer = "DICE·CUIET",
+            registrationUrl = "https://forms.gle/dice-winter-hardware-sprint",
+            aboutParagraphs = listOf(
+                "A full-day rapid prototyping sprint focused on smart campus automation, energy monitoring, and assistive hardware.",
+                "Teams of 2–4 students will receive microcontroller kits and mentor reviews from DICE faculty."
+            )
+        ),
+        DiceEvent(
+            id = "evt-3",
+            tag = "Workshop",
+            category = EventCategory.WORKSHOP,
+            shortDateTime = "24 Dec · 02:00 PM",
+            fullDateTime = "24 Dec 2026 · 02:00 PM – 5:00 PM",
+            title = "VLSI & FPGA Prototyping Clinic",
+            venue = "Picasso Block, Lab 302",
+            campus = "Chitkara University, Rajpura Campus",
+            organizer = "DICE·CUIET",
+            registrationUrl = "https://forms.gle/dice-vlsi-fpga-clinic",
+            aboutParagraphs = listOf(
+                "Hands-on Verilog synthesis and timing analysis on Artix-7 FPGA boards.",
+                "Open to 2nd and 3rd year engineering students interested in digital hardware design."
+            )
+        ),
+        DiceEvent(
+            id = "evt-4",
+            tag = "Seminar",
+            category = EventCategory.SEMINAR,
+            shortDateTime = "06 Jan · 11:00 AM",
+            fullDateTime = "06 Jan 2027 · 11:00 AM – 1:00 PM",
+            title = "Smart Campus IoT Demo Day",
+            venue = "Turing Block, Seminar Hall 1",
+            campus = "Chitkara University, Rajpura Campus",
+            organizer = "DICE·CUIET",
+            registrationUrl = "https://forms.gle/dice-iot-demo-day",
+            aboutParagraphs = listOf(
+                "Live showcase of student-built LoRaWAN environmental sensors, smart parking nodes, and lab telemetry dashboards.",
+                "Includes Q&A with industry partners and patent cell advisors."
+            )
+        )
+    )
+
+    val projects = listOf(
+        DiceProject(
+            id = "prj-1",
+            code = "PRJ-09",
+            tag = "Grant · Patent Filed",
+            title = "EV Battery Thermal Telemetry",
+            description = "Real-time CAN bus sensor array for two-wheeler electric packs.",
+            isOpenForApplications = true,
+            rolesNeeded = listOf("Embedded C", "PCB Design"),
+            mentor = "Dr. R. Sharma"
+        ),
+        DiceProject(
+            id = "prj-2",
+            code = "PRJ-07",
+            tag = "Robotics Lab",
+            title = "Autonomous Campus Drone",
+            description = "Vision-guided quadcopter for agricultural field mapping.",
+            isOpenForApplications = true,
+            rolesNeeded = listOf("Computer Vision", "ROS2"),
+            mentor = "Dr. Anupma Gupta"
+        ),
+        DiceProject(
+            id = "prj-3",
+            code = "PRJ-04",
+            tag = "Assistive IoT",
+            title = "Haptic Sign-Language Glove",
+            description = "Flex-sensor wearable translating gestures into spoken audio.",
+            isOpenForApplications = false,
+            rolesNeeded = listOf("Team Full"),
+            mentor = "Prof. K. Mehta"
+        )
+    )
+}
