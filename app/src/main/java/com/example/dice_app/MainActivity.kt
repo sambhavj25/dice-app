@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.dice_app.auth.AppPreferences
 import com.example.dice_app.auth.AuthRepository
 import com.example.dice_app.model.ApplicationStatus
 import com.example.dice_app.model.DiceApplication
@@ -105,7 +106,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun DiceAppRoot() {
-    var showIntro by rememberSaveable { mutableStateOf(true) }
+    var appPreferences by remember { mutableStateOf(AuthRepository.loadAppPreferences()) }
+    var showIntro by rememberSaveable { mutableStateOf(appPreferences.playIntroOnLaunch) }
     var activeEmail by rememberSaveable { mutableStateOf(AuthRepository.currentUserEmail()) }
     var isOnboarded by rememberSaveable { mutableStateOf(AuthRepository.isOnboardingCompleted()) }
     var onboardingStep by rememberSaveable { mutableStateOf(0) }
@@ -208,6 +210,12 @@ fun DiceAppRoot() {
             else -> {
                 DiceApp(
                     profile = studentProfile,
+                    appPreferences = appPreferences,
+                    onProfileChange = { updated -> studentProfile = updated },
+                    onAppPreferencesChange = { updated ->
+                        appPreferences = updated
+                        AuthRepository.saveAppPreferences(updated)
+                    },
                     onSignOut = {
                         AuthRepository.signOut()
                         activeEmail = null
@@ -230,6 +238,9 @@ fun DiceAppRoot() {
 @Composable
 fun DiceApp(
     profile: StudentProfile = DiceSampleData.profile,
+    appPreferences: AppPreferences = AppPreferences(),
+    onProfileChange: (StudentProfile) -> Unit = {},
+    onAppPreferencesChange: (AppPreferences) -> Unit = {},
     onSignOut: () -> Unit = {}
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(DiceTab.HOME) }
@@ -606,7 +617,8 @@ fun DiceApp(
                                 }
                                 selectedAnnouncementId = item.id
                             },
-                            onEventClick = { event -> selectedEventId = event.id }
+                            onEventClick = { event -> selectedEventId = event.id },
+                            showQuickNav = appPreferences.showQuickNavOnHome
                         )
                         DiceTab.EVENTS -> EventsScreen(
                             events = events,
@@ -649,19 +661,46 @@ fun DiceApp(
                             profile = profile,
                             applicationStatus = diceApplication.status,
                             registeredEventsCount = profile.eventsRegistered + registeredEventIds.size,
+                            savedEventsCount = bookmarkedEventIds.size,
+                            savedOpportunitiesCount = savedOpportunityIds.size,
+                            ideaSubmissionsCount = ideaSubmissions.size,
+                            appPreferences = appPreferences,
+                            onUpdateProfile = { fullName, dept, year, sem, club ->
+                                AuthRepository.updatePermittedProfile(fullName, dept, year, sem, club)
+                                val parts = fullName.trim().split(Regex("\\s+"))
+                                val initials = parts.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "ST" }
+                                val firstName = parts.firstOrNull() ?: fullName
+                                onProfileChange(
+                                    profile.copy(
+                                        initials = initials,
+                                        name = fullName,
+                                        firstName = firstName,
+                                        program = "B.E. $dept",
+                                        department = dept,
+                                        academicYear = year,
+                                        semester = sem,
+                                        club = club,
+                                        badgeLabel = "$dept · $year"
+                                    )
+                                )
+                                scope.launch { snackbarHostState.showSnackbar("Profile updated") }
+                            },
+                            onUpdateInterests = { updatedInterests ->
+                                AuthRepository.updateInterests(updatedInterests)
+                                onProfileChange(profile.copy(interests = updatedInterests))
+                                scope.launch { snackbarHostState.showSnackbar("Interests updated") }
+                            },
+                            onUpdateAppPreferences = { updatedPrefs ->
+                                onAppPreferencesChange(updatedPrefs)
+                            },
                             onOpenApplyDice = { selectedTab = DiceTab.APPLY },
                             onOpenAchievements = { showAchievementsScreen = true },
                             onOpenCalendar = { showCalendarScreen = true },
+                            onOpenOpportunities = { showOpportunitiesScreen = true },
                             onOpenIdeaBox = { showIdeaBoxScreen = true },
                             onOpenNotificationPrefs = {
                                 openNotificationPrefs = true
                                 showNotificationsScreen = true
-                            },
-                            onEventPassesClick = {
-                                scope.launch { snackbarHostState.showSnackbar("Event passes coming soon") }
-                            },
-                            onLabBookingsClick = {
-                                scope.launch { snackbarHostState.showSnackbar("Lab bookings coming soon") }
                             },
                             onSignOutClick = onSignOut
                         )

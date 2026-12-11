@@ -17,6 +17,11 @@ sealed class AuthResult {
     data class Error(val message: String) : AuthResult()
 }
 
+data class AppPreferences(
+    val playIntroOnLaunch: Boolean = true,
+    val showQuickNavOnHome: Boolean = true
+)
+
 object AuthRepository {
     private const val ALLOWED_DOMAIN = "@chitkara.edu.in"
 
@@ -37,6 +42,9 @@ object AuthRepository {
     private const val KEY_SEMESTER = "profile_semester"
     private const val KEY_CAMPUS = "profile_campus"
     private const val KEY_INTERESTS = "profile_interests"
+    private const val KEY_CLUB = "profile_club"
+    private const val KEY_PREF_INTRO = "app_pref_intro"
+    private const val KEY_PREF_QUICKNAV = "app_pref_quicknav"
 
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -199,6 +207,7 @@ object AuthRepository {
         val campus = p.getString(KEY_CAMPUS, null) ?: base.campus
         val rawInterests = p.getString(KEY_INTERESTS, null).orEmpty()
         val interests = if (rawInterests.isBlank()) base.interests else rawInterests.split("|").filter { it.isNotBlank() }
+        val club = p.getString(KEY_CLUB, null)?.takeIf { it.isNotBlank() } ?: base.club
         val parts = savedName.trim().split(Regex("\\s+"))
         val initials = parts.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "ST" }
         val firstName = parts.firstOrNull() ?: savedName
@@ -213,11 +222,49 @@ object AuthRepository {
             department = dept,
             academicYear = year,
             semester = sem,
+            club = club,
             badgeLabel = "$dept · $year",
             interests = interests,
             isIdentityVerified = p.getBoolean(KEY_VERIFIED, true),
             campus = campus
         )
+    }
+
+    fun updatePermittedProfile(
+        fullName: String,
+        department: String,
+        academicYear: String,
+        semester: String,
+        club: String
+    ) {
+        prefs?.edit()
+            ?.putString(KEY_FULL_NAME, fullName.trim())
+            ?.putString(KEY_DEPARTMENT, department)
+            ?.putString(KEY_ACADEMIC_YEAR, academicYear)
+            ?.putString(KEY_SEMESTER, semester)
+            ?.putString(KEY_CLUB, club.trim())
+            ?.apply()
+    }
+
+    fun updateInterests(interests: List<String>) {
+        prefs?.edit()
+            ?.putString(KEY_INTERESTS, interests.joinToString("|"))
+            ?.apply()
+    }
+
+    fun loadAppPreferences(): AppPreferences {
+        val p = prefs ?: return AppPreferences()
+        return AppPreferences(
+            playIntroOnLaunch = p.getBoolean(KEY_PREF_INTRO, true),
+            showQuickNavOnHome = p.getBoolean(KEY_PREF_QUICKNAV, true)
+        )
+    }
+
+    fun saveAppPreferences(appPrefs: AppPreferences) {
+        prefs?.edit()
+            ?.putBoolean(KEY_PREF_INTRO, appPrefs.playIntroOnLaunch)
+            ?.putBoolean(KEY_PREF_QUICKNAV, appPrefs.showQuickNavOnHome)
+            ?.apply()
     }
 
     private fun saveSession(accessToken: String, email: String) {

@@ -75,6 +75,7 @@ fun HomeScreen(
     onOpportunityClick: (DiceOpportunity) -> Unit,
     onAnnouncementClick: (Announcement) -> Unit,
     onEventClick: (DiceEvent) -> Unit,
+    showQuickNav: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val greeting = remember {
@@ -136,35 +137,37 @@ fun HomeScreen(
         }
 
         // 2. Quick Navigation
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                QuickNavTile(
-                    icon = Icons.Outlined.DateRange,
-                    label = "Events",
-                    onClick = { onNavigateToTab(DiceTab.EVENTS) },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickNavTile(
-                    icon = Icons.Outlined.AddCircle,
-                    label = "Apply DICE",
-                    onClick = { onNavigateToTab(DiceTab.APPLY) },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickNavTile(
-                    icon = Icons.Outlined.Build,
-                    label = "Projects",
-                    onClick = { onNavigateToTab(DiceTab.PROJECTS) },
-                    modifier = Modifier.weight(1f)
-                )
-                QuickNavTile(
-                    icon = Icons.Outlined.Person,
-                    label = "IdeaBox",
-                    onClick = onOpenIdeaBoxClick,
-                    modifier = Modifier.weight(1f)
-                )
+        if (showQuickNav) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    QuickNavTile(
+                        icon = Icons.Outlined.DateRange,
+                        label = "Events",
+                        onClick = { onNavigateToTab(DiceTab.EVENTS) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    QuickNavTile(
+                        icon = Icons.Outlined.AddCircle,
+                        label = "Apply DICE",
+                        onClick = { onNavigateToTab(DiceTab.APPLY) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    QuickNavTile(
+                        icon = Icons.Outlined.Build,
+                        label = "Projects",
+                        onClick = { onNavigateToTab(DiceTab.PROJECTS) },
+                        modifier = Modifier.weight(1f)
+                    )
+                    QuickNavTile(
+                        icon = Icons.Outlined.Person,
+                        label = "IdeaBox",
+                        onClick = onOpenIdeaBoxClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 

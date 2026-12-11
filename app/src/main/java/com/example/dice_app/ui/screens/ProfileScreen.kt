@@ -18,11 +18,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.DateRange
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -30,7 +35,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,10 +55,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.dice_app.auth.AppPreferences
 import com.example.dice_app.model.ApplicationStatus
 import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceCard
 import com.example.dice_app.ui.components.DiceTagChip
+import com.example.dice_app.ui.components.DiceWordmarkLogo
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
@@ -61,33 +71,67 @@ import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.DiceYellow
 import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
+private val PROFILE_DEPTS = listOf("CSE", "ECE", "AI & DS", "ME", "EE", "Biotech")
+private val PROFILE_YEARS = listOf(
+    "1st Year" to "Semester 2",
+    "2nd Year" to "Semester 4",
+    "3rd Year" to "Semester 6",
+    "4th Year" to "Semester 8"
+)
+private val ALL_INTERESTS = listOf(
+    "Embedded Systems",
+    "Robotics & Drones",
+    "Edge AI & Vision",
+    "IoT & LoRaWAN",
+    "EV & Power Systems",
+    "VLSI & FPGA",
+    "3D Printing & CAD",
+    "Assistive Tech",
+    "Hackathons",
+    "Patent & Grants"
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     profile: StudentProfile,
     applicationStatus: ApplicationStatus,
     registeredEventsCount: Int,
+    savedEventsCount: Int,
+    savedOpportunitiesCount: Int,
+    ideaSubmissionsCount: Int,
+    appPreferences: AppPreferences,
+    onUpdateProfile: (fullName: String, department: String, academicYear: String, semester: String, club: String) -> Unit,
+    onUpdateInterests: (List<String>) -> Unit,
+    onUpdateAppPreferences: (AppPreferences) -> Unit,
     onOpenApplyDice: () -> Unit = {},
     onOpenAchievements: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
+    onOpenOpportunities: () -> Unit = {},
     onOpenIdeaBox: () -> Unit = {},
     onOpenNotificationPrefs: () -> Unit = {},
-    onEventPassesClick: () -> Unit = {},
-    onLabBookingsClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var showEditDialog by remember { mutableStateOf(false) }
+    var showInterestsDialog by remember { mutableStateOf(false) }
+    var showSavedDialog by remember { mutableStateOf(false) }
+    var showAppPrefsDialog by remember { mutableStateOf(false) }
+    var showAboutDiceDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
+
+    val totalSaved = savedEventsCount + savedOpportunitiesCount
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
             .background(DiceBackground),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Text(
-                text = "Profile",
+                text = "Profile & Settings",
                 color = DiceInk,
                 fontSize = 24.sp,
                 fontFamily = SpaceGroteskFamily,
@@ -96,20 +140,25 @@ fun ProfileScreen(
             )
         }
 
+        // Student Information Card
         item {
             DiceCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .size(50.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(DiceYellow),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = profile.initials,
                             color = DiceInk,
-                            fontSize = 17.sp,
+                            fontSize = 18.sp,
+                            fontFamily = SpaceGroteskFamily,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -117,12 +166,13 @@ fun ProfileScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
                                 text = profile.name,
                                 color = DiceInk,
                                 fontSize = 16.sp,
+                                fontFamily = SpaceGroteskFamily,
                                 fontWeight = FontWeight.Bold
                             )
                             if (profile.isIdentityVerified) {
@@ -144,29 +194,98 @@ fun ProfileScreen(
                             color = DiceMuted,
                             fontSize = 12.sp
                         )
+                        Text(
+                            text = profile.email,
+                            color = DiceMuted,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .clickable { showEditDialog = true },
+                        shape = RoundedCornerShape(9.dp),
+                        color = DiceBackground,
+                        border = BorderStroke(1.dp, DiceBorder)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = "Edit Profile",
+                                tint = DiceInk,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
             }
         }
 
+        // Stats Row
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ProfileStatCard(
                     value = registeredEventsCount.toString(),
-                    label = "Events registered",
+                    label = "Events",
                     modifier = Modifier.weight(1f)
                 )
                 ProfileStatCard(
-                    value = profile.activeProjects.toString(),
-                    label = "Active projects",
+                    value = totalSaved.toString(),
+                    label = "Saved",
+                    modifier = Modifier.weight(1f)
+                )
+                ProfileStatCard(
+                    value = ideaSubmissionsCount.toString(),
+                    label = "IdeaBox",
                     modifier = Modifier.weight(1f)
                 )
             }
         }
 
+        // Manage Interests Card
+        item {
+            DiceCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "My Interests",
+                        color = DiceInk,
+                        fontSize = 14.sp,
+                        fontFamily = SpaceGroteskFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Manage",
+                        color = DiceRed,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { showInterestsDialog = true }
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    profile.interests.forEach { interest ->
+                        DiceTagChip(text = interest)
+                    }
+                }
+            }
+        }
+
+        // Activity & Saved Section
         item {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -175,6 +294,29 @@ fun ProfileScreen(
                 border = BorderStroke(1.dp, DiceBorder)
             ) {
                 Column {
+                    ProfileMenuRow(
+                        icon = Icons.Outlined.Star,
+                        title = "Saved Events & Opportunities",
+                        trailingText = "$totalSaved saved",
+                        onClick = { showSavedDialog = true },
+                        showArrow = true
+                    )
+                    HorizontalDivider(thickness = 1.dp, color = DiceBorder)
+                    ProfileMenuRow(
+                        icon = Icons.Outlined.Info,
+                        title = "My IdeaBox Submissions",
+                        trailingText = "$ideaSubmissionsCount items",
+                        onClick = onOpenIdeaBox,
+                        showArrow = true
+                    )
+                    HorizontalDivider(thickness = 1.dp, color = DiceBorder)
+                    ProfileMenuRow(
+                        icon = Icons.Outlined.DateRange,
+                        title = "My Schedule & Calendar",
+                        onClick = onOpenCalendar,
+                        showArrow = true
+                    )
+                    HorizontalDivider(thickness = 1.dp, color = DiceBorder)
                     ProfileMenuRow(
                         icon = Icons.Outlined.Star,
                         title = "DICE Membership",
@@ -190,39 +332,38 @@ fun ProfileScreen(
                         onClick = onOpenAchievements,
                         showArrow = true
                     )
-                    HorizontalDivider(thickness = 1.dp, color = DiceBorder)
+                }
+            }
+        }
+
+        // Settings & About DICE Section
+        item {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp),
+                color = DiceSurface,
+                border = BorderStroke(1.dp, DiceBorder)
+            ) {
+                Column {
                     ProfileMenuRow(
-                        icon = Icons.Outlined.Star,
-                        title = "My Schedule & Calendar",
-                        onClick = onOpenCalendar,
-                        showArrow = true
-                    )
-                    HorizontalDivider(thickness = 1.dp, color = DiceBorder)
-                    ProfileMenuRow(
-                        icon = Icons.Outlined.Info,
-                        title = "IdeaBox · Ideas & Feedback",
-                        onClick = onOpenIdeaBox,
-                        showArrow = true
-                    )
-                    HorizontalDivider(thickness = 1.dp, color = DiceBorder)
-                    ProfileMenuRow(
-                        icon = Icons.Outlined.Info,
-                        title = "Notification Preferences",
+                        icon = Icons.Outlined.Notifications,
+                        title = "Notification Settings",
                         onClick = onOpenNotificationPrefs,
                         showArrow = true
                     )
                     HorizontalDivider(thickness = 1.dp, color = DiceBorder)
                     ProfileMenuRow(
-                        icon = Icons.Outlined.Star,
-                        title = "My event passes",
-                        onClick = onEventPassesClick,
+                        icon = Icons.Outlined.Build,
+                        title = "App Preferences",
+                        onClick = { showAppPrefsDialog = true },
                         showArrow = true
                     )
                     HorizontalDivider(thickness = 1.dp, color = DiceBorder)
                     ProfileMenuRow(
-                        icon = Icons.Outlined.Build,
-                        title = "Lab equipment bookings",
-                        onClick = onLabBookingsClick,
+                        icon = Icons.Outlined.Info,
+                        title = "About DICE",
+                        trailingText = "v1.0",
+                        onClick = { showAboutDiceDialog = true },
                         showArrow = true
                     )
                     HorizontalDivider(thickness = 1.dp, color = DiceBorder)
@@ -233,28 +374,6 @@ fun ProfileScreen(
                         onClick = null,
                         showArrow = false
                     )
-                }
-            }
-        }
-
-        if (profile.interests.isNotEmpty()) {
-            item {
-                DiceCard {
-                    Text(
-                        text = "Selected Interests",
-                        color = DiceInk,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        profile.interests.forEach { interest ->
-                            DiceTagChip(text = interest)
-                        }
-                    }
                 }
             }
         }
@@ -273,7 +392,7 @@ fun ProfileScreen(
                 )
             ) {
                 Text(
-                    text = "Sign out",
+                    text = "Logout",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -281,15 +400,306 @@ fun ProfileScreen(
         }
     }
 
+    // 1. Edit Permitted Profile Details Dialog
+    if (showEditDialog) {
+        var nameInput by remember { mutableStateOf(profile.name) }
+        var deptInput by remember { mutableStateOf(profile.department) }
+        var yearInput by remember { mutableStateOf(profile.academicYear) }
+        var clubInput by remember { mutableStateOf(profile.club) }
+
+        AlertDialog(
+            onDismissRequest = { showEditDialog = false },
+            containerColor = DiceSurfaceElevated,
+            title = {
+                Text(
+                    text = "Edit Profile Details",
+                    color = DiceInk,
+                    fontSize = 18.sp,
+                    fontFamily = SpaceGroteskFamily,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Roll No. ${profile.rollNumber} and ${profile.email} are university-verified and locked.",
+                        color = DiceMuted,
+                        fontSize = 11.sp
+                    )
+                    OutlinedTextField(
+                        value = nameInput,
+                        onValueChange = { nameInput = it },
+                        label = { Text("Full Name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text("Department", color = DiceInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PROFILE_DEPTS.forEach { d ->
+                            DialogChip(label = d, selected = d == deptInput) { deptInput = d }
+                        }
+                    }
+                    Text("Academic Year", color = DiceInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PROFILE_YEARS.forEach { (yr, _) ->
+                            DialogChip(label = yr, selected = yr == yearInput) { yearInput = yr }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = clubInput,
+                        onValueChange = { clubInput = it },
+                        label = { Text("DICE Club / Guild") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (nameInput.trim().length >= 2) {
+                            val sem = PROFILE_YEARS.find { it.first == yearInput }?.second ?: profile.semester
+                            onUpdateProfile(nameInput.trim(), deptInput, yearInput, sem, clubInput.ifBlank { profile.club })
+                            showEditDialog = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DiceRed, contentColor = DiceSurfaceElevated)
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDialog = false }) {
+                    Text("Cancel", color = DiceMuted)
+                }
+            }
+        )
+    }
+
+    // 2. Manage Interests Dialog
+    if (showInterestsDialog) {
+        var draftInterests by remember { mutableStateOf(profile.interests.toSet()) }
+        AlertDialog(
+            onDismissRequest = { showInterestsDialog = false },
+            containerColor = DiceSurfaceElevated,
+            title = {
+                Text(
+                    text = "Manage Interests",
+                    color = DiceInk,
+                    fontSize = 18.sp,
+                    fontFamily = SpaceGroteskFamily,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Select at least 2 domains:", color = DiceMuted, fontSize = 12.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ALL_INTERESTS.forEach { item ->
+                            val selected = item in draftInterests
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        draftInterests = if (selected) draftInterests - item else draftInterests + item
+                                    },
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (selected) DiceYellow else DiceSurface,
+                                border = BorderStroke(1.dp, if (selected) DiceInk else DiceBorder)
+                            ) {
+                                Text(
+                                    text = if (selected) "✓ $item" else item,
+                                    color = DiceInk,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (draftInterests.size >= 2) {
+                            onUpdateInterests(draftInterests.toList())
+                            showInterestsDialog = false
+                        }
+                    },
+                    enabled = draftInterests.size >= 2,
+                    colors = ButtonDefaults.buttonColors(containerColor = DiceRed, contentColor = DiceSurfaceElevated)
+                ) {
+                    Text("Update")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showInterestsDialog = false }) {
+                    Text("Cancel", color = DiceMuted)
+                }
+            }
+        )
+    }
+
+    // 3. Saved Events & Opportunities Summary Dialog
+    if (showSavedDialog) {
+        AlertDialog(
+            onDismissRequest = { showSavedDialog = false },
+            containerColor = DiceSurfaceElevated,
+            title = {
+                Text(
+                    text = "Saved Items",
+                    color = DiceInk,
+                    fontSize = 18.sp,
+                    fontFamily = SpaceGroteskFamily,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("You have $savedEventsCount saved event(s) and $savedOpportunitiesCount saved opportunity(ies).", color = DiceMuted, fontSize = 13.sp)
+                    OutlinedButton(
+                        onClick = {
+                            showSavedDialog = false
+                            onOpenCalendar()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("View Saved Events ($savedEventsCount)", color = DiceInk)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            showSavedDialog = false
+                            onOpenOpportunities()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("View Saved Opportunities ($savedOpportunitiesCount)", color = DiceInk)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSavedDialog = false }) {
+                    Text("Close", color = DiceRed, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        )
+    }
+
+    // 4. App Preferences Dialog
+    if (showAppPrefsDialog) {
+        AlertDialog(
+            onDismissRequest = { showAppPrefsDialog = false },
+            containerColor = DiceSurfaceElevated,
+            title = {
+                Text(
+                    text = "App Preferences",
+                    color = DiceInk,
+                    fontSize = 18.sp,
+                    fontFamily = SpaceGroteskFamily,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text("Play DICE Intro Animation", color = DiceInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Show signature logo animation on app launch", color = DiceMuted, fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = appPreferences.playIntroOnLaunch,
+                            onCheckedChange = {
+                                onUpdateAppPreferences(appPreferences.copy(playIntroOnLaunch = it))
+                            },
+                            colors = SwitchDefaults.colors(checkedThumbColor = DiceSurfaceElevated, checkedTrackColor = DiceRed)
+                        )
+                    }
+                    HorizontalDivider(thickness = 1.dp, color = DiceBorder)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text("Show Quick Navigation", color = DiceInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Display quick shortcuts on Home Dashboard", color = DiceMuted, fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = appPreferences.showQuickNavOnHome,
+                            onCheckedChange = {
+                                onUpdateAppPreferences(appPreferences.copy(showQuickNavOnHome = it))
+                            },
+                            colors = SwitchDefaults.colors(checkedThumbColor = DiceSurfaceElevated, checkedTrackColor = DiceRed)
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAppPrefsDialog = false }) {
+                    Text("Done", color = DiceRed, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        )
+    }
+
+    // 5. About DICE Dialog
+    if (showAboutDiceDialog) {
+        AlertDialog(
+            onDismissRequest = { showAboutDiceDialog = false },
+            containerColor = DiceSurfaceElevated,
+            title = {
+                DiceWordmarkLogo(modifier = Modifier.height(34.dp))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Department of Interdisciplinary Courses in Engineering",
+                        color = DiceInk,
+                        fontSize = 14.sp,
+                        fontFamily = SpaceGroteskFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "DICE at Chitkara University (CUIET, Rajpura) empowers undergraduate students to build hardware prototypes, file patents, and collaborate across CSE, ECE, ME, and AI.",
+                        color = DiceMuted,
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                    )
+                    Text(
+                        text = "Labs: Turing Block (101, 108, 204) · Picasso Block · Exploretorium\nVersion: 1.0 (2026)",
+                        color = DiceMuted,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAboutDiceDialog = false }) {
+                    Text("Close", color = DiceRed, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        )
+    }
+
+    // 6. Logout Confirmation Dialog
     if (showSignOutDialog) {
         AlertDialog(
             onDismissRequest = { showSignOutDialog = false },
             containerColor = DiceSurfaceElevated,
             title = {
                 Text(
-                    text = "Sign out of DICE?",
+                    text = "Logout of DICE?",
                     color = DiceInk,
                     fontSize = 18.sp,
+                    fontFamily = SpaceGroteskFamily,
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -311,7 +721,7 @@ fun ProfileScreen(
                         contentColor = DiceSurfaceElevated
                     )
                 ) {
-                    Text("Sign out")
+                    Text("Logout")
                 }
             },
             dismissButton = {
@@ -319,6 +729,30 @@ fun ProfileScreen(
                     Text("Cancel", color = DiceMuted)
                 }
             }
+        )
+    }
+}
+
+@Composable
+private fun DialogChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(8.dp),
+        color = if (selected) DiceInk else DiceSurface,
+        border = if (selected) null else BorderStroke(1.dp, DiceBorder)
+    ) {
+        Text(
+            text = label,
+            color = if (selected) DiceSurfaceElevated else DiceInk,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
         )
     }
 }
@@ -334,6 +768,7 @@ private fun ProfileStatCard(
             text = value,
             color = DiceInk,
             fontSize = 22.sp,
+            fontFamily = SpaceGroteskFamily,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(2.dp))
@@ -365,7 +800,10 @@ private fun ProfileMenuRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
@@ -380,20 +818,24 @@ private fun ProfileMenuRow(
                 fontWeight = FontWeight.Medium
             )
         }
-        if (trailingText != null) {
-            Text(
-                text = trailingText,
-                color = DiceMuted,
-                fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace
-            )
-        } else if (showArrow) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                contentDescription = null,
-                tint = DiceMuted,
-                modifier = Modifier.size(18.dp)
-            )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (trailingText != null) {
+                Text(
+                    text = trailingText,
+                    color = DiceMuted,
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace
+                )
+            }
+            if (showArrow) {
+                if (trailingText != null) Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = DiceMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
