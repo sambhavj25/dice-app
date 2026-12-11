@@ -106,8 +106,8 @@ fun HomeScreen(
         modifier = modifier
             .fillMaxSize()
             .background(DiceBackground),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         // 1. Clean Greeting Header
         item {

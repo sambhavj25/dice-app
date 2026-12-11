@@ -81,7 +81,7 @@ fun HazardStripeBar(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 20.dp)
             .height(6.dp)
             .clip(RoundedCornerShape(99.dp))
             .drawWithCache {
@@ -191,7 +191,7 @@ fun DiceTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -277,7 +277,7 @@ fun DiceBottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 7.dp),
+                .padding(horizontal = 10.dp, vertical = 9.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -365,12 +365,12 @@ fun DiceCard(
     }
     Surface(
         modifier = clickableModifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         color = DiceSurface,
         border = BorderStroke(1.dp, DiceBorder)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
             content = content
         )
     }
@@ -448,7 +448,7 @@ fun EventSummaryCard(
                 }
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = event.title,
             color = DiceInk,
@@ -457,7 +457,7 @@ fun EventSummaryCard(
             fontWeight = FontWeight.Bold,
             lineHeight = 20.sp
         )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

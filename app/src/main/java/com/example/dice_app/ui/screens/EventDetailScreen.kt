@@ -157,8 +157,8 @@ fun EventDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp)
+                .padding(horizontal = 20.dp)
+                .padding(top = 6.dp, bottom = 32.dp)
         ) {
             EventPosterCard(event = event)
             Spacer(modifier = Modifier.height(14.dp))
