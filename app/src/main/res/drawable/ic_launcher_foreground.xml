@@ -5,18 +5,18 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Soft Shadow Under 3D Cube -->
+    <!-- Grounded Drop Shadow Under 3D Cube -->
     <path
         android:fillColor="#000000"
-        android:fillAlpha="0.38"
-        android:pathData="M37,60.5 A17,2.8 0 1,0 71,60.5 A17,2.8 0 1,0 37,60.5 Z" />
+        android:fillAlpha="0.48"
+        android:pathData="M35.5,59.5 A18.5,3.2 0 1,0 72.5,59.5 A18.5,3.2 0 1,0 35.5,59.5 Z" />
 
-    <!-- 3D Isometric DICE Cube (commanding top-center) -->
+    <!-- 3D Isometric DICE Cube (bold hero centerpiece) -->
     <group
         android:translateX="54"
-        android:translateY="42.5"
-        android:scaleX="0.30"
-        android:scaleY="0.30">
+        android:translateY="41.5"
+        android:scaleX="0.31"
+        android:scaleY="0.31">
         <group
             android:translateX="-393.5"
             android:translateY="-77.5">
@@ -53,42 +53,42 @@
         </group>
     </group>
 
-    <!-- Crisp Light DICE Vector Wordmark (centered below cube) -->
+    <!-- Bold Crisp Light DICE Vector Wordmark -->
     <group
-        android:translateX="23.23"
-        android:translateY="54.25"
-        android:scaleX="0.155"
-        android:scaleY="0.155">
+        android:translateX="22.64"
+        android:translateY="52.75"
+        android:scaleX="0.158"
+        android:scaleY="0.175">
         <path
             android:pathData="M 26 81.5 H 104 C 122 81.5, 128 89, 128 99.5 C 128 110, 122 117.5, 104 117.5 H 26"
             android:strokeColor="#FAF8F4"
-            android:strokeWidth="8.5"
+            android:strokeWidth="11.2"
             android:strokeLineCap="butt" />
         <path
             android:pathData="M 28.75 93 V 120.25"
             android:strokeColor="#FAF8F4"
-            android:strokeWidth="8.5"
+            android:strokeWidth="11.2"
             android:strokeLineCap="butt" />
         <path
             android:pathData="M 145 79 V 119"
             android:strokeColor="#FAF8F4"
-            android:strokeWidth="9"
+            android:strokeWidth="11.8"
             android:strokeLineCap="butt" />
         <path
             android:pathData="M 259 81.5 H 185 C 166 81.5, 161 89, 161 99.5 C 161 110, 166 117.5, 185 117.5 H 259"
             android:strokeColor="#FAF8F4"
-            android:strokeWidth="8.5"
+            android:strokeWidth="11.2"
             android:strokeLineCap="butt" />
         <path
             android:pathData="M 371 82.5 H 275 V 115.5 H 371"
             android:strokeColor="#FAF8F4"
-            android:strokeWidth="9"
+            android:strokeWidth="11.8"
             android:strokeLineCap="butt"
             android:strokeLineJoin="round" />
         <path
             android:pathData="M 275 99 H 345"
             android:strokeColor="#FAF8F4"
-            android:strokeWidth="8.5"
+            android:strokeWidth="10.8"
             android:strokeLineCap="round" />
     </group>
 </vector>
