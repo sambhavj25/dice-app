@@ -293,6 +293,8 @@ fun DiceApp(
                             profile = profile,
                             announcements = DiceSampleData.announcements,
                             upcomingEvents = events,
+                            opportunities = DiceSampleData.opportunities,
+                            onNavigateToTab = { nextTab -> selectedTab = nextTab },
                             onSeeAllEventsClick = { selectedTab = DiceTab.EVENTS },
                             onEventClick = { event -> selectedEventId = event.id }
                         )

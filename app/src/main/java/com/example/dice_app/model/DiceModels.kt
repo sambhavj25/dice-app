@@ -19,7 +19,8 @@ data class Announcement(
     val title: String,
     val timeAgo: String,
     val description: String,
-    val isUnread: Boolean = false
+    val isUnread: Boolean = false,
+    val isPinned: Boolean = false
 )
 
 data class DiceEvent(
@@ -33,7 +34,17 @@ data class DiceEvent(
     val campus: String,
     val organizer: String,
     val registrationUrl: String,
+    val isFeatured: Boolean = false,
     val aboutParagraphs: List<String>
+)
+
+data class DiceOpportunity(
+    val id: String,
+    val badge: String,
+    val title: String,
+    val subtitle: String,
+    val domain: String,
+    val deadline: String
 )
 
 data class DiceProject(
@@ -100,6 +111,14 @@ object DiceSampleData {
 
     val announcements = listOf(
         Announcement(
+            id = "ann-0",
+            title = "Winter Lab Allocation & Safety Briefing",
+            timeAgo = "Pinned",
+            description = "Mandatory ID card & safety induction for all DICE lab members before 16 Dec.",
+            isUnread = true,
+            isPinned = true
+        ),
+        Announcement(
             id = "ann-1",
             title = "Prototype review due Friday",
             timeAgo = "2h ago",
@@ -127,6 +146,7 @@ object DiceSampleData {
             campus = "Chitkara University, Rajpura Campus",
             organizer = "DICE·CUIET",
             registrationUrl = "https://forms.gle/dice-embedded-ai-workshop",
+            isFeatured = true,
             aboutParagraphs = listOf(
                 "Learn how to train lightweight computer vision models and deploy them directly on ESP32-S3 microcontrollers for real-time robotics navigation.",
                 "Hosted by Dr. Anupma Gupta and the DICE Robotics Club. Hardware kits will be provided at the lab; please bring your laptop with Python 3.10+ installed."
@@ -143,6 +163,7 @@ object DiceSampleData {
             campus = "Chitkara University, Rajpura Campus",
             organizer = "DICE·CUIET",
             registrationUrl = "https://forms.gle/dice-winter-hardware-sprint",
+            isFeatured = true,
             aboutParagraphs = listOf(
                 "A full-day rapid prototyping sprint focused on smart campus automation, energy monitoring, and assistive hardware.",
                 "Teams of 2–4 students will receive microcontroller kits and mentor reviews from DICE faculty."
@@ -212,6 +233,33 @@ object DiceSampleData {
             isOpenForApplications = false,
             rolesNeeded = listOf("Team Full"),
             mentor = "Prof. K. Mehta"
+        )
+    )
+
+    val opportunities = listOf(
+        DiceOpportunity(
+            id = "opp-1",
+            badge = "Open Lab Role",
+            title = "Autonomous Campus Drone · ROS2",
+            subtitle = "Join Dr. Anupma Gupta's team for vision-guided field mapping.",
+            domain = "Robotics & Drones",
+            deadline = "Closes 20 Dec"
+        ),
+        DiceOpportunity(
+            id = "opp-2",
+            badge = "Seed Grant",
+            title = "DICE Student Prototype Grant",
+            subtitle = "Up to ₹15,000 hardware funding for 2nd & 3rd year builds.",
+            domain = "Embedded Systems",
+            deadline = "Apply by 28 Dec"
+        ),
+        DiceOpportunity(
+            id = "opp-3",
+            badge = "Mentorship",
+            title = "Patent & IP Filing Clinic",
+            subtitle = "1-on-1 prior-art review with Chitkara IPR cell.",
+            domain = "Patent & Grants",
+            deadline = "Every Friday"
         )
     )
 }
