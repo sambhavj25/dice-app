@@ -1,114 +1,181 @@
-# DICE — Department of Interdisciplinary Courses in Engineering
+<div align="center">
 
-Official mobile companion app for **DICE, Chitkara University (Rajpura Campus)** — built to connect students with lab announcements, workshops, hackathons, funded research projects, opportunities, Hall of Fame milestones, and the DICE student community.
+<img src="./admin-web/dice-logo.svg" alt="DICE - Department of Interdisciplinary Courses in Engineering" width="320" />
 
----
+# DICE App — Chitkara University
 
-## ✨ Key Features
+**Department of Interdisciplinary Courses in Engineering (DICE)**  
+*Official Android Companion: Lab Announcements, Events, Hall of Fame, Open Projects, Opportunities & Community*
 
-### 🔐 Authentication & Onboarding
-- **University Email Authentication**: Restricted to `@chitkara.edu.in` student accounts.
-- **Multi-Step Onboarding**: Roll number & university email, identity verification, name input, academic details (`CSE`, `CSE-AIML`, `CSE-AIFT`, `ECE`, `ME` & year/semester), and interest selection.
-- **Animated DICE Boot Intro**: Signature 3D isometric DICE cube & wordmark launch animation.
+<p>
+  <a href="https://github.com/sambhavj25/dice-app"><img src="https://img.shields.io/badge/Android_App-Kotlin_%2B_Compose-c81e1e?style=for-the-badge" alt="Android App" /></a>
+  <a href="https://sehjalsaxena.github.io/dice-website/"><img src="https://img.shields.io/badge/DICE_Website-Live_Reference-111113?style=for-the-badge" alt="DICE Website Reference" /></a>
+  <a href="https://github.com/sambhavj25/dice-app/commits/main"><img src="https://img.shields.io/badge/Branch-main-15803d?style=for-the-badge" alt="Main Branch" /></a>
+</p>
 
-### 🏠 Home Dashboard & Navigation
-- **Focused Home Feed**: Pinned & latest announcements, upcoming events, recommended opportunities, and quick navigation.
-- **Explore Hub**: Cleanly organizes secondary sections (*Opportunities*, *Open Projects*, *DICE Hall of Fame*, *Past Events Archive*, *IdeaBox*, *Announcements*, and *DICE WhatsApp Group*).
-- **Smooth Transitions & Back Stack**: Hardware-accelerated parallax push/pop transitions, directional tab switching, and preserved tab scroll state.
+<p>
+  <img src="https://img.shields.io/badge/Kotlin-2.2.10-111113?style=flat-square&logo=kotlin&logoColor=facc15" alt="Kotlin 2.2.10" />
+  <img src="https://img.shields.io/badge/Jetpack_Compose-2026.02.01-111113?style=flat-square&logo=jetpackcompose&logoColor=facc15" alt="Jetpack Compose" />
+  <img src="https://img.shields.io/badge/Material_3-Adaptive_UI-111113?style=flat-square" alt="Material 3" />
+  <img src="https://img.shields.io/badge/AGP-9.4.1-111113?style=flat-square&logo=android&logoColor=facc15" alt="AGP 9.4.1" />
+  <img src="https://img.shields.io/badge/Min_SDK-26_(Android_8.0)-111113?style=flat-square" alt="Min SDK 26" />
+  <img src="https://img.shields.io/badge/Backend-Supabase_(Planned)-15803d?style=flat-square&logo=supabase&logoColor=facc15" alt="Supabase" />
+</p>
 
-### 📅 Events, Past Archive & Calendar
-- **Upcoming Events**: Category filters (*Workshops*, *Hackathons*, *Seminars*), featured hazard-bordered poster cards, external registration links, deadlines, bookmarking, sharing, **Add to Google Calendar**, and **Remind Me** toggles.
-- **Past Events Archive**: Dedicated archive with attendance stats, highlights, outcomes, event feedback/ratings, and bundled in-app photo galleries with lightbox view.
-- **Calendar & My Schedule**: Monthly calendar view, upcoming events, and saved personal schedule.
-
-### 📢 Announcements & Notifications
-- **Official Announcements**: Categories (*General*, *Important*, *Deadlines*, *Updates*), priority badges, pinned notices, read/unread tracking, poster banners, and announcement archive.
-- **Notifications Inbox**: In-app notification center, deep links to target events/announcements/opportunities, mark-all-read, local push alerts, and granular notification preferences.
-
-### 🏆 Hall of Fame, Opportunities & Projects
-- **DICE Hall of Fame**: Real DICE milestones, hackathon wins (Plinth 1st Place, Internal SIH, IIT Jodhpur, IIT Mandi Xpecto, SAP Hackfest, Shopclues, PPCB), ₹11.5L+ funded grants, and 20+ patents with bundled in-app photography.
-- **Opportunities**: Hackathons, internships, competitions, workshops, fellowships, and research opportunities with eligibility, deadlines, bookmarking, and automatic expiry of outdated listings.
-- **Open Projects**: Browse active lab prototypes, required skills, faculty mentors, and apply to join student teams.
-
-### 📝 Apply to DICE & Community
-- **Membership Application**: Interactive form with **Branch** (`CSE`, `CSE-AIML`, `CSE-AIFT`, `ECE`, `ME`), **Semester** (`Semester 1`–`8`), and **10 Preferred Lab Track** dropdowns, plus live application status tracking (*Not Applied*, *Pending Review*, *Accepted*, *Needs Revision*).
-- **DICE WhatsApp Group QR**: Dedicated scan-ready QR code page (accessible from Explore and unlocked upon application acceptance).
-
-### 💡 IdeaBox, Search & Profile
-- **IdeaBox**: Submit lab ideas, suggestions, and feedback with category selection and live status tracking (*Received*, *Under Review*, *Accepted*, *Declined*).
-- **Universal Search & Discovery**: Search across announcements, events, past events, opportunities, and achievements with category filters and sorting (*Newest*, *Upcoming*, *Deadline*, *Interest Match*).
-- **Student Profile & Settings**: Edit permitted profile details, manage interests, view saved events/opportunities/IdeaBox submissions, toggle app preferences, and sign out.
+</div>
 
 ---
 
-## 🛠️ Tech Stack
+## Table of Contents
 
-| Layer | Technology |
+- [Overview](#overview)
+- [Key Engineered Features](#key-engineered-features)
+- [Screens & Navigation Routes](#screens--navigation-routes)
+- [Design System & Performance](#design-system--performance)
+- [Repository Structure](#repository-structure)
+- [Local Development & Build](#local-development--build)
+- [Backend Integration (Supabase)](#backend-integration-supabase)
+- [Roadmap](#roadmap)
+- [Built by Team Runtime](#built-by-team-runtime)
+
+---
+
+## Overview
+
+The official native Android application for the **Department of Interdisciplinary Courses in Engineering (DICE)** at **Chitkara University, Rajpura Campus (Punjab, India)**.
+
+Built around the same tactile visual identity as the physical DICE campus workspace and [`dice-website`](https://sehjalsaxena.github.io/dice-website/)—amber-and-black hazard borders, warm paper-stone surfaces (`#FAF8F4`), deep obsidian cards (`#111113`), the 3D isometric DICE vector mark, and `Space Grotesk` + `Plus Jakarta Sans` typography—the app brings DICE announcements, events, Hall of Fame achievements, open lab projects, opportunities, and student onboarding into a fast, mobile-first experience.
+
+### What’s Inside
+- **Complete Student Onboarding**: `@chitkara.edu.in` email authentication, identity verification, roll number, branch (`CSE`, `CSE-AIML`, `CSE-AIFT`, `ECE`, `ME`), year/semester, and interest selection
+- **Real DICE Hall of Fame & Bundled Media**: Plinth 1st Place, Internal SIH, IIT Jodhpur, IIT Mandi Xpecto, SAP Hackfest, Shopclues, PPCB, **₹11.5L+ funded grants**, and **20+ patents** with 14 bundled in-app photos
+- **End-to-End Student Workflows**: Events + Past Archive, Calendar & Schedule, IdeaBox, Opportunities with auto-expiry, Open Projects, Apply to DICE, WhatsApp Community QR, Notifications, and Universal Search
+
+---
+
+## Key Engineered Features
+
+| Module | Highlights |
 | :--- | :--- |
-| **Language** | Kotlin `2.2.10` |
-| **UI Framework** | Jetpack Compose + Material 3 (Compose BOM `2026.02.01`) |
-| **Typography** | `Space Grotesk` (Headings) & `Plus Jakarta Sans` (Body) |
-| **Android SDK** | Min SDK `26` · Target / Compile SDK `37` |
-| **Build System** | Gradle (`AGP 9.4.1`) |
-| **Backend (In Progress)** | Supabase (Auth, Postgres, RLS, Storage, Edge Functions) |
-| **Companion Web Admin** | `admin-web/` (HTML/CSS/JS) |
+| **Boot Intro & Branding** | Signature 3D isometric DICE cube & wordmark boot animation, custom adaptive launcher icon, and `HazardBorderCard` poster frames |
+| **Auth & Onboarding** | Multi-step `@chitkara.edu.in` login/signup, verification flow, academic setup (`CSE`, `CSE-AIML`, `CSE-AIFT`, `ECE`, `ME`), and interest picker |
+| **Home & Explore Hub** | Focused Home feed (pinned notices, upcoming events, recommended opportunities) paired with a clean **Explore** hub for secondary modules |
+| **Events & Past Archive** | Category filters (*Workshops*, *Hackathons*, *Seminars*), Google Calendar export, bookmarks, reminders, ratings, and bundled photo lightboxes |
+| **Announcements & Alerts** | Pinned & priority badges, read/unread state, official dark hazard-bordered poster banners, and notification inbox with granular preferences |
+| **Apply & WhatsApp QR** | Dropdown selectors for Branch, Semester (`1–8`), and **10 Lab Tracks**, live application status, and dedicated scan-ready **DICE WhatsApp Group QR** page |
+| **IdeaBox & Discovery** | Submit ideas/feedback with status tracking (*Received*, *Under Review*, *Accepted*, *Declined*) + Universal Search across all content types |
 
 ---
 
-## 📁 Project Structure
+## Screens & Navigation Routes
+
+Top-level navigation uses a persistent `DiceTopBar` + `DiceBottomBar` shell with preserved tab scroll state (`SaveableStateHolder`) and smooth parallax push/pop transitions (`MainActivity.kt`):
+
+| Route / Tab | Screen | Purpose |
+| :--- | :--- | :--- |
+| `DiceTab.HOME` | `HomeScreen` | Personalized student dashboard & quick navigation |
+| `DiceTab.EVENTS` | `EventsScreen` | Upcoming events, filters, calendar & archive shortcuts |
+| `DiceTab.EXPLORE` | `ExploreHubScreen` | Hub for Opportunities, Projects, Hall of Fame, Archive, IdeaBox, Announcements & WhatsApp QR |
+| `DiceTab.APPLY` | `ApplyDiceScreen` | DICE membership form with dropdowns & application status tracker |
+| `DiceTab.PROFILE` | `ProfileScreen` | Student info, edit permitted fields, interests, saved items & app preferences |
+| `DiceRoute.EventDetail` | `EventDetailScreen` | Full event poster, venue/time details, external registration & reminders |
+| `DiceRoute.PastArchive` / `PastEventDetail` | `PastEventsArchiveScreen` | Conducted event recaps, outcomes, ratings & bundled photo gallery |
+| `DiceRoute.AchievementsList` / `AchievementDetail` | `AchievementsScreen` | DICE Hall of Fame milestones, grants, patents & in-app media |
+| `DiceRoute.OpportunitiesList` / `OpportunityDetail` | `OpportunitiesScreen` | Hackathons, internships, fellowships & research (auto-expires outdated items) |
+| `DiceRoute.ProjectsList` | `ProjectsScreen` | Browse open DICE lab prototypes & apply to join teams |
+| `DiceRoute.AnnouncementsList` / `AnnouncementDetail` | `AnnouncementsScreen` | Official notices, priority tags, poster banners & archive |
+| `DiceRoute.Calendar` | `CalendarScheduleScreen` | Monthly calendar view, saved events & personal schedule |
+| `DiceRoute.IdeaBox` | `IdeaBoxScreen` | Submit ideas/feedback & track review status |
+| `DiceRoute.WhatsAppQr` | `WhatsAppQrScreen` | Scan-ready DICE WhatsApp group QR code & join guide |
+| `DiceRoute.Search` | `SearchDiscoveryScreen` | Universal search with category & sort filters |
+| `DiceRoute.Notifications` | `NotificationsScreen` | In-app notification inbox & alert preferences |
+
+---
+
+## Design System & Performance
+
+- **Typography**: Bundled `Space Grotesk` (Bold/SemiBold headings) and `Plus Jakarta Sans` (body copy) in `res/font/`.
+- **Visual Language**: Warm stone canvas (`#FAF8F4`), obsidian cards (`#111113`), DICE crimson (`#C81E1E` / `#DC2626`), and cached `drawWithCache` diagonal hazard-stripe paths (`HazardStripeBar` & `HazardBorderCard`).
+- **Smooth Transitions**: Hardware-accelerated `AnimatedContent` with `CubicBezierEasing` parallax push/pop (`targetContentZIndex` ordering) and zero `Scaffold` padding jumps between tabs and detail routes.
+- **Offline-Ready Assets**: All 14 real event/achievement photos are bundled in `res/drawable-nodpi/` for instant rendering with zero network latency.
+
+---
+
+## Repository Structure
 
 ```text
 dice-app/
 ├── app/
-│   ├── src/main/java/com/example/dice_app/
-│   │   ├── auth/           # AuthRepository & session/profile persistence
-│   │   ├── model/          # Data models, enums, and sample/real DICE data
-│   │   ├── notifications/  # Local notification helper
-│   │   ├── ui/
-│   │   │   ├── components/ # Shared chrome, HazardBorderCard, DICE intro overlay
-│   │   │   ├── screens/    # All app screens (Home, Events, Explore, Apply, etc.)
-│   │   │   └── theme/      # Color palette, Typography, Theme
-│   │   └── MainActivity.kt # Root navigation, state management & transitions
-│   └── src/main/res/       # Adaptive launcher icons, vector logos, bundled media
-├── admin-web/              # Web admin panel prototype
-└── gradle/                 # Version catalog (libs.versions.toml)
+│   ├── src/main/
+│   │   ├── java/com/example/dice_app/
+│   │   │   ├── auth/           # AuthRepository (session, profile & preferences persistence)
+│   │   │   ├── model/          # DiceModels.kt (data classes, enums & real DICE data)
+│   │   │   ├── notifications/  # DiceNotificationHelper.kt (local push alerts)
+│   │   │   ├── ui/
+│   │   │   │   ├── components/ # DiceChrome, HazardBorderCard, DiceIntroOverlay, OnboardingScaffold
+│   │   │   │   ├── screens/    # All 19+ Compose screens
+│   │   │   │   └── theme/      # Color.kt, Type.kt, Theme.kt
+│   │   │   └── MainActivity.kt # Root auth/onboarding flow, back stack & route transitions
+│   │   └── res/
+│   │       ├── drawable/       # Adaptive icon, vector DICE logos (light & dark)
+│   │       ├── drawable-nodpi/ # Bundled achievement/event photos & launcher logo PNG
+│   │       ├── font/           # Space Grotesk & Plus Jakarta Sans
+│   │       └── values/         # strings.xml ("DICE"), themes.xml
+│   └── build.gradle.kts
+├── admin-web/                  # Companion web admin panel prototype (HTML/CSS/JS)
+└── gradle/libs.versions.toml   # Dependency version catalog
 ```
 
 ---
 
-## 🚀 Getting Started
+## Local Development & Build
 
 ### Prerequisites
 - **Android Studio** (latest stable with JDK 11+)
 - Android device or emulator running **Android 8.0 (API 26)+**
 
-### Build & Run Locally
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/sambhavj25/dice-app.git
-   cd dice-app
-   ```
-2. Open the project in **Android Studio**, or build the debug APK from the terminal:
-   ```powershell
-   .\gradlew.bat assembleDebug
-   ```
-3. *(Optional — for live Supabase auth)* Update `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `app/src/main/java/com/example/dice_app/auth/AuthRepository.kt`.
+### Commands
+```powershell
+git clone https://github.com/sambhavj25/dice-app.git
+cd dice-app
+
+# Build debug APK
+.\gradlew.bat assembleDebug
+
+# Install directly to a connected device via ADB
+.\gradlew.bat installDebug
+```
 
 ---
 
-## 👥 Team
+## Backend Integration (Supabase)
 
-- **Sehjal Saxena** — Team Leader
-- **Sambhav Jain** — Teammate
-- **Deepak Rawat** — Teammate
+Frontend state and UI workflows are complete and decoupled behind [`AuthRepository.kt`](./app/src/main/java/com/example/dice_app/auth/AuthRepository.kt) and [`DiceModels.kt`](./app/src/main/java/com/example/dice_app/model/DiceModels.kt).
+
+To connect your Supabase project:
+1. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `app/src/main/java/com/example/dice_app/auth/AuthRepository.kt`.
+2. Configure `@chitkara.edu.in` domain enforcement, Postgres tables, RLS policies, and Storage buckets (`event-media`, `achievements-media`, `announcement-posters`, `community-assets`).
 
 ---
 
-## 🗺️ Roadmap
+## Roadmap
 
-- [x] Complete Android frontend UI/UX across all student workflows
-- [x] Real DICE Hall of Fame data & bundled in-app event/achievement media
-- [x] Custom DICE adaptive launcher icon, typography & hazard-strip design system
+- [x] Complete Jetpack Compose frontend across all student & onboarding flows
+- [x] Real DICE Hall of Fame dataset & bundled in-app event/achievement photography
+- [x] Custom DICE adaptive launcher icon, typography & hazard-border design system
+- [x] Smooth parallax & shared-axis route transitions with preserved tab state
 - [ ] Supabase backend integration (Auth, Postgres, RLS, Storage & Edge Functions)
-- [ ] Live push notifications (FCM) & scheduled event reminders
-- [ ] Admin web panel integration for posting content & reviewing applications
+- [ ] Real-time FCM push notifications & scheduled event reminders
+- [ ] Admin web panel integration (`admin-web/`) for publishing content & reviewing applications
+
+---
+
+## Built by Team Runtime
+
+Created for the **Department of Interdisciplinary Courses in Engineering (Chitkara University)** by **Team Runtime**, led by **Sehjal Saxena**:
+
+| Member | Role & Focus | GitHub |
+| :--- | :--- | :--- |
+| **Sehjal Saxena** | **Team Leader** · Product direction, UI/UX design, DICE brand & design system alignment, feature architecture, real DICE data curation, and end-to-end project coordination | <a href="https://github.com/sehjalsaxena"><img src="https://img.shields.io/badge/sehjalsaxena-111113?style=flat-square&logo=github&logoColor=facc15" alt="Sehjal Saxena on GitHub" /></a> |
+| **Sambhav Jain** | **Team Member** · Android Jetpack Compose engineering, navigation & performance optimization, adaptive icon & visual polish, and repository maintenance | <a href="https://github.com/sambhavj25"><img src="https://img.shields.io/badge/sambhavj25-111113?style=flat-square&logo=github&logoColor=facc15" alt="Sambhav Jain on GitHub" /></a> |
+| **Deepak Rawat** | **Team Member** · Supabase backend architecture, database schema, authentication & RLS policies, API integration, and QA testing | <a href="https://github.com/DeepakRawat420"><img src="https://img.shields.io/badge/DeepakRawat420-111113?style=flat-square&logo=github&logoColor=facc15" alt="Deepak Rawat on GitHub" /></a> |
