@@ -196,12 +196,12 @@ fun DiceTopBar(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                DiceWordmarkLogo(modifier = Modifier.height(32.dp))
-                Spacer(modifier = Modifier.height(2.dp))
+                DiceWordmarkLogo(modifier = Modifier.height(40.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = "Chitkara University",
                     color = DiceMuted,
-                    fontSize = 10.sp,
+                    fontSize = 10.5.sp,
                     fontFamily = FontFamily.Monospace,
                     letterSpacing = 0.6.sp
                 )
