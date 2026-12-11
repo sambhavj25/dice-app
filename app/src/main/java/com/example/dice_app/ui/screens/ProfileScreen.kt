@@ -69,6 +69,7 @@ fun ProfileScreen(
     registeredEventsCount: Int,
     onOpenApplyDice: () -> Unit = {},
     onOpenAchievements: () -> Unit = {},
+    onOpenCalendar: () -> Unit = {},
     onEventPassesClick: () -> Unit = {},
     onLabBookingsClick: () -> Unit = {},
     onSignOutClick: () -> Unit = {},
@@ -185,6 +186,13 @@ fun ProfileScreen(
                         title = "DICE Hall of Fame",
                         trailingText = "14 Wins",
                         onClick = onOpenAchievements,
+                        showArrow = true
+                    )
+                    HorizontalDivider(thickness = 1.dp, color = DiceBorder)
+                    ProfileMenuRow(
+                        icon = Icons.Outlined.Star,
+                        title = "My Schedule & Calendar",
+                        onClick = onOpenCalendar,
                         showArrow = true
                     )
                     HorizontalDivider(thickness = 1.dp, color = DiceBorder)

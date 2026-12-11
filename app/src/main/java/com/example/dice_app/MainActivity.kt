@@ -55,6 +55,7 @@ import com.example.dice_app.ui.screens.AchievementsScreen
 import com.example.dice_app.ui.screens.AnnouncementDetailScreen
 import com.example.dice_app.ui.screens.AnnouncementsScreen
 import com.example.dice_app.ui.screens.ApplyDiceScreen
+import com.example.dice_app.ui.screens.CalendarScheduleScreen
 import com.example.dice_app.ui.screens.EventDetailScreen
 import com.example.dice_app.ui.screens.EventsScreen
 import com.example.dice_app.ui.screens.HomeScreen
@@ -237,6 +238,7 @@ fun DiceApp(
     var selectedOpportunityId by rememberSaveable { mutableStateOf<String?>(null) }
     var savedOpportunityIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var showSearchScreen by rememberSaveable { mutableStateOf(false) }
+    var showCalendarScreen by rememberSaveable { mutableStateOf(false) }
     var announcements by remember { mutableStateOf(DiceSampleData.announcements) }
     var registeredEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
     var bookmarkedEventIds by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -275,7 +277,8 @@ fun DiceApp(
         showAchievementsScreen ||
         selectedOpportunity != null ||
         showOpportunitiesScreen ||
-        showSearchScreen
+        showSearchScreen ||
+        showCalendarScreen
 
     BackHandler(enabled = isFullScreenOverlay) {
         when {
@@ -288,6 +291,7 @@ fun DiceApp(
             selectedOpportunityId != null -> selectedOpportunityId = null
             showOpportunitiesScreen -> showOpportunitiesScreen = false
             selectedEventId != null -> selectedEventId = null
+            showCalendarScreen -> showCalendarScreen = false
             showSearchScreen -> showSearchScreen = false
         }
     }
@@ -319,6 +323,7 @@ fun DiceApp(
                     selectedOpportunityId = null
                     showOpportunitiesScreen = false
                     showSearchScreen = false
+                    showCalendarScreen = false
                     selectedTab = tab
                 }
             )
@@ -330,7 +335,7 @@ fun DiceApp(
                 .padding(innerPadding)
         ) {
             AnimatedContent(
-                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedAchievement?.id, showAchievementsScreen, selectedOpportunity?.id, showOpportunitiesScreen, showSearchScreen, selectedEvent?.id, selectedTab),
+                targetState = listOf(selectedAnnouncement?.id, showAnnouncementsList, selectedPastEvent?.id, showPastArchiveScreen, selectedAchievement?.id, showAchievementsScreen, selectedOpportunity?.id, showOpportunitiesScreen, showSearchScreen, showCalendarScreen, selectedEvent?.id, selectedTab),
                 transitionSpec = {
                     fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(160))
                 },
@@ -363,6 +368,34 @@ fun DiceApp(
                         },
                         onBackClick = { showOpportunitiesScreen = false },
                         onOpportunityClick = { opp -> selectedOpportunityId = opp.id }
+                    )
+                } else if (showCalendarScreen) {
+                    CalendarScheduleScreen(
+                        events = events,
+                        registeredEventIds = registeredEventIds,
+                        bookmarkedEventIds = bookmarkedEventIds,
+                        reminderEventIds = reminderEventIds,
+                        onBackClick = { showCalendarScreen = false },
+                        onEventClick = { event ->
+                            if (event.status == com.example.dice_app.model.EventStatus.PAST) {
+                                selectedPastEventId = event.id
+                            } else {
+                                selectedEventId = event.id
+                            }
+                        },
+                        onToggleReminder = { event ->
+                            val next = event.id !in reminderEventIds
+                            reminderEventIds = if (next) {
+                                reminderEventIds + event.id
+                            } else {
+                                reminderEventIds - event.id
+                            }
+                            scope.launch {
+                                snackbarHostState.showSnackbar(
+                                    if (next) "Reminder set for ${event.title}" else "Reminder removed"
+                                )
+                            }
+                        }
                     )
                 } else if (showSearchScreen) {
                     SearchDiscoveryScreen(
@@ -513,6 +546,7 @@ fun DiceApp(
                                     bookmarkedEventIds + event.id
                                 }
                             },
+                            onOpenCalendar = { showCalendarScreen = true },
                             onOpenPastArchive = { showPastArchiveScreen = true },
                             onEventClick = { event -> selectedEventId = event.id }
                         )
@@ -545,6 +579,7 @@ fun DiceApp(
                             registeredEventsCount = profile.eventsRegistered + registeredEventIds.size,
                             onOpenApplyDice = { selectedTab = DiceTab.APPLY },
                             onOpenAchievements = { showAchievementsScreen = true },
+                            onOpenCalendar = { showCalendarScreen = true },
                             onEventPassesClick = {
                                 scope.launch { snackbarHostState.showSnackbar("Event passes coming soon") }
                             },
