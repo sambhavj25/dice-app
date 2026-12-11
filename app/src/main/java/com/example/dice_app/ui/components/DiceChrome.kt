@@ -51,6 +51,7 @@ import androidx.compose.foundation.Image
 import com.example.dice_app.R
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dice_app.model.DiceEvent
@@ -105,6 +106,51 @@ fun HazardStripeBar(modifier: Modifier = Modifier) {
                 }
             }
     )
+}
+
+@Composable
+fun HazardBorderCard(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 16.dp,
+    borderWidth: Dp = 5.dp,
+    containerColor: Color = Color(0xFF111113),
+    content: @Composable () -> Unit
+) {
+    val innerRadius = (cornerRadius - borderWidth).coerceAtLeast(4.dp)
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(cornerRadius))
+            .drawWithCache {
+                val stripeWidth = 8.dp.toPx()
+                val step = stripeWidth * 2f
+                val stripesPath = Path().apply {
+                    var x = -size.height
+                    while (x < size.width + size.height) {
+                        moveTo(x, size.height)
+                        lineTo(x + stripeWidth, size.height)
+                        lineTo(x + stripeWidth + size.height, 0f)
+                        lineTo(x + size.height, 0f)
+                        close()
+                        x += step
+                    }
+                }
+                onDrawBehind {
+                    clipRect {
+                        drawRect(color = Color(0xFF18181B))
+                        drawPath(path = stripesPath, color = Color(0xFFEAB308))
+                    }
+                }
+            }
+            .padding(borderWidth)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(innerRadius),
+            color = containerColor
+        ) {
+            content()
+        }
+    }
 }
 
 @Composable

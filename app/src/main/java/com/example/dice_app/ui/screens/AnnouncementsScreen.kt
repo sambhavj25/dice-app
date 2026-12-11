@@ -52,6 +52,7 @@ import com.example.dice_app.model.AnnouncementPriority
 import com.example.dice_app.ui.components.DiceCard
 import com.example.dice_app.ui.components.DiceLogoMark
 import com.example.dice_app.ui.components.DiceTagChip
+import com.example.dice_app.ui.components.HazardBorderCard
 import com.example.dice_app.ui.components.HazardStripeBar
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
@@ -526,15 +527,12 @@ private fun OfficialPosterBanner(
     posterSubtitle: String,
     categoryLabel: String
 ) {
-    Surface(
+    HazardBorderCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF111113),
-        border = BorderStroke(1.dp, Color(0xFF27272A))
+        cornerRadius = 16.dp,
+        borderWidth = 5.dp
     ) {
-        Column {
-            HazardStripeBar()
-            Column(modifier = Modifier.padding(18.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -561,15 +559,14 @@ private fun OfficialPosterBanner(
                     fontWeight = FontWeight.Bold,
                     lineHeight = 25.sp
                 )
-                if (posterSubtitle.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = posterSubtitle,
-                        color = Color(0xFFFACC15),
-                        fontSize = 12.sp,
-                        fontFamily = FontFamily.Monospace
-                    )
-                }
+            if (posterSubtitle.isNotBlank()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = posterSubtitle,
+                    color = Color(0xFFFACC15),
+                    fontSize = 12.sp,
+                    fontFamily = FontFamily.Monospace
+                )
             }
         }
     }

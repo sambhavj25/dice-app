@@ -60,6 +60,7 @@ import com.example.dice_app.model.EventStatus
 import com.example.dice_app.ui.components.DiceCard
 import com.example.dice_app.ui.components.DiceLogoMark
 import com.example.dice_app.ui.components.DiceTagChip
+import com.example.dice_app.ui.components.HazardBorderCard
 import com.example.dice_app.ui.components.HazardStripeBar
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
@@ -366,15 +367,12 @@ fun EventDetailScreen(
 
 @Composable
 private fun EventPosterCard(event: DiceEvent) {
-    Surface(
+    HazardBorderCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF111113),
-        border = BorderStroke(1.dp, Color(0xFF27272A))
+        cornerRadius = 16.dp,
+        borderWidth = 5.dp
     ) {
-        Column {
-            HazardStripeBar()
-            Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -409,13 +407,12 @@ private fun EventPosterCard(event: DiceEvent) {
                     fontWeight = FontWeight.Bold,
                     lineHeight = 24.sp
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "${event.shortDateTime} · ${event.venue}",
-                    color = Color(0xFFA1A1AA),
-                    fontSize = 12.sp
-                )
-            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "${event.shortDateTime} · ${event.venue}",
+                color = Color(0xFFA1A1AA),
+                fontSize = 12.sp
+            )
         }
     }
 }

@@ -63,6 +63,7 @@ import com.example.dice_app.model.EventPhoto
 import com.example.dice_app.ui.components.DiceCard
 import com.example.dice_app.ui.components.DiceLogoMark
 import com.example.dice_app.ui.components.DiceTagChip
+import com.example.dice_app.ui.components.HazardBorderCard
 import com.example.dice_app.ui.components.HazardStripeBar
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
@@ -285,18 +286,14 @@ private fun FeaturedAchievementCard(
     achievement: DiceAchievement,
     onClick: () -> Unit
 ) {
-    Surface(
+    HazardBorderCard(
         modifier = Modifier
             .width(264.dp)
-            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF111113),
-        border = BorderStroke(1.dp, Color(0xFF27272A))
+        cornerRadius = 15.dp,
+        borderWidth = 4.dp
     ) {
-        Column {
-            HazardStripeBar()
-            Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -330,13 +327,12 @@ private fun FeaturedAchievementCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = achievement.highlightMetric,
-                    color = Color(0xFFD4D4D8),
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
+            Text(
+                text = achievement.highlightMetric,
+                color = Color(0xFFD4D4D8),
+                fontSize = 11.sp,
+                fontFamily = FontFamily.Monospace
+            )
         }
     }
 }
