@@ -94,6 +94,7 @@
           <button class="tab hidden" id="tab-btn-ideabox" data-tab="ideabox">IdeaBox</button>
           <button class="tab hidden" id="tab-btn-content" data-tab="content">Content Hub</button>
           <button class="tab hidden" id="tab-btn-notifications" data-tab="notifications">Notifications</button>
+          <button class="tab" id="tab-btn-analytics" data-tab="analytics">Analytics</button>
           <button class="tab hidden" id="tab-btn-admins" data-tab="admins">Admin Accounts</button>
         </div>
       </nav>
@@ -1052,6 +1053,109 @@
             </div>
 
             <div id="notif-logs-list" class="stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANALYTICS TAB -->
+      <section id="tab-analytics" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">10 · Telemetry &amp; Insights</span>
+            <h2>Analytics</h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="analytics-last-sync" class="mono muted" style="font-size:11px;"></span>
+            <button id="refresh-analytics-btn" type="button" class="btn-secondary">Refresh Analytics</button>
+          </div>
+        </div>
+
+        <div id="analytics-alert" class="alert hidden"></div>
+
+        <!-- Top Views & Engagement KPI Strip -->
+        <div class="kpi-strip">
+          <div>
+            <div class="kpi-value" id="an-kpi-ann-views">—</div>
+            <div class="kpi-label">Announcement Views</div>
+          </div>
+          <div>
+            <div class="kpi-value" id="an-kpi-evt-views">—</div>
+            <div class="kpi-label">Event Views</div>
+          </div>
+          <div>
+            <div class="kpi-value" id="an-kpi-opp-views">—</div>
+            <div class="kpi-label">Opportunity Views</div>
+          </div>
+          <div>
+            <div class="kpi-value" id="an-kpi-saved-events">—</div>
+            <div class="kpi-label">Saved Events</div>
+          </div>
+          <div>
+            <div class="kpi-value" id="an-kpi-engagement">—</div>
+            <div class="kpi-label">Total Engagements</div>
+          </div>
+        </div>
+
+        <!-- Row 1: Most Popular Content & Views Breakdown -->
+        <div class="grid-2" style="margin-bottom: 20px;">
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow">Top Performers</span>
+              <span class="mono muted">Views + Saves + Regs</span>
+            </div>
+            <h3>Most Popular Content</h3>
+            <div id="an-popular-content" class="stack"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">Content Views</span>
+              <span class="mono muted" id="an-total-views-badge">0 Total Views</span>
+            </div>
+            <h3>Announcement, Event &amp; Opportunity Views</h3>
+            <div id="an-views-breakdown"></div>
+          </div>
+        </div>
+
+        <!-- Row 2: Saved Events & Student Engagement -->
+        <div class="grid-2" style="margin-bottom: 20px;">
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">Bookmarks &amp; Reminders</span>
+              <span class="mono muted" id="an-saved-events-badge">0 Saved</span>
+            </div>
+            <h3>Saved Events</h3>
+            <div id="an-saved-events-list" class="stack"></div>
+          </div>
+
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow">Student Cohort</span>
+              <span class="mono muted" id="an-students-badge">0 Students</span>
+            </div>
+            <h3>Student Engagement</h3>
+            <div id="an-student-engagement"></div>
+          </div>
+        </div>
+
+        <!-- Row 3: Event Feedback Summaries & Notification Delivery Statistics -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">Post-Event Ratings</span>
+              <span class="mono muted" id="an-feedback-badge">0 Reviews</span>
+            </div>
+            <h3>Event Feedback Summaries</h3>
+            <div id="an-feedback-summaries" class="stack"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">Push &amp; In-App</span>
+              <span class="mono muted" id="an-notif-badge">0% Read Rate</span>
+            </div>
+            <h3>Notification Delivery Statistics</h3>
+            <div id="an-notif-stats"></div>
           </div>
         </div>
       </section>

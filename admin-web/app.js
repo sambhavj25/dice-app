@@ -162,6 +162,7 @@ async function loadAndVerifyAdminSession() {
   renderContentHub();
   fetchMediaBucket();
   initNotificationComposer();
+  fetchAnalytics();
 }
 
 function showAuthGate(errorMessage = null) {
@@ -2576,6 +2577,300 @@ document.querySelectorAll("#notif-filter-bar .filter-pill").forEach((pill) => {
     notifFilter = pill.dataset.filter;
     renderNotificationLogs();
   });
+});
+
+// ============================================================================
+// ANALYTICS
+// ============================================================================
+
+const analyticsAlertEl = document.getElementById("analytics-alert");
+
+function renderMetricBar(label, valueText, pct, fillClass = "") {
+  const clamped = Math.max(0, Math.min(100, Math.round(pct || 0)));
+  return `
+    <div class="metric-row">
+      <div class="metric-head">
+        <strong>${escapeHtml(label)}</strong>
+        <span class="mono muted" style="font-size:12px;">${escapeHtml(valueText)}</span>
+      </div>
+      <div class="metric-track">
+        <div class="metric-fill ${fillClass}" style="width:${clamped}%;"></div>
+      </div>
+    </div>
+  `;
+}
+
+async function fetchAnalytics() {
+  const sb = window.diceSupabase;
+  if (!sb) return;
+  clearAlert(analyticsAlertEl);
+
+  const [
+    { data: regs, error: regsErr },
+    { data: bookmarks, error: bmErr },
+    { data: reminders },
+    { data: savedOpps },
+    { data: feedbacks },
+    { data: profiles },
+    { data: diceMembers },
+    { data: ideas },
+  ] = await Promise.all([
+    sb.from("event_registrations").select("event_id"),
+    sb.from("event_bookmarks").select("event_id"),
+    sb.from("event_reminders").select("event_id"),
+    sb.from("saved_opportunities").select("opportunity_id"),
+    sb.from("event_feedbacks").select("event_id, rating, comment, created_at").order("created_at", { ascending: false }),
+    sb.from("profiles").select("id, residence_type, interests"),
+    sb.from("dice_members").select("email"),
+    sb.from("idea_submissions").select("id, status"),
+  ]);
+
+  if (regsErr || bmErr) {
+    showAlert(analyticsAlertEl, `Some analytics queries failed: ${(regsErr || bmErr).message}`, true);
+  }
+
+  const regList = regs || [];
+  const bmList = bookmarks || [];
+  const remList = reminders || [];
+  const oppSaveList = savedOpps || [];
+  const fbList = feedbacks || [];
+  const profList = profiles || [];
+  const memberList = diceMembers || [];
+  const ideaList = ideas || [];
+
+  // 1. Views KPIs
+  const annViews = allAnnouncements.reduce((sum, a) => sum + Number(a.view_count || 0), 0);
+  const evtViews = allEvents.reduce((sum, e) => sum + Number(e.view_count || 0), 0);
+  const oppViews = allOpportunities.reduce((sum, o) => sum + Number(o.view_count || 0), 0);
+  const totalViews = annViews + evtViews + oppViews;
+  const totalEngagement = regList.length + bmList.length + remList.length + oppSaveList.length + fbList.length + ideaList.length;
+
+  document.getElementById("an-kpi-ann-views").textContent = annViews;
+  document.getElementById("an-kpi-evt-views").textContent = evtViews;
+  document.getElementById("an-kpi-opp-views").textContent = oppViews;
+  document.getElementById("an-kpi-saved-events").textContent = bmList.length;
+  document.getElementById("an-kpi-engagement").textContent = totalEngagement;
+  document.getElementById("an-total-views-badge").textContent = `${totalViews} Total Views`;
+  document.getElementById("analytics-last-sync").textContent = `Synced ${new Date().toLocaleTimeString()}`;
+
+  // Group counts
+  const regByEvt = {};
+  regList.forEach((r) => { regByEvt[r.event_id] = (regByEvt[r.event_id] || 0) + 1; });
+  const bmByEvt = {};
+  bmList.forEach((b) => { bmByEvt[b.event_id] = (bmByEvt[b.event_id] || 0) + 1; });
+  const remByEvt = {};
+  remList.forEach((r) => { remByEvt[r.event_id] = (remByEvt[r.event_id] || 0) + 1; });
+  const saveByOpp = {};
+  oppSaveList.forEach((s) => { saveByOpp[s.opportunity_id] = (saveByOpp[s.opportunity_id] || 0) + 1; });
+
+  // 2. Most Popular Content
+  const popularPool = [
+    ...allAnnouncements.map((a) => ({
+      type: "ANNOUNCEMENT",
+      title: a.title,
+      views: Number(a.view_count || 0),
+      extra: a.is_pinned ? "Pinned" : (a.category || "Notice"),
+      score: Number(a.view_count || 0) + (a.is_pinned ? 5 : 0),
+    })),
+    ...allEvents.map((ev) => {
+      const r = regByEvt[ev.id] || 0;
+      const b = bmByEvt[ev.id] || 0;
+      const v = Number(ev.view_count || 0);
+      return {
+        type: "EVENT",
+        title: ev.title,
+        views: v,
+        extra: `${r} reg · ${b} saved`,
+        score: v + r * 3 + b * 2,
+      };
+    }),
+    ...allOpportunities.map((o) => {
+      const s = saveByOpp[o.id] || 0;
+      const v = Number(o.view_count || 0);
+      return {
+        type: "OPPORTUNITY",
+        title: o.title,
+        views: v,
+        extra: `${s} saved`,
+        score: v + s * 2,
+      };
+    }),
+  ].sort((a, b) => b.score - a.score).slice(0, 6);
+
+  const popularEl = document.getElementById("an-popular-content");
+  if (popularPool.length === 0) {
+    popularEl.innerHTML = `<div class="muted" style="font-size:13px;">No content available yet.</div>`;
+  } else {
+    const maxScore = Math.max(1, popularPool[0].score);
+    popularEl.innerHTML = popularPool
+      .map((item) => `
+        <div class="list-item">
+          <div class="list-item-head">
+            <div>
+              <strong>${escapeHtml(item.title)}</strong>
+              <div class="btn-row" style="margin-top:4px;gap:6px;">
+                <span class="tag">${escapeHtml(item.type)}</span>
+                <span class="mono muted" style="font-size:11px;">${escapeHtml(item.extra)}</span>
+              </div>
+            </div>
+            <span class="mono" style="font-size:12px;font-weight:700;">${item.views} views</span>
+          </div>
+          <div class="metric-track" style="margin-top:8px;">
+            <div class="metric-fill" style="width:${Math.round((item.score / maxScore) * 100)}%;"></div>
+          </div>
+        </div>
+      `)
+      .join("");
+  }
+
+  // 3. Views Breakdown
+  const viewsEl = document.getElementById("an-views-breakdown");
+  const safeTotal = Math.max(1, totalViews);
+  const topAnn = [...allAnnouncements].sort((a, b) => (b.view_count || 0) - (a.view_count || 0))[0];
+  const topEvt = [...allEvents].sort((a, b) => (b.view_count || 0) - (a.view_count || 0))[0];
+  const topOpp = [...allOpportunities].sort((a, b) => (b.view_count || 0) - (a.view_count || 0))[0];
+  viewsEl.innerHTML =
+    renderMetricBar("Announcements", `${annViews} views (${Math.round((annViews / safeTotal) * 100)}%)`, (annViews / safeTotal) * 100) +
+    renderMetricBar("Events", `${evtViews} views (${Math.round((evtViews / safeTotal) * 100)}%)`, (evtViews / safeTotal) * 100, "gold") +
+    renderMetricBar("Opportunities", `${oppViews} views (${Math.round((oppViews / safeTotal) * 100)}%)`, (oppViews / safeTotal) * 100, "charcoal") +
+    `<div class="stack" style="margin-top:12px;">
+      <div class="mono muted" style="font-size:11px;">Top Announcement: ${escapeHtml(topAnn ? `${topAnn.title} (${topAnn.view_count || 0})` : "—")}</div>
+      <div class="mono muted" style="font-size:11px;">Top Event: ${escapeHtml(topEvt ? `${topEvt.title} (${topEvt.view_count || 0})` : "—")}</div>
+      <div class="mono muted" style="font-size:11px;">Top Opportunity: ${escapeHtml(topOpp ? `${topOpp.title} (${topOpp.view_count || 0})` : "—")}</div>
+    </div>`;
+
+  // 4. Saved Events
+  document.getElementById("an-saved-events-badge").textContent = `${bmList.length} Saved · ${remList.length} Reminders`;
+  const savedEvtsEl = document.getElementById("an-saved-events-list");
+  const eventMap = Object.fromEntries(allEvents.map((e) => [e.id, e]));
+  const savedRanking = Object.keys({ ...bmByEvt, ...regByEvt, ...remByEvt })
+    .map((id) => ({
+      id,
+      title: eventMap[id]?.title || id,
+      bookmarks: bmByEvt[id] || 0,
+      regs: regByEvt[id] || 0,
+      reminders: remByEvt[id] || 0,
+    }))
+    .sort((a, b) => b.bookmarks + b.regs - (a.bookmarks + a.regs))
+    .slice(0, 6);
+
+  if (savedRanking.length === 0) {
+    savedEvtsEl.innerHTML = `<div class="muted" style="font-size:13px;">No saved events or registrations recorded yet.</div>`;
+  } else {
+    savedEvtsEl.innerHTML = savedRanking
+      .map((item) => `
+        <div class="list-item">
+          <div class="list-item-head">
+            <strong>${escapeHtml(item.title)}</strong>
+            <span class="tag">${item.bookmarks} saved</span>
+          </div>
+          <div class="mono muted" style="font-size:11px;margin-top:4px;">
+            Registrations: ${item.regs} · Reminders: ${item.reminders}
+          </div>
+        </div>
+      `)
+      .join("");
+  }
+
+  // 5. Student Engagement
+  const totalStudents = profList.length;
+  const hostellers = profList.filter((p) => (p.residence_type || "").toUpperCase() === "HOSTELLER").length;
+  const dayScholars = profList.filter((p) => (p.residence_type || "").toUpperCase() === "DAY_SCHOLAR").length;
+  const interestCounts = {};
+  profList.forEach((p) => {
+    (p.interests || []).forEach((tag) => {
+      interestCounts[tag] = (interestCounts[tag] || 0) + 1;
+    });
+  });
+  const topInterests = Object.entries(interestCounts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+
+  document.getElementById("an-students-badge").textContent = `${totalStudents} Students · ${memberList.length} DICE Members`;
+  const stuEngEl = document.getElementById("an-student-engagement");
+  stuEngEl.innerHTML =
+    renderMetricBar("Event Registrations", `${regList.length}`, Math.min(100, regList.length * 10)) +
+    renderMetricBar("Saved Opportunities", `${oppSaveList.length}`, Math.min(100, oppSaveList.length * 10), "gold") +
+    renderMetricBar("IdeaBox Submissions", `${ideaList.length}`, Math.min(100, ideaList.length * 10), "charcoal") +
+    `<div class="mono muted" style="font-size:11px;margin-top:10px;">
+      Hostellers: ${hostellers} · Day Scholars: ${dayScholars} · DICE Members: ${memberList.length}
+    </div>` +
+    (topInterests.length > 0
+      ? `<div class="btn-row" style="margin-top:8px;gap:6px;">${topInterests
+          .map(([tag, cnt]) => `<span class="tag">${escapeHtml(tag)} (${cnt})</span>`)
+          .join("")}</div>`
+      : "");
+
+  // 6. Event Feedback Summaries
+  document.getElementById("an-feedback-badge").textContent = `${fbList.length} Review${fbList.length === 1 ? "" : "s"}`;
+  const fbSummaryEl = document.getElementById("an-feedback-summaries");
+  if (fbList.length === 0) {
+    fbSummaryEl.innerHTML = `<div class="muted" style="font-size:13px;">No student event feedback submitted yet.</div>`;
+  } else {
+    const avgOverall = (fbList.reduce((s, f) => s + Number(f.rating || 0), 0) / fbList.length).toFixed(1);
+    const fbByEvt = {};
+    fbList.forEach((f) => {
+      if (!fbByEvt[f.event_id]) fbByEvt[f.event_id] = { sum: 0, count: 0 };
+      fbByEvt[f.event_id].sum += Number(f.rating || 0);
+      fbByEvt[f.event_id].count += 1;
+    });
+    const evtRows = Object.entries(fbByEvt)
+      .map(([eid, stats]) => {
+        const avg = (stats.sum / stats.count).toFixed(1);
+        return renderMetricBar(eventMap[eid]?.title || eid, `${avg} ★ (${stats.count})`, (Number(avg) / 5) * 100, "gold");
+      })
+      .join("");
+    const recentComments = fbList
+      .filter((f) => f.comment && f.comment.trim())
+      .slice(0, 3)
+      .map((f) => `<div class="list-item"><div class="mono muted" style="font-size:11px;">${escapeHtml(eventMap[f.event_id]?.title || f.event_id)} · ${f.rating} ★</div><div style="font-size:12px;margin-top:3px;">"${escapeHtml(f.comment)}"</div></div>`)
+      .join("");
+
+    fbSummaryEl.innerHTML = `
+      <div class="list-item" style="background:var(--secondary);">
+        <div class="list-item-head">
+          <strong>Overall Average Rating</strong>
+          <span class="tag role-super">${avgOverall} / 5.0 ★</span>
+        </div>
+      </div>
+      ${evtRows}
+      ${recentComments}
+    `;
+  }
+
+  // 7. Notification Delivery Statistics
+  const totalNotifs = allNotifications.length;
+  const totalReach = allNotifications.reduce((s, n) => s + Number(n.recipient_count || 0), 0);
+  const totalReads = allNotifications.reduce((s, n) => s + Number(notifReadCounts[n.id] || n.read_count || 0), 0);
+  const readRate = totalReach > 0 ? Math.round((totalReads / totalReach) * 100) : 0;
+  document.getElementById("an-notif-badge").textContent = `${readRate}% Read Rate`;
+
+  const byType = { ANNOUNCEMENT: 0, EVENT: 0, OPPORTUNITY: 0, GENERAL: 0 };
+  const byPrio = { URGENT: 0, HIGH: 0, NORMAL: 0, LOW: 0 };
+  allNotifications.forEach((n) => {
+    const t = (n.type || "ANNOUNCEMENT").toUpperCase();
+    const p = (n.priority || "NORMAL").toUpperCase();
+    byType[t] = (byType[t] || 0) + 1;
+    byPrio[p] = (byPrio[p] || 0) + 1;
+  });
+
+  const safeNotifs = Math.max(1, totalNotifs);
+  document.getElementById("an-notif-stats").innerHTML =
+    `<div class="mono muted" style="font-size:12px;margin-bottom:8px;">
+      Dispatched: <strong>${totalNotifs}</strong> · Cumulative Reach: <strong>${totalReach}</strong> · Read Receipts: <strong>${totalReads}</strong>
+    </div>` +
+    renderMetricBar("Announcement Alerts", `${byType.ANNOUNCEMENT || 0}`, ((byType.ANNOUNCEMENT || 0) / safeNotifs) * 100) +
+    renderMetricBar("Event Alerts", `${byType.EVENT || 0}`, ((byType.EVENT || 0) / safeNotifs) * 100, "gold") +
+    renderMetricBar("Opportunity Alerts", `${byType.OPPORTUNITY || 0}`, ((byType.OPPORTUNITY || 0) / safeNotifs) * 100, "charcoal") +
+    `<div class="btn-row" style="margin-top:10px;gap:6px;">
+      <span class="tag priority-urgent">Urgent: ${byPrio.URGENT || 0}</span>
+      <span class="tag priority-high">High: ${byPrio.HIGH || 0}</span>
+      <span class="tag">Normal: ${byPrio.NORMAL || 0}</span>
+      <span class="tag priority-low">Low: ${byPrio.LOW || 0}</span>
+    </div>`;
+}
+
+document.getElementById("refresh-analytics-btn").addEventListener("click", async () => {
+  await Promise.all([fetchAnnouncements(), fetchEvents(), fetchOpportunities(), fetchNotifications()]);
+  await fetchAnalytics();
 });
 
 // Boot
