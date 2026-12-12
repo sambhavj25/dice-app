@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Patterns
 import androidx.compose.runtime.Immutable
+import com.example.dice_app.BuildConfig
 import com.example.dice_app.model.DiceSampleData
 import com.example.dice_app.model.StudentProfile
 import org.json.JSONObject
@@ -31,11 +32,12 @@ object AuthRepository {
 
     // Replace with your Supabase Project URL and Anon Key from:
     // Supabase Dashboard -> Project Settings -> API
-    private const val SUPABASE_URL = "https://YOUR_PROJECT_REF.supabase.co"
-    private const val SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_KEY"
+    internal val SUPABASE_URL: String get() = BuildConfig.SUPABASE_URL
+    internal val SUPABASE_ANON_KEY: String get() = BuildConfig.SUPABASE_ANON_KEY
 
     private const val PREFS_NAME = "dice_supabase_auth"
     private const val KEY_ACCESS_TOKEN = "access_token"
+    private const val KEY_USER_ID = "user_id"
     private const val KEY_USER_EMAIL = "user_email"
     private const val KEY_ONBOARDED = "onboarding_completed"
     private const val KEY_VERIFIED = "identity_verified"
@@ -77,6 +79,10 @@ object AuthRepository {
         }
     }
 
+    fun currentAccessToken(): String? = prefs?.getString(KEY_ACCESS_TOKEN, null)
+
+    fun currentUserId(): String? = prefs?.getString(KEY_USER_ID, null)
+
     fun signIn(
         rawEmail: String,
         password: String,
@@ -106,11 +112,13 @@ object AuthRepository {
                     payload
                 )
                 val accessToken = response.optString("access_token", "")
-                val signedInEmail = response.optJSONObject("user")?.optString("email", email) ?: email
+                val userObj = response.optJSONObject("user")
+                val userId = userObj?.optString("id", "").orEmpty()
+                val signedInEmail = userObj?.optString("email", email) ?: email
 
                 mainHandler.post {
                     if (code in 200..299 && accessToken.isNotBlank()) {
-                        saveSession(accessToken, signedInEmail)
+                        saveSession(accessToken, signedInEmail, userId)
                         onComplete(AuthResult.Success(signedInEmail))
                     } else {
                         onComplete(AuthResult.Error(extractError(response, "Sign in failed (HTTP $code).")))
@@ -150,12 +158,14 @@ object AuthRepository {
                     .put("password", password)
                 val (code, response) = postJson("$SUPABASE_URL/auth/v1/signup", payload)
                 val accessToken = response.optString("access_token", "")
-                val createdEmail = response.optJSONObject("user")?.optString("email", email) ?: email
+                val userObj = response.optJSONObject("user")
+                val userId = userObj?.optString("id", "").orEmpty()
+                val createdEmail = userObj?.optString("email", email) ?: email
 
                 mainHandler.post {
                     if (code in 200..299) {
                         if (accessToken.isNotBlank()) {
-                            saveSession(accessToken, createdEmail)
+                            saveSession(accessToken, createdEmail, userId)
                         }
                         onComplete(AuthResult.Success(createdEmail))
                     } else {
@@ -277,10 +287,13 @@ object AuthRepository {
             ?.apply()
     }
 
-    private fun saveSession(accessToken: String, email: String) {
+    private fun saveSession(accessToken: String, email: String, userId: String = "") {
         prefs?.edit()
             ?.putString(KEY_ACCESS_TOKEN, accessToken)
             ?.putString(KEY_USER_EMAIL, email)
+            ?.apply {
+                if (userId.isNotBlank()) putString(KEY_USER_ID, userId)
+            }
             ?.apply()
     }
 

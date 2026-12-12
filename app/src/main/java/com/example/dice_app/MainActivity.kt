@@ -41,6 +41,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.dice_app.auth.AuthRepository
 import com.example.dice_app.data.DiceRepositoryProvider
+import com.example.dice_app.data.SupabaseDiceRepository
 import com.example.dice_app.model.ApplicationStatus
 import com.example.dice_app.model.EventStatus
 import com.example.dice_app.model.IdeaSubmission
@@ -101,6 +102,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         AuthRepository.init(applicationContext)
+        DiceRepositoryProvider.current = SupabaseDiceRepository
         DiceRepositoryProvider.current.init(applicationContext)
         enableEdgeToEdge()
         requestMaxRefreshRate()
