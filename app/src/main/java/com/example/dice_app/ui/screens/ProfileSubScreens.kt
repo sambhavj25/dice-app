@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dice_app.auth.AppPreferences
+import com.example.dice_app.auth.ThemeMode
 import com.example.dice_app.model.DiceEvent
 import com.example.dice_app.model.DiceOpportunity
 import com.example.dice_app.model.StudentProfile
@@ -76,12 +77,17 @@ import com.example.dice_app.ui.theme.DiceYellow
 import com.example.dice_app.ui.theme.SpaceGroteskFamily
 
 private val SUB_PROFILE_DEPTS = listOf("CSE", "CSE-AIML", "CSE-AIFT", "ECE", "ME")
-private val SUB_PROFILE_YEARS = listOf(
-    "1st Year" to "Semester 2",
-    "2nd Year" to "Semester 4",
-    "3rd Year" to "Semester 6",
-    "4th Year" to "Semester 8"
+private val SUB_PROFILE_YEAR_SEMESTERS = mapOf(
+    "1st Year" to listOf("Semester 1", "Semester 2"),
+    "2nd Year" to listOf("Semester 3", "Semester 4"),
+    "3rd Year" to listOf("Semester 5", "Semester 6"),
+    "4th Year" to listOf("Semester 7", "Semester 8")
 )
+private val SUB_ALL_SEMESTERS = listOf(
+    "Semester 1", "Semester 2", "Semester 3", "Semester 4",
+    "Semester 5", "Semester 6", "Semester 7", "Semester 8"
+)
+private val SUB_RESIDENCE_TYPES = listOf("Day Scholar", "Hosteller")
 private val SUB_ALL_INTERESTS = listOf(
     "Embedded Systems",
     "Robotics & Drones",
@@ -159,12 +165,15 @@ private fun ProfileSubPageScaffold(
 fun EditProfileScreen(
     profile: StudentProfile,
     onBackClick: () -> Unit,
-    onSave: (fullName: String, department: String, academicYear: String, semester: String, club: String) -> Unit
+    onSave: (fullName: String, department: String, academicYear: String, semester: String, residenceType: String, club: String) -> Unit
 ) {
     var nameInput by rememberSaveable { mutableStateOf(profile.name) }
     var deptInput by rememberSaveable { mutableStateOf(profile.department) }
     var yearInput by rememberSaveable { mutableStateOf(profile.academicYear) }
+    var semesterInput by rememberSaveable { mutableStateOf(profile.semester) }
+    var residenceInput by rememberSaveable { mutableStateOf(profile.residenceType.ifBlank { "Day Scholar" }) }
     var clubInput by rememberSaveable { mutableStateOf(profile.club) }
+    val availableSemesters = SUB_PROFILE_YEAR_SEMESTERS[yearInput] ?: SUB_ALL_SEMESTERS
 
     ProfileSubPageScaffold(title = "Edit Profile", onBackClick = onBackClick) {
         Column(
@@ -228,8 +237,38 @@ fun EditProfileScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    SUB_PROFILE_YEARS.forEach { (yr, _) ->
-                        SubPageChip(label = yr, selected = yr == yearInput) { yearInput = yr }
+                    SUB_PROFILE_YEAR_SEMESTERS.keys.forEach { yr ->
+                        SubPageChip(label = yr, selected = yr == yearInput) {
+                            yearInput = yr
+                            val valid = SUB_PROFILE_YEAR_SEMESTERS[yr].orEmpty()
+                            if (semesterInput !in valid) {
+                                semesterInput = valid.firstOrNull() ?: semesterInput
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                Text("Semester", color = DiceInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(modifier = Modifier.height(8.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    availableSemesters.forEach { sem ->
+                        SubPageChip(label = sem, selected = sem == semesterInput) { semesterInput = sem }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+                Text("Accommodation", color = DiceInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(modifier = Modifier.height(8.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SUB_RESIDENCE_TYPES.forEach { res ->
+                        SubPageChip(label = res, selected = res == residenceInput) { residenceInput = res }
                     }
                 }
 
@@ -254,8 +293,14 @@ fun EditProfileScreen(
             Button(
                 onClick = {
                     if (nameInput.trim().length >= 2) {
-                        val sem = SUB_PROFILE_YEARS.find { it.first == yearInput }?.second ?: profile.semester
-                        onSave(nameInput.trim(), deptInput, yearInput, sem, clubInput.ifBlank { profile.club })
+                        onSave(
+                            nameInput.trim(),
+                            deptInput,
+                            yearInput,
+                            semesterInput.ifBlank { profile.semester },
+                            residenceInput,
+                            clubInput.ifBlank { profile.club }
+                        )
                     }
                 },
                 enabled = nameInput.trim().length >= 2,
@@ -569,6 +614,7 @@ fun MyEventPassesScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppPreferencesScreen(
     appPreferences: AppPreferences,
@@ -584,6 +630,66 @@ fun AppPreferencesScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             DiceCard {
+                Text(
+                    text = "Appearance & Theme",
+                    color = DiceInk,
+                    fontSize = 14.sp,
+                    fontFamily = SpaceGroteskFamily,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Match your phone's system theme or pick Light / Obsidian Dark manually.",
+                    color = DiceMuted,
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ThemeMode.entries.forEach { mode ->
+                        SubPageChip(
+                            label = mode.label,
+                            selected = appPreferences.themeMode == mode,
+                            onClick = {
+                                onUpdateAppPreferences(appPreferences.copy(themeMode = mode))
+                            }
+                        )
+                    }
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 1.dp, color = DiceBorder)
+                PreferenceToggleRow(
+                    title = "Follow Device Theme",
+                    subtitle = "Automatically switch between Light and Obsidian Dark with your system settings",
+                    checked = appPreferences.themeMode == ThemeMode.SYSTEM,
+                    onCheckedChange = { followDevice ->
+                        val nextMode = if (followDevice) ThemeMode.SYSTEM else ThemeMode.LIGHT
+                        onUpdateAppPreferences(appPreferences.copy(themeMode = nextMode))
+                    }
+                )
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 1.dp, color = DiceBorder)
+                PreferenceToggleRow(
+                    title = "Obsidian Dark Mode",
+                    subtitle = "Always use carbon zinc dark theme across the app",
+                    checked = appPreferences.themeMode == ThemeMode.DARK,
+                    onCheckedChange = { dark ->
+                        val nextMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
+                        onUpdateAppPreferences(appPreferences.copy(themeMode = nextMode))
+                    }
+                )
+            }
+
+            DiceCard {
+                Text(
+                    text = "Experience & Navigation",
+                    color = DiceInk,
+                    fontSize = 14.sp,
+                    fontFamily = SpaceGroteskFamily,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(10.dp))
                 PreferenceToggleRow(
                     title = "Play DICE Intro Animation",
                     subtitle = "Show signature 3D logo animation on app launch",
@@ -599,15 +705,6 @@ fun AppPreferencesScreen(
                     checked = appPreferences.showQuickNavOnHome,
                     onCheckedChange = {
                         onUpdateAppPreferences(appPreferences.copy(showQuickNavOnHome = it))
-                    }
-                )
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 1.dp, color = DiceBorder)
-                PreferenceToggleRow(
-                    title = "Obsidian Dark Mode",
-                    subtitle = "Use carbon zinc dark theme across the app",
-                    checked = appPreferences.darkMode,
-                    onCheckedChange = {
-                        onUpdateAppPreferences(appPreferences.copy(darkMode = it))
                     }
                 )
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 1.dp, color = DiceBorder)

@@ -269,9 +269,10 @@ class DiceViewModel(
         dept: String,
         year: String,
         sem: String,
+        residenceType: String,
         club: String
     ) {
-        AuthRepository.updatePermittedProfile(fullName, dept, year, sem, club)
+        AuthRepository.updatePermittedProfile(fullName, dept, year, sem, residenceType, club)
         val parts = fullName.trim().split(Regex("\\s+"))
         val initials = parts.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "ST" }
         val firstName = parts.firstOrNull() ?: fullName
@@ -285,6 +286,7 @@ class DiceViewModel(
                     department = dept,
                     academicYear = year,
                     semester = sem,
+                    residenceType = residenceType,
                     club = club,
                     badgeLabel = "$dept · $year"
                 )

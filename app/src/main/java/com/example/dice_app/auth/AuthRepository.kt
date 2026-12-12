@@ -21,11 +21,17 @@ sealed class AuthResult {
     data class Error(val message: String) : AuthResult()
 }
 
+enum class ThemeMode(val label: String) {
+    SYSTEM("Follow Device"),
+    LIGHT("Light"),
+    DARK("Obsidian Dark")
+}
+
 @Immutable
 data class AppPreferences(
     val playIntroOnLaunch: Boolean = true,
     val showQuickNavOnHome: Boolean = true,
-    val darkMode: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val previewDiceMemberMode: Boolean = false
 )
 
@@ -55,6 +61,7 @@ object AuthRepository {
     private const val KEY_PREF_INTRO = "app_pref_intro"
     private const val KEY_PREF_QUICKNAV = "app_pref_quicknav"
     private const val KEY_PREF_DARK_MODE = "app_pref_dark_mode"
+    private const val KEY_PREF_THEME_MODE = "app_pref_theme_mode"
     private const val KEY_PREF_PREVIEW_MEMBER = "app_pref_preview_member"
 
     private val executor = Executors.newSingleThreadExecutor()
@@ -311,6 +318,7 @@ object AuthRepository {
         department: String,
         academicYear: String,
         semester: String,
+        residenceType: String,
         club: String
     ) {
         prefs?.edit()
@@ -318,6 +326,7 @@ object AuthRepository {
             ?.putString(KEY_DEPARTMENT, department)
             ?.putString(KEY_ACADEMIC_YEAR, academicYear)
             ?.putString(KEY_SEMESTER, semester)
+            ?.putString(KEY_RESIDENCE_TYPE, residenceType)
             ?.putString(KEY_CLUB, club.trim())
             ?.apply()
 
@@ -327,6 +336,7 @@ object AuthRepository {
                 .put("department", department)
                 .put("academic_year", academicYear)
                 .put("semester", semester)
+                .put("residence_type", residenceType)
                 .put("club", club.trim())
         )
     }
@@ -343,10 +353,18 @@ object AuthRepository {
 
     fun loadAppPreferences(): AppPreferences {
         val p = prefs ?: return AppPreferences()
+        val savedThemeName = p.getString(KEY_PREF_THEME_MODE, null)
+        val themeMode = if (savedThemeName != null) {
+            ThemeMode.entries.firstOrNull { it.name == savedThemeName } ?: ThemeMode.SYSTEM
+        } else if (p.contains(KEY_PREF_DARK_MODE)) {
+            if (p.getBoolean(KEY_PREF_DARK_MODE, false)) ThemeMode.DARK else ThemeMode.LIGHT
+        } else {
+            ThemeMode.SYSTEM
+        }
         return AppPreferences(
             playIntroOnLaunch = p.getBoolean(KEY_PREF_INTRO, true),
             showQuickNavOnHome = p.getBoolean(KEY_PREF_QUICKNAV, true),
-            darkMode = p.getBoolean(KEY_PREF_DARK_MODE, false),
+            themeMode = themeMode,
             previewDiceMemberMode = p.getBoolean(KEY_PREF_PREVIEW_MEMBER, false)
         )
     }
@@ -355,7 +373,7 @@ object AuthRepository {
         prefs?.edit()
             ?.putBoolean(KEY_PREF_INTRO, appPrefs.playIntroOnLaunch)
             ?.putBoolean(KEY_PREF_QUICKNAV, appPrefs.showQuickNavOnHome)
-            ?.putBoolean(KEY_PREF_DARK_MODE, appPrefs.darkMode)
+            ?.putString(KEY_PREF_THEME_MODE, appPrefs.themeMode.name)
             ?.putBoolean(KEY_PREF_PREVIEW_MEMBER, appPrefs.previewDiceMemberMode)
             ?.apply()
     }

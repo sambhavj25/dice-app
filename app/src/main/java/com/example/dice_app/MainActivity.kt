@@ -16,6 +16,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.dice_app.auth.AuthRepository
+import com.example.dice_app.auth.ThemeMode
 import com.example.dice_app.data.DiceRepositoryProvider
 import com.example.dice_app.data.SupabaseDiceRepository
 import com.example.dice_app.model.ApplicationStatus
@@ -144,7 +146,14 @@ fun DiceAppRoot(viewModel: DiceViewModel) {
     var draftSemester by rememberSaveable { mutableStateOf<String?>(null) }
     var draftResidenceType by rememberSaveable { mutableStateOf<String?>(null) }
 
-    DiceappTheme(darkTheme = uiState.appPreferences.darkMode) {
+    val systemDark = isSystemInDarkTheme()
+    val useDarkTheme = when (uiState.appPreferences.themeMode) {
+        ThemeMode.SYSTEM -> systemDark
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+    }
+
+    DiceappTheme(darkTheme = useDarkTheme) {
         Box(modifier = Modifier.fillMaxSize()) {
         when {
             uiState.activeEmail == null -> {
@@ -736,8 +745,8 @@ fun DiceApp(
                     DiceRoute.EditProfile -> EditProfileScreen(
                         profile = profile,
                         onBackClick = { pop() },
-                        onSave = { fullName, dept, year, sem, club ->
-                            viewModel?.updatePermittedProfile(fullName, dept, year, sem, club)
+                        onSave = { fullName, dept, year, sem, residenceType, club ->
+                            viewModel?.updatePermittedProfile(fullName, dept, year, sem, residenceType, club)
                             pop()
                             scope.launch { snackbarHostState.showSnackbar("Profile updated") }
                         }
