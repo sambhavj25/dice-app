@@ -3,145 +3,214 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DICE Admin Panel · Chitkara CUIET</title>
+  <title>DICE Admin Dashboard · Chitkara CUIET</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Michroma&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <div class="hazard-stripe"></div>
 
-  <header class="topbar">
-    <div class="brand">
-      <img src="dice-logo.svg" alt="DICE Logo" style="height: 44px; width: auto;" />
-      <div>
-        <h1>Admin Panel</h1>
-        <p class="mono">CHITKARA · CUIET · CONTENT &amp; APPLICATIONS</p>
+  <!-- AUTHENTICATION GATE -->
+  <main id="auth-gate" class="auth-gate">
+    <div class="auth-card lab-reticle">
+      <div class="auth-header">
+        <img src="dice-logo.svg" alt="DICE Logo" style="height: 36px; width: auto;" />
+        <div>
+          <div class="brand-eyebrow">DICE · CHITKARA</div>
+          <div class="brand-sub">Admin Control Portal</div>
+        </div>
       </div>
-    </div>
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="post">Post Content</button>
-      <button class="tab" data-tab="applications">DICE Applications</button>
-      <button class="tab" data-tab="projects">Project Applications</button>
-    </nav>
-  </header>
 
-  <main class="container">
-    <!-- TAB 1: POST CONTENT -->
-    <section id="tab-post" class="tab-panel active">
-      <div class="grid-3">
-        <!-- Post Announcement -->
-        <div class="card">
-          <div class="card-header">
-            <span class="tag">Announcement</span>
-            <span class="mono muted">Home Feed</span>
+      <span class="eyebrow-dark" style="margin-bottom: 10px;">01 · Admin Authentication</span>
+      <h1 class="auth-title">Sign in to Admin</h1>
+      <p class="muted" style="font-size: 13px; margin-bottom: 18px;">
+        Authorized DICE administrators only. Role-based permissions are enforced by Supabase RLS.
+      </p>
+
+      <div id="auth-error" class="alert alert-error hidden"></div>
+      <div id="auth-info" class="alert alert-success hidden"></div>
+
+      <form id="admin-login-form" class="form">
+        <label>Admin Email
+          <input type="email" id="login-email" placeholder="Enter your @chitkara.edu.in email" required />
+        </label>
+        <label>Password
+          <input type="password" id="login-password" placeholder="••••••••" minlength="6" required />
+        </label>
+        <button type="submit" id="login-submit-btn" class="btn-primary">Sign In to Dashboard</button>
+      </form>
+
+      <div class="list-divider"></div>
+
+      <details id="sb-config-details">
+        <summary class="mono muted" style="font-size: 11px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.06em;">
+          Supabase Project Connection
+        </summary>
+        <form id="sb-config-form" class="form" style="margin-top: 12px;">
+          <label>Supabase Project URL
+            <input type="url" id="sb-url-input" placeholder="https://your-project.supabase.co" required />
+          </label>
+          <label>Publishable / Anon Key
+            <input type="text" id="sb-key-input" placeholder="sb_publishable_... or eyJ..." required />
+          </label>
+          <button type="submit" class="btn-secondary">Save Connection</button>
+        </form>
+      </details>
+    </div>
+  </main>
+
+  <!-- AUTHENTICATED ADMIN SHELL -->
+  <div id="admin-shell" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <img src="dice-logo.svg" alt="DICE Logo" style="height: 36px; width: auto;" />
+          <div>
+            <div class="brand-eyebrow">DICE · ADMIN DASHBOARD</div>
+            <div class="brand-sub">Chitkara University · CUIET</div>
           </div>
-          <h2>Post Announcement</h2>
-          <form id="announcement-form" class="form">
-            <label>Title
-              <input type="text" id="ann-title" placeholder="e.g. Lab Safety Briefing" required />
-            </label>
-            <label>Message
-              <textarea id="ann-desc" rows="3" placeholder="Details for students..." required></textarea>
-            </label>
-            <button type="submit" class="btn-primary">Publish Announcement</button>
-          </form>
-          <div class="list-divider"></div>
-          <h3>Recent Announcements</h3>
-          <ul id="announcements-list" class="item-list"></ul>
+        </div>
+        <div class="topbar-right">
+          <div class="admin-identity">
+            <span id="current-admin-email" class="admin-email"></span>
+            <span id="current-admin-role" class="tag"></span>
+          </div>
+          <button id="signout-btn" type="button" class="btn-secondary">Sign Out</button>
+        </div>
+      </div>
+
+      <nav class="nav-strip" role="tablist">
+        <div class="nav-strip-inner">
+          <button class="tab active" data-tab="overview">Overview</button>
+          <button class="tab hidden" id="tab-btn-admins" data-tab="admins">Admin Accounts</button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container">
+      <!-- OVERVIEW TAB -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="kpi-strip">
+          <div>
+            <div class="kpi-value" id="kpi-role">—</div>
+            <div class="kpi-label">Active Role</div>
+          </div>
+          <div>
+            <div class="kpi-value" id="kpi-total-admins">—</div>
+            <div class="kpi-label">Admin Accounts</div>
+          </div>
+          <div>
+            <div class="kpi-value" id="kpi-super-admins">—</div>
+            <div class="kpi-label">Super Admins</div>
+          </div>
+          <div>
+            <div class="kpi-value">LIVE</div>
+            <div class="kpi-label">Supabase RLS Status</div>
+          </div>
         </div>
 
-        <!-- Post Event -->
-        <div class="card">
-          <div class="card-header">
-            <span class="tag">Event</span>
-            <span class="mono muted">External Registration</span>
+        <div class="grid-2">
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow">Session &amp; Access</span>
+              <span class="mono muted" id="overview-status-label">Authenticated</span>
+            </div>
+            <h3>Your Role Permissions</h3>
+            <p id="overview-role-summary" class="muted" style="font-size: 14px; margin-bottom: 14px;"></p>
+            <ul id="overview-permissions-list" class="item-list"></ul>
           </div>
-          <h2>Post Event</h2>
-          <form id="event-form" class="form">
-            <label>Event Title
-              <input type="text" id="evt-title" placeholder="e.g. ROS2 Navigation Bootcamp" required />
-            </label>
-            <div class="row-2">
-              <label>Category
-                <select id="evt-category">
-                  <option value="Workshop">Workshop</option>
-                  <option value="Hackathon">Hackathon</option>
-                  <option value="Seminar">Seminar</option>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">RBAC Matrix</span>
+              <span class="mono muted">005_admin_auth_rbac.sql</span>
+            </div>
+            <h3>Admin Roles Overview</h3>
+            <ul class="item-list">
+              <li>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <strong>Super Admin</strong>
+                  <span class="tag role-super">SUPER_ADMIN</span>
+                </div>
+                <div class="muted" style="font-size:13px;">Full control: manage admin accounts, assign/revoke roles, publish all content, and review applications.</div>
+              </li>
+              <li>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <strong>Content Admin</strong>
+                  <span class="tag role-content">CONTENT_ADMIN</span>
+                </div>
+                <div class="muted" style="font-size:13px;">Publish &amp; edit announcements, events, projects, opportunities, achievements, and notifications.</div>
+              </li>
+              <li>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                  <strong>Reviewer</strong>
+                  <span class="tag role-reviewer">REVIEWER</span>
+                </div>
+                <div class="muted" style="font-size:13px;">Review DICE membership applications, project applications, and IdeaBox student submissions.</div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUPER ADMIN: ADMIN ACCOUNTS MANAGEMENT TAB -->
+      <section id="tab-admins" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">Super Admin Only</span>
+            <h2>Admin Account Management</h2>
+          </div>
+          <button id="refresh-admins-btn" type="button" class="btn-secondary">Refresh Directory</button>
+        </div>
+
+        <div id="admins-alert" class="alert hidden"></div>
+
+        <div class="grid-2">
+          <!-- Add / Authorize Admin Form -->
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow">Grant Access</span>
+              <span class="mono muted">public.admin_users</span>
+            </div>
+            <h3>Authorize Admin Account</h3>
+            <p class="muted" style="font-size: 13px; margin-bottom: 14px;">
+              The user must sign up (or be created) in Supabase Auth with this exact email to sign in here.
+            </p>
+            <form id="add-admin-form" class="form">
+              <label>Full Name
+                <input type="text" id="new-admin-name" placeholder="Full name" required />
+              </label>
+              <label>University Email
+                <input type="email" id="new-admin-email" placeholder="member@chitkara.edu.in" required />
+              </label>
+              <label>Assigned Role
+                <select id="new-admin-role">
+                  <option value="CONTENT_ADMIN">Content Admin (CONTENT_ADMIN)</option>
+                  <option value="REVIEWER">Reviewer (REVIEWER)</option>
+                  <option value="SUPER_ADMIN">Super Admin (SUPER_ADMIN)</option>
                 </select>
               </label>
-              <label>Date &amp; Time
-                <input type="text" id="evt-time" placeholder="28 Dec · 10:00 AM" required />
-              </label>
-            </div>
-            <label>Venue
-              <input type="text" id="evt-venue" placeholder="Turing Block, Lab 204" required />
-            </label>
-            <label>External Registration URL
-              <input type="url" id="evt-url" placeholder="https://forms.gle/..." required />
-            </label>
-            <button type="submit" class="btn-primary">Publish Event</button>
-          </form>
-          <div class="list-divider"></div>
-          <h3>Published Events</h3>
-          <ul id="events-list" class="item-list"></ul>
-        </div>
-
-        <!-- Post Open Project -->
-        <div class="card">
-          <div class="card-header">
-            <span class="tag">Open Project</span>
-            <span class="mono muted">Lab Recruitment</span>
+              <button type="submit" class="btn-primary">Add Admin Account</button>
+            </form>
           </div>
-          <h2>Post Open Project</h2>
-          <form id="project-form" class="form">
-            <div class="row-2">
-              <label>Code
-                <input type="text" id="prj-code" placeholder="PRJ-10" required />
-              </label>
-              <label>Tag
-                <input type="text" id="prj-tag" placeholder="Robotics Lab" required />
-              </label>
+
+          <!-- Admin Directory -->
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">Directory</span>
+              <span class="mono muted" id="admin-count-badge">0 Admins</span>
             </div>
-            <label>Project Title
-              <input type="text" id="prj-title" placeholder="Smart Greenhouse Node" required />
-            </label>
-            <label>Roles Needed
-              <input type="text" id="prj-roles" placeholder="Embedded C, Flutter" required />
-            </label>
-            <label>Description
-              <textarea id="prj-desc" rows="2" placeholder="Short summary..." required></textarea>
-            </label>
-            <button type="submit" class="btn-primary">Publish Project</button>
-          </form>
-          <div class="list-divider"></div>
-          <h3>Open Projects</h3>
-          <ul id="projects-list" class="item-list"></ul>
+            <h3>Authorized Administrators</h3>
+            <div id="admin-directory-list" class="stack"></div>
+          </div>
         </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: REVIEW DICE APPLICATIONS -->
-    <section id="tab-applications" class="tab-panel">
-      <div class="section-head">
-        <h2>DICE Membership Applications</h2>
-        <p class="muted">Accepted students automatically unlock the DICE WhatsApp group button in the app.</p>
-      </div>
-      <div id="dice-apps-list" class="cards-stack"></div>
-    </section>
-
-    <!-- TAB 3: REVIEW PROJECT APPLICATIONS -->
-    <section id="tab-projects" class="tab-panel">
-      <div class="section-head">
-        <h2>Open Project Applications</h2>
-        <p class="muted">Review student pitches for open lab prototypes.</p>
-      </div>
-      <div id="project-apps-list" class="cards-stack"></div>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
 
   <script src="supabase-client.js"></script>
   <script src="app.js"></script>
