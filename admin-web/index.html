@@ -1242,7 +1242,10 @@
             <div class="card">
               <div class="card-header">
                 <span class="eyebrow-dark">Registered Students</span>
-                <span class="mono muted" id="dice-members-count-badge">0 Students</span>
+                <div class="btn-row" style="gap:8px;align-items:center;">
+                  <span class="mono muted" id="dice-members-count-badge">0 Students</span>
+                  <button id="export-students-csv-btn" type="button" class="btn-secondary btn-sm">Export CSV</button>
+                </div>
               </div>
               <h3>All Registered Students &amp; Role Assignment</h3>
               <p class="muted" style="font-size: 13px; margin-bottom: 10px;">
@@ -1344,6 +1347,114 @@
         <button id="cm-preview-close" type="button" class="btn-secondary">Close</button>
       </div>
       <div id="cm-preview-body" class="preview-card"></div>
+    </div>
+  </div>
+
+  <!-- EDIT STUDENT PROFILE MODAL -->
+  <div id="student-edit-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel lab-reticle">
+      <div class="card-header">
+        <span class="eyebrow-yellow">Admin Override</span>
+        <button id="student-edit-close" type="button" class="btn-secondary btn-sm">Close</button>
+      </div>
+      <h3>Edit Student Profile</h3>
+      <p class="mono muted" id="se-email-label" style="font-size:11px;margin-bottom:12px;"></p>
+      <form id="student-edit-form" class="form">
+        <input id="se-user-id" type="hidden" />
+        <label>
+          Full Name
+          <input id="se-full-name" type="text" required />
+        </label>
+        <div class="row-2">
+          <label>
+            Roll Number
+            <input id="se-roll" type="text" />
+          </label>
+          <label>
+            Department
+            <select id="se-dept">
+              <option value="CSE">CSE</option>
+              <option value="CSE-AIML">CSE-AIML</option>
+              <option value="CSE-AIFT">CSE-AIFT</option>
+              <option value="ECE">ECE</option>
+              <option value="ME">ME</option>
+            </select>
+          </label>
+        </div>
+        <div class="row-2">
+          <label>
+            Academic Year
+            <select id="se-year">
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+            </select>
+          </label>
+          <label>
+            Semester
+            <input id="se-semester" type="text" placeholder="e.g. 4th Semester" />
+          </label>
+        </div>
+        <label>
+          Residence Type
+          <select id="se-residence">
+            <option value="">Not Set</option>
+            <option value="Hosteller">Hosteller</option>
+            <option value="Day Scholar">Day Scholar</option>
+          </select>
+        </label>
+        <div class="btn-row">
+          <button type="submit" class="btn-primary">Save Profile Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- STUDENT ACTIVITY INSPECTOR MODAL -->
+  <div id="student-activity-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel lab-reticle" style="max-width:640px;">
+      <div class="card-header">
+        <span class="eyebrow-yellow">Student Telemetry</span>
+        <button id="student-activity-close" type="button" class="btn-secondary btn-sm">Close</button>
+      </div>
+      <h3 id="sa-student-name">Student Activity</h3>
+      <p class="mono muted" id="sa-student-meta" style="font-size:11px;margin-bottom:12px;"></p>
+      <div id="sa-activity-body" class="stack"></div>
+    </div>
+  </div>
+
+  <!-- DIRECT MESSAGE STUDENT MODAL -->
+  <div id="student-dm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel lab-reticle">
+      <div class="card-header">
+        <span class="eyebrow-yellow">Direct Student Alert</span>
+        <button id="student-dm-close" type="button" class="btn-secondary btn-sm">Close</button>
+      </div>
+      <h3>Send Direct Notification</h3>
+      <p class="mono muted" id="sdm-target-label" style="font-size:11px;margin-bottom:12px;"></p>
+      <form id="student-dm-form" class="form">
+        <input id="sdm-user-id" type="hidden" />
+        <label>
+          Priority
+          <select id="sdm-priority">
+            <option value="NORMAL">Normal</option>
+            <option value="HIGH">High</option>
+            <option value="URGENT">Urgent</option>
+          </select>
+        </label>
+        <label>
+          Title
+          <input id="sdm-title" type="text" required placeholder="e.g. Lab Access Approved / Follow-up" />
+        </label>
+        <label>
+          Message
+          <textarea id="sdm-body" rows="3" required placeholder="Personal message shown only to this student..."></textarea>
+        </label>
+        <div class="btn-row">
+          <button type="submit" class="btn-primary">Send Direct Alert</button>
+        </div>
+      </form>
     </div>
   </div>
 

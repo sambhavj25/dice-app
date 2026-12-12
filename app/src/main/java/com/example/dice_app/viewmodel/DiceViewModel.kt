@@ -122,9 +122,12 @@ class DiceViewModel(
                 if (_uiState.value.activeEmail != null) {
                     val sessionValid = withContext(Dispatchers.IO) { AuthRepository.isSessionStillValid() }
                     if (!sessionValid) {
+                        val msg = AuthRepository.consumeSuspensionMessage()
                         signOut()
-                        _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = null) }
+                        _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = msg) }
                         return@launch
+                    } else {
+                        _uiState.update { it.copy(studentProfile = AuthRepository.loadStudentProfile()) }
                     }
                 }
                 val snapshot = coroutineScope {

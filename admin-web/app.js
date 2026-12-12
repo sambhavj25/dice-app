@@ -1006,6 +1006,7 @@ function renderEventsList() {
         </div>
         <div class="admin-actions">
           <button type="button" class="btn-secondary" onclick="window.editEvent('${escapeHtml(e.id)}')">Edit</button>
+          <button type="button" class="btn-secondary" onclick="window.exportEventRegistrantsCsv('${escapeHtml(e.id)}', '${escapeHtml(e.title)}')">Registrants CSV</button>
           <button type="button" class="btn-secondary" onclick="window.toggleEventFeatured('${escapeHtml(e.id)}', ${!e.is_featured})">${e.is_featured ? "Unfeature" : "Feature"}</button>
           ${e.status !== "POSTPONED" && e.status !== "PAST" ? `<button type="button" class="btn-secondary" onclick="window.updateEventStatus('${escapeHtml(e.id)}', 'POSTPONED')">Postpone</button>` : ""}
           ${e.status !== "CANCELLED" && e.status !== "PAST" ? `<button type="button" class="btn-danger" onclick="window.updateEventStatus('${escapeHtml(e.id)}', 'CANCELLED')">Cancel</button>` : ""}
@@ -3071,9 +3072,9 @@ window.reviewDiceApplication = async function (userId, status, track) {
   await fetchDiceMemberSystem();
 };
 
-function renderDiceMembersRoster() {
+function getFilteredRegisteredStudents() {
   const q = memberSearchQuery.trim().toLowerCase();
-  const filtered = allRegisteredStudents.filter((s) => {
+  return allRegisteredStudents.filter((s) => {
     if (memberRosterFilter === "MEMBERS" && !s.is_dice_member) return false;
     if (memberRosterFilter === "STUDENTS" && s.is_dice_member) return false;
     if (!q) return true;
@@ -3086,7 +3087,10 @@ function renderDiceMembersRoster() {
       (s.dice_track || "").toLowerCase().includes(q)
     );
   });
+}
 
+function renderDiceMembersRoster() {
+  const filtered = getFilteredRegisteredStudents();
   const memberCount = allRegisteredStudents.filter((s) => s.is_dice_member).length;
   diceMembersBadgeEl.textContent = `${allRegisteredStudents.length} Registered · ${memberCount} DICE Member${memberCount === 1 ? "" : "s"}`;
 
@@ -3096,6 +3100,7 @@ function renderDiceMembersRoster() {
   }
 
   const roleOptions = ["Member", "Team Lead", "Core Team", "Mentor", "Faculty"];
+  const isSuperAdmin = currentAdmin?.role === "SUPER_ADMIN";
   diceMembersListEl.innerHTML = filtered
     .map((s) => {
       const safeKey = escapeHtml(s.email || s.user_id).replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -3109,15 +3114,18 @@ function renderDiceMembersRoster() {
       ].filter(Boolean);
 
       return `
-        <div class="list-item">
+        <div class="list-item" style="${s.is_suspended ? "border-color:rgba(200,30,30,0.45);background:rgba(200,30,30,0.03);" : ""}">
           <div class="list-item-head">
             <div>
               <strong>${escapeHtml(s.full_name || s.email || "Unnamed Student")}</strong>
               <div class="mono muted" style="font-size:11px;margin-top:2px;">
                 ${escapeHtml(s.email || "No email")} ${metaParts.length ? `· ${escapeHtml(metaParts.join(" · "))}` : ""}
               </div>
+              ${s.is_suspended && s.suspension_reason ? `<div class="mono" style="font-size:11px;color:var(--primary);margin-top:3px;">Suspended: ${escapeHtml(s.suspension_reason)}</div>` : ""}
             </div>
-            <div class="btn-row" style="gap:6px;">
+            <div class="btn-row" style="gap:5px;">
+              ${s.is_verified ? `<span class="tag accepted">Verified</span>` : `<span class="tag priority-low">Unverified</span>`}
+              ${s.is_suspended ? `<span class="tag priority-urgent">Suspended</span>` : ""}
               ${
                 s.is_dice_member
                   ? `<span class="tag role-super">DICE Member</span><span class="tag">${escapeHtml(currentRole)}</span>`
@@ -3150,6 +3158,12 @@ function renderDiceMembersRoster() {
                   ? `<button type="button" class="btn-danger btn-sm" onclick="revokeDiceMember('${escapeHtml(s.email)}')">Revoke Tag</button>`
                   : ""
               }
+              <button type="button" class="btn-secondary btn-sm" onclick="toggleStudentVerified('${escapeHtml(s.user_id)}', ${!s.is_verified})">${s.is_verified ? "Unverify" : "Verify"}</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="openStudentEditModal('${escapeHtml(s.user_id)}')">Edit Profile</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="openStudentActivityModal('${escapeHtml(s.user_id)}')">Inspect</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="openStudentDmModal('${escapeHtml(s.user_id)}')">Message</button>
+              <button type="button" class="${s.is_suspended ? "btn-secondary" : "btn-danger"} btn-sm" onclick="toggleStudentSuspension('${escapeHtml(s.user_id)}', ${!s.is_suspended})">${s.is_suspended ? "Reactivate" : "Suspend"}</button>
+              ${isSuperAdmin ? `<button type="button" class="btn-danger btn-sm" onclick="deleteStudentAccount('${escapeHtml(s.user_id)}', '${escapeHtml(s.email)}')">Delete User</button>` : ""}
             </div>
           </div>
         </div>
@@ -3157,6 +3171,161 @@ function renderDiceMembersRoster() {
     })
     .join("");
 }
+
+window.toggleStudentVerified = async function (userId, nextVerified) {
+  clearAlert(membersAlertEl);
+  const { error } = await window.diceSupabase.rpc("admin_set_student_verified", {
+    p_user_id: userId,
+    p_verified: nextVerified,
+  });
+  if (error) {
+    showAlert(membersAlertEl, `Verification update failed: ${error.message} (Run 018_user_controls.sql)`, true);
+    return;
+  }
+  showAlert(membersAlertEl, `Student marked as ${nextVerified ? "Verified" : "Unverified"}.`, false);
+  await fetchDiceMemberSystem();
+};
+
+window.toggleStudentSuspension = async function (userId, nextSuspended) {
+  clearAlert(membersAlertEl);
+  let reason = "";
+  if (nextSuspended) {
+    const input = window.prompt("Optional suspension reason (shown to the student):", "Policy violation / Pending review");
+    if (input === null) return;
+    reason = input.trim();
+  }
+  const { error } = await window.diceSupabase.rpc("admin_set_student_suspension", {
+    p_user_id: userId,
+    p_suspended: nextSuspended,
+    p_reason: reason,
+  });
+  if (error) {
+    showAlert(membersAlertEl, `Suspension update failed: ${error.message} (Run 018_user_controls.sql)`, true);
+    return;
+  }
+  showAlert(membersAlertEl, nextSuspended ? "Student account suspended." : "Student account reactivated.", false);
+  await fetchDiceMemberSystem();
+};
+
+window.deleteStudentAccount = async function (userId, email) {
+  clearAlert(membersAlertEl);
+  if (!window.confirm(`Permanently delete user account "${email}"? This removes their auth account, profile, and submissions.`)) {
+    return;
+  }
+  const { error } = await window.diceSupabase.rpc("admin_delete_student", { p_user_id: userId });
+  if (error) {
+    showAlert(membersAlertEl, `Delete failed: ${error.message}`, true);
+    return;
+  }
+  showAlert(membersAlertEl, `User account ${email} permanently deleted.`, false);
+  await fetchDiceMemberSystem();
+};
+
+window.openStudentEditModal = function (userId) {
+  const s = allRegisteredStudents.find((x) => x.user_id === userId);
+  if (!s) return;
+  document.getElementById("se-user-id").value = s.user_id;
+  document.getElementById("se-email-label").textContent = s.email || "";
+  document.getElementById("se-full-name").value = s.full_name || "";
+  document.getElementById("se-roll").value = s.roll_number || "";
+  document.getElementById("se-dept").value = s.branch || "CSE";
+  document.getElementById("se-year").value = s.academic_year || "2nd Year";
+  document.getElementById("se-semester").value = s.semester || "";
+  document.getElementById("se-residence").value = s.residence_type || "";
+  document.getElementById("student-edit-modal").classList.remove("hidden");
+};
+
+window.openStudentActivityModal = async function (userId) {
+  const s = allRegisteredStudents.find((x) => x.user_id === userId);
+  if (!s) return;
+  document.getElementById("sa-student-name").textContent = s.full_name || s.email || "Student Activity";
+  document.getElementById("sa-student-meta").textContent = `${s.email || ""} · Roll: ${s.roll_number || "—"} · ${s.branch || "—"}`;
+  const bodyEl = document.getElementById("sa-activity-body");
+  bodyEl.innerHTML = `<div class="muted" style="font-size:13px;">Loading activity...</div>`;
+  document.getElementById("student-activity-modal").classList.remove("hidden");
+
+  const { data, error } = await window.diceSupabase.rpc("get_student_activity", { p_user_id: userId });
+  if (error) {
+    bodyEl.innerHTML = `<div class="alert error">${escapeHtml(error.message)} (Run 018_user_controls.sql)</div>`;
+    return;
+  }
+
+  const interests = Array.isArray(s.interests) && s.interests.length
+    ? s.interests.map((i) => `<span class="tag">${escapeHtml(i)}</span>`).join("")
+    : `<span class="muted" style="font-size:12px;">None selected</span>`;
+  const listSection = (label, arr, formatter) => `
+    <div class="list-item">
+      <div class="list-item-head"><strong>${escapeHtml(label)}</strong><span class="tag">${(arr || []).length}</span></div>
+      ${(arr || []).length ? `<div class="stack" style="margin-top:6px;">${arr.map(formatter).join("")}</div>` : `<div class="muted" style="font-size:12px;margin-top:4px;">None</div>`}
+    </div>
+  `;
+
+  bodyEl.innerHTML = `
+    <div class="list-item">
+      <strong>Interests</strong>
+      <div class="btn-row" style="margin-top:6px;gap:6px;">${interests}</div>
+    </div>
+    ${listSection("Registered Events", data.registered_events, (x) => `<div style="font-size:12px;">• ${escapeHtml(x.title)}</div>`)}
+    ${listSection("Bookmarked Events", data.bookmarked_events, (x) => `<div style="font-size:12px;">• ${escapeHtml(x.title)}</div>`)}
+    ${listSection("Saved Opportunities", data.saved_opportunities, (x) => `<div style="font-size:12px;">• ${escapeHtml(x.title)}</div>`)}
+    ${listSection("Project Applications", data.project_applications, (x) => `<div style="font-size:12px;">• ${escapeHtml(x.title)}</div>`)}
+    ${listSection("IdeaBox Submissions", data.idea_submissions, (x) => `<div style="font-size:12px;">• ${escapeHtml(x.title)} <span class="tag">${escapeHtml(x.status)}</span></div>`)}
+    ${listSection("Event Feedbacks", data.event_feedbacks, (x) => `<div style="font-size:12px;">• ${escapeHtml(x.title)} (${x.rating} ★) ${x.comment ? `— "${escapeHtml(x.comment)}"` : ""}</div>`)}
+  `;
+};
+
+window.openStudentDmModal = function (userId) {
+  const s = allRegisteredStudents.find((x) => x.user_id === userId);
+  if (!s) return;
+  document.getElementById("sdm-user-id").value = s.user_id;
+  document.getElementById("sdm-target-label").textContent = `Recipient: ${s.full_name || "Student"} (${s.email})`;
+  document.getElementById("student-dm-form").reset();
+  document.getElementById("sdm-user-id").value = s.user_id;
+  document.getElementById("student-dm-modal").classList.remove("hidden");
+};
+
+function downloadCsv(filename, headers, rows) {
+  const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+  const lines = [headers.map(escapeCsv).join(","), ...rows.map((r) => r.map(escapeCsv).join(","))];
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+window.exportEventRegistrantsCsv = async function (eventId, eventTitle) {
+  const sb = window.diceSupabase;
+  if (!sb) return;
+  const { data: regs, error } = await sb
+    .from("event_registrations")
+    .select("user_id, created_at")
+    .eq("event_id", eventId);
+
+  if (error) {
+    window.alert(`Export failed: ${error.message}`);
+    return;
+  }
+  const studentMap = Object.fromEntries(allRegisteredStudents.map((s) => [s.user_id, s]));
+  const rows = (regs || []).map((r) => {
+    const s = studentMap[r.user_id] || {};
+    return [
+      s.full_name || "",
+      s.email || r.user_id,
+      s.roll_number || "",
+      s.branch || "",
+      s.semester || "",
+      s.residence_type || "",
+      r.created_at ? new Date(r.created_at).toISOString() : "",
+    ];
+  });
+  const slug = (eventTitle || eventId).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40);
+  downloadCsv(`registrants-${slug}.csv`, ["Name", "Email", "Roll Number", "Department", "Semester", "Residence", "Registered At"], rows);
+};
 
 window.assignStudentDiceRole = async function (email, safeKey) {
   clearAlert(membersAlertEl);
@@ -3404,6 +3573,87 @@ document.getElementById("prj-form").addEventListener("submit", async (e) => {
 
 document.getElementById("prj-reset-btn").addEventListener("click", resetProjectForm);
 document.getElementById("refresh-projects-btn").addEventListener("click", fetchProjects);
+
+// Student Control Modals & CSV Export
+document.getElementById("export-students-csv-btn").addEventListener("click", () => {
+  const rows = getFilteredRegisteredStudents().map((s) => [
+    s.full_name || "",
+    s.email || "",
+    s.roll_number || "",
+    s.branch || "",
+    s.academic_year || "",
+    s.semester || "",
+    s.residence_type || "",
+    s.is_verified ? "Yes" : "No",
+    s.is_suspended ? "Yes" : "No",
+    s.is_dice_member ? "Yes" : "No",
+    s.dice_role || "",
+    s.dice_track || "",
+  ]);
+  downloadCsv(
+    `dice-students-${memberRosterFilter.toLowerCase()}.csv`,
+    ["Name", "Email", "Roll Number", "Department", "Academic Year", "Semester", "Residence", "Verified", "Suspended", "DICE Member", "Role", "Track"],
+    rows
+  );
+});
+
+document.getElementById("student-edit-close").addEventListener("click", () => {
+  document.getElementById("student-edit-modal").classList.add("hidden");
+});
+document.getElementById("student-activity-close").addEventListener("click", () => {
+  document.getElementById("student-activity-modal").classList.add("hidden");
+});
+document.getElementById("student-dm-close").addEventListener("click", () => {
+  document.getElementById("student-dm-modal").classList.add("hidden");
+});
+
+document.getElementById("student-edit-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearAlert(membersAlertEl);
+  const { error } = await window.diceSupabase.rpc("admin_update_student", {
+    p_user_id: document.getElementById("se-user-id").value,
+    p_full_name: document.getElementById("se-full-name").value.trim(),
+    p_roll_number: document.getElementById("se-roll").value.trim(),
+    p_department: document.getElementById("se-dept").value,
+    p_academic_year: document.getElementById("se-year").value,
+    p_semester: document.getElementById("se-semester").value.trim(),
+    p_residence_type: document.getElementById("se-residence").value,
+  });
+  document.getElementById("student-edit-modal").classList.add("hidden");
+  if (error) {
+    showAlert(membersAlertEl, `Profile update failed: ${error.message} (Run 018_user_controls.sql)`, true);
+    return;
+  }
+  showAlert(membersAlertEl, "Student profile updated.", false);
+  await fetchDiceMemberSystem();
+});
+
+document.getElementById("student-dm-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearAlert(membersAlertEl);
+  const { error } = await window.diceSupabase.from("notifications").insert({
+    title: document.getElementById("sdm-title").value.trim(),
+    body: document.getElementById("sdm-body").value.trim(),
+    type: "GENERAL",
+    priority: document.getElementById("sdm-priority").value,
+    target_audience: "DIRECT",
+    target_user_id: document.getElementById("sdm-user-id").value,
+    is_members_only: false,
+    delivery_status: "DELIVERED",
+    recipient_count: 1,
+    sent_by: currentAdmin?.id || null,
+    sent_by_email: currentAdmin?.email || "",
+    timestamp_label: "Just now",
+    delivered_at: new Date().toISOString(),
+  });
+  document.getElementById("student-dm-modal").classList.add("hidden");
+  if (error) {
+    showAlert(membersAlertEl, `Direct message failed: ${error.message} (Run 018_user_controls.sql)`, true);
+    return;
+  }
+  showAlert(membersAlertEl, "Direct notification sent to student.", false);
+  await fetchNotifications();
+});
 
 // Boot
 loadAndVerifyAdminSession();

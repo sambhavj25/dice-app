@@ -65,6 +65,14 @@ object AuthRepository {
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var prefs: SharedPreferences? = null
+    @Volatile
+    private var suspendedMessage: String? = null
+
+    fun consumeSuspensionMessage(): String? {
+        val msg = suspendedMessage
+        suspendedMessage = null
+        return msg
+    }
 
     fun init(context: Context) {
         if (prefs == null) {
@@ -109,7 +117,13 @@ object AuthRepository {
                 setRequestProperty("Authorization", "Bearer $token")
             }
             val code = connection.responseCode
-            code !in listOf(401, 403, 404)
+            if (code in listOf(401, 403, 404)) return@runCatching false
+            val isSuspended = fetchAndCacheProfileFromSupabase(
+                token,
+                currentUserId().orEmpty(),
+                currentUserEmail().orEmpty()
+            )
+            !isSuspended
         }.getOrDefault(true)
     }
 
@@ -146,13 +160,19 @@ object AuthRepository {
                 val userId = userObj?.optString("id", "").orEmpty()
                 val signedInEmail = userObj?.optString("email", email) ?: email
 
+                var isSuspended = false
                 if (code in 200..299 && accessToken.isNotBlank()) {
                     saveSession(accessToken, signedInEmail, userId)
-                    fetchAndCacheProfileFromSupabase(accessToken, userId, signedInEmail)
+                    isSuspended = fetchAndCacheProfileFromSupabase(accessToken, userId, signedInEmail)
+                    if (isSuspended) {
+                        signOut()
+                    }
                 }
 
                 mainHandler.post {
-                    if (code in 200..299 && accessToken.isNotBlank()) {
+                    if (isSuspended) {
+                        onComplete(AuthResult.Error(consumeSuspensionMessage() ?: "Your account has been suspended by DICE Admin."))
+                    } else if (code in 200..299 && accessToken.isNotBlank()) {
                         onComplete(AuthResult.Success(signedInEmail))
                     } else {
                         onComplete(AuthResult.Error(extractError(response, "Sign in failed (HTTP $code).")))
@@ -374,8 +394,9 @@ object AuthRepository {
             ?.apply()
     }
 
-    private fun fetchAndCacheProfileFromSupabase(accessToken: String, userId: String, email: String) {
-        if (!isConfigured()) return
+    private fun fetchAndCacheProfileFromSupabase(accessToken: String, userId: String, email: String): Boolean {
+        if (!isConfigured()) return false
+        var isSuspended = false
         runCatching {
             val queries = buildList {
                 if (userId.isNotBlank()) add("profiles?id=eq.$userId&select=*")
@@ -394,6 +415,16 @@ object AuthRepository {
                     val arr = if (text.isBlank()) JSONArray() else JSONArray(text)
                     if (arr.length() > 0) {
                         val obj = arr.getJSONObject(0)
+                        if (obj.optBoolean("is_suspended", false)) {
+                            val reason = obj.optString("suspension_reason", "").trim()
+                            suspendedMessage = if (reason.isNotBlank()) {
+                                "Account suspended: $reason"
+                            } else {
+                                "Your account has been suspended by DICE Admin."
+                            }
+                            isSuspended = true
+                            return@runCatching
+                        }
                         val fullName = obj.optString("full_name", "").trim()
                         if (fullName.isNotBlank()) {
                             val interestsArr = obj.optJSONArray("interests")
@@ -425,6 +456,7 @@ object AuthRepository {
                 }
             }
         }
+        return isSuspended
     }
 
     private fun upsertProfileToSupabase(
