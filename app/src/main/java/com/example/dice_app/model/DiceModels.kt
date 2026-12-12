@@ -73,7 +73,8 @@ data class Announcement(
     val fullBody: List<String> = emptyList(),
     val isUnread: Boolean = false,
     val isPinned: Boolean = false,
-    val isArchived: Boolean = false
+    val isArchived: Boolean = false,
+    val isMembersOnly: Boolean = false
 )
 
 data class DiceEvent(
@@ -94,6 +95,7 @@ data class DiceEvent(
     val startTimeMillis: Long = 1797568200000L,
     val endTimeMillis: Long = 1797579000000L,
     val isFeatured: Boolean = false,
+    val isMembersOnly: Boolean = false,
     val aboutParagraphs: List<String>,
     val pastRecap: PastEventRecap? = null
 )
@@ -211,7 +213,8 @@ data class DiceNotification(
     val message: String,
     val timeAgo: String,
     val isUnread: Boolean = true,
-    val targetId: String? = null
+    val targetId: String? = null,
+    val isMembersOnly: Boolean = false
 )
 
 data class NotificationPreferences(
@@ -240,7 +243,9 @@ data class StudentProfile(
     val eventsRegistered: Int,
     val activeProjects: Int,
     val campus: String,
-    val curriculumTag: String
+    val curriculumTag: String,
+    val isDiceMember: Boolean = false,
+    val memberTrack: String = "Robotics & Embedded"
 )
 
 object DiceSampleData {
@@ -265,6 +270,38 @@ object DiceSampleData {
     )
 
     val announcements = listOf(
+        Announcement(
+            id = "ann-m1",
+            title = "Lab Component Requisition & Soldering Bay Roster",
+            timeAgo = "Members",
+            description = "Submit Bill of Materials (BOM) for Phase-2 hardware builds before Wednesday 4 PM.",
+            category = AnnouncementCategory.IMPORTANT,
+            priority = AnnouncementPriority.HIGH,
+            issuedBy = "DICE Lab Core · Turing 108",
+            posterTitle = "DICE MEMBERS · INTERNAL LAB ROSTER",
+            posterSubtitle = "Turing Block Lab 108 & 204 · Active Project Teams Only",
+            fullBody = listOf(
+                "Active DICE project teams can now submit BOM requests for LiPo packs, STM32/ESP32-S3 modules, and custom PCB fabrication batches.",
+                "Lab soldering stations and CNC beds are reserved for DICE Members from 4:30 PM to 7:00 PM on weekdays."
+            ),
+            isUnread = true,
+            isPinned = true,
+            isMembersOnly = true
+        ),
+        Announcement(
+            id = "ann-m2",
+            title = "Internal Prototype Review: Project Leads Sync",
+            timeAgo = "1h ago",
+            description = "Mandatory hardware progress check with Dr. Rajneesh Talwar at Explore Lab.",
+            category = AnnouncementCategory.DEADLINES,
+            priority = AnnouncementPriority.HIGH,
+            issuedBy = "DICE Faculty Mentors",
+            fullBody = listOf(
+                "All DICE project leads must bring working test rigs and updated patent/grant documentation for the bi-weekly mentor review."
+            ),
+            isUnread = true,
+            isMembersOnly = true
+        ),
         Announcement(
             id = "ann-0",
             title = "Winter Lab Allocation & Safety Briefing",
@@ -422,6 +459,24 @@ object DiceSampleData {
             aboutParagraphs = listOf(
                 "Live showcase of student-built LoRaWAN environmental sensors, smart parking nodes, and lab telemetry dashboards.",
                 "Includes Q&A with industry partners and patent cell advisors."
+            )
+        ),
+        DiceEvent(
+            id = "evt-m1",
+            tag = "Lab Sync",
+            category = EventCategory.WORKSHOP,
+            shortDateTime = "19 Dec · 04:30 PM",
+            fullDateTime = "19 Dec 2026 · 04:30 PM – 6:30 PM",
+            title = "DICE Members Hardware & Patent Standup",
+            venue = "Turing Block, Lab 108",
+            campus = "Chitkara University, Rajpura Campus",
+            organizer = "DICE Core Team",
+            registrationUrl = "https://forms.gle/dice-member-standup",
+            registrationDeadline = "DICE Members Only",
+            posterTagline = "INTERNAL LAB REVIEW · MEMBERS ONLY",
+            isMembersOnly = true,
+            aboutParagraphs = listOf(
+                "Closed-door progress sync for DICE Lab members working on funded grants, competition bots, and provisional patent filings."
             )
         ),
         DiceEvent(
@@ -922,6 +977,16 @@ object DiceSampleData {
     )
 
     val notifications = listOf(
+        DiceNotification(
+            id = "not-m1",
+            type = NotificationType.ANNOUNCEMENT,
+            title = "Members Only: Lab BOM Requisition Open",
+            message = "Submit Phase-2 hardware BOM before Wednesday 4 PM at Turing Lab 108.",
+            timeAgo = "15m ago",
+            isUnread = true,
+            targetId = "ann-m1",
+            isMembersOnly = true
+        ),
         DiceNotification(
             id = "not-1",
             type = NotificationType.ALERT,

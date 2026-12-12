@@ -24,6 +24,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -321,7 +322,12 @@ fun DiceApp(
 
     // Repository-backed domain state (ready for Supabase swap)
     val repo = DiceRepositoryProvider.current
-    var announcements by remember { mutableStateOf(repo.getAnnouncements()) }
+    val effectiveIsDiceMember = repo.isDiceMemberEmail(profile.email) || appPreferences.previewDiceMemberMode
+    val effectiveProfile = remember(profile, effectiveIsDiceMember) {
+        profile.copy(isDiceMember = effectiveIsDiceMember)
+    }
+
+    var announcements by remember { mutableStateOf(repo.getAnnouncements(effectiveIsDiceMember)) }
     var registeredEventIds by remember { mutableStateOf(repo.loadRegisteredEventIds()) }
     var bookmarkedEventIds by remember { mutableStateOf(repo.loadBookmarkedEventIds()) }
     var reminderEventIds by remember { mutableStateOf(repo.loadReminderEventIds()) }
@@ -330,16 +336,21 @@ fun DiceApp(
     var diceApplication by remember { mutableStateOf(repo.loadDiceApplication()) }
     var savedOpportunityIds by remember { mutableStateOf(repo.loadSavedOpportunityIds()) }
     var ideaSubmissions by remember { mutableStateOf(repo.loadIdeaSubmissions()) }
-    var notifications by remember { mutableStateOf(repo.getNotifications()) }
+    var notifications by remember { mutableStateOf(repo.getNotifications(effectiveIsDiceMember)) }
     var notificationPreferences by remember { mutableStateOf(repo.loadNotificationPreferences()) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val saveableStateHolder = rememberSaveableStateHolder()
-    val events = remember { repo.getEvents() }
+    val events = remember(effectiveIsDiceMember) { repo.getEvents(effectiveIsDiceMember) }
     val opportunities = remember { repo.getOpportunities() }
     val projects = remember { repo.getProjects() }
     val achievements = remember { repo.getAchievements() }
+
+    LaunchedEffect(effectiveIsDiceMember) {
+        announcements = repo.getAnnouncements(effectiveIsDiceMember)
+        notifications = repo.getNotifications(effectiveIsDiceMember)
+    }
 
     BackHandler(enabled = backStack.size > 1 || activeTab != DiceTab.HOME) {
         if (backStack.size > 1) {
@@ -424,7 +435,7 @@ fun DiceApp(
                             saveableStateHolder.SaveableStateProvider(tab.name) {
                                 when (tab) {
                                 DiceTab.HOME -> HomeScreen(
-                                    profile = profile,
+                                    profile = effectiveProfile,
                                     announcements = announcements,
                                     upcomingEvents = events,
                                     opportunities = opportunities,
@@ -483,7 +494,7 @@ fun DiceApp(
                                     )
                                 }
                                 DiceTab.APPLY -> ApplyDiceScreen(
-                                    profile = profile,
+                                    profile = effectiveProfile,
                                     application = diceApplication,
                                     onSubmitApplication = { updated ->
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -501,7 +512,7 @@ fun DiceApp(
                                     onOpenWhatsAppQr = { push(DiceRoute.WhatsAppQr) }
                                 )
                                 DiceTab.PROFILE -> ProfileScreen(
-                                    profile = profile,
+                                    profile = effectiveProfile,
                                     applicationStatus = diceApplication.status,
                                     registeredEventsCount = profile.eventsRegistered + registeredEventIds.size,
                                     activePassesCount = registeredEventIds.size,
@@ -576,7 +587,7 @@ fun DiceApp(
                                     repo.saveEventFeedbacks(updated)
                                     scope.launch { snackbarHostState.showSnackbar("Thank you for rating ${event.title}!") }
                                 },
-                                profile = profile
+                                profile = effectiveProfile
                             )
                         }
                     }
@@ -692,7 +703,7 @@ fun DiceApp(
                         }
                     )
                     DiceRoute.Search -> SearchDiscoveryScreen(
-                        profile = profile,
+                        profile = effectiveProfile,
                         announcements = announcements,
                         events = events,
                         opportunities = opportunities,
@@ -794,7 +805,7 @@ fun DiceApp(
                         }
                     )
                     DiceRoute.EventPasses -> MyEventPassesScreen(
-                        profile = profile,
+                        profile = effectiveProfile,
                         registeredEvents = events.filter { it.id in registeredEventIds },
                         onBackClick = { pop() },
                         onBrowseEvents = { switchTab(DiceTab.EVENTS) }

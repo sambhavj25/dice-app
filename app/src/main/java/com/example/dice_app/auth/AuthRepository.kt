@@ -20,7 +20,8 @@ sealed class AuthResult {
 data class AppPreferences(
     val playIntroOnLaunch: Boolean = true,
     val showQuickNavOnHome: Boolean = true,
-    val darkMode: Boolean = false
+    val darkMode: Boolean = false,
+    val previewDiceMemberMode: Boolean = false
 )
 
 object AuthRepository {
@@ -47,6 +48,7 @@ object AuthRepository {
     private const val KEY_PREF_INTRO = "app_pref_intro"
     private const val KEY_PREF_QUICKNAV = "app_pref_quicknav"
     private const val KEY_PREF_DARK_MODE = "app_pref_dark_mode"
+    private const val KEY_PREF_PREVIEW_MEMBER = "app_pref_preview_member"
 
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -259,7 +261,8 @@ object AuthRepository {
         return AppPreferences(
             playIntroOnLaunch = p.getBoolean(KEY_PREF_INTRO, true),
             showQuickNavOnHome = p.getBoolean(KEY_PREF_QUICKNAV, true),
-            darkMode = p.getBoolean(KEY_PREF_DARK_MODE, false)
+            darkMode = p.getBoolean(KEY_PREF_DARK_MODE, false),
+            previewDiceMemberMode = p.getBoolean(KEY_PREF_PREVIEW_MEMBER, false)
         )
     }
 
@@ -268,6 +271,7 @@ object AuthRepository {
             ?.putBoolean(KEY_PREF_INTRO, appPrefs.playIntroOnLaunch)
             ?.putBoolean(KEY_PREF_QUICKNAV, appPrefs.showQuickNavOnHome)
             ?.putBoolean(KEY_PREF_DARK_MODE, appPrefs.darkMode)
+            ?.putBoolean(KEY_PREF_PREVIEW_MEMBER, appPrefs.previewDiceMemberMode)
             ?.apply()
     }
 

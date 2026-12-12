@@ -151,6 +151,9 @@ fun ProfileScreen(
                                     backgroundColor = Color(0xFFDCFCE7)
                                 )
                             }
+                            if (profile.isDiceMember) {
+                                DiceTagChip(text = "DICE Member")
+                            }
                         }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(

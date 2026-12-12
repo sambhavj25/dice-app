@@ -29,13 +29,16 @@ import org.json.JSONObject
 interface DiceRepository {
     fun init(context: Context)
 
+    // Role & allowlist check (replace with Supabase `dice_members` table lookup)
+    fun isDiceMemberEmail(email: String): Boolean
+
     // Content feeds (replace with Supabase queries in production)
-    fun getAnnouncements(): List<Announcement>
-    fun getEvents(): List<DiceEvent>
+    fun getAnnouncements(isDiceMember: Boolean = false): List<Announcement>
+    fun getEvents(isDiceMember: Boolean = false): List<DiceEvent>
     fun getProjects(): List<DiceProject>
     fun getOpportunities(): List<DiceOpportunity>
     fun getAchievements(): List<DiceAchievement>
-    fun getNotifications(): List<DiceNotification>
+    fun getNotifications(isDiceMember: Boolean = false): List<DiceNotification>
 
     // Persisted student actions & preferences
     fun loadRegisteredEventIds(): Set<String>
@@ -100,23 +103,38 @@ object LocalDiceRepository : DiceRepository {
         }
     }
 
-    override fun getAnnouncements(): List<Announcement> {
+    private val demoMemberAllowlist = setOf(
+        "sehjalsaxena@chitkara.edu.in",
+        "sambhav@chitkara.edu.in",
+        "deepak@chitkara.edu.in"
+    )
+
+    override fun isDiceMemberEmail(email: String): Boolean =
+        email.trim().lowercase() in demoMemberAllowlist
+
+    override fun getAnnouncements(isDiceMember: Boolean): List<Announcement> {
         val readIds = loadReadAnnouncementIds()
-        return DiceSampleData.announcements.map { ann ->
-            if (ann.id in readIds) ann.copy(isUnread = false) else ann
-        }
+        return DiceSampleData.announcements
+            .filter { isDiceMember || !it.isMembersOnly }
+            .map { ann ->
+                if (ann.id in readIds) ann.copy(isUnread = false) else ann
+            }
     }
 
-    override fun getEvents(): List<DiceEvent> = DiceSampleData.events
+    override fun getEvents(isDiceMember: Boolean): List<DiceEvent> =
+        DiceSampleData.events.filter { isDiceMember || !it.isMembersOnly }
+
     override fun getProjects(): List<DiceProject> = DiceSampleData.projects
     override fun getOpportunities(): List<DiceOpportunity> = DiceSampleData.opportunities
     override fun getAchievements(): List<DiceAchievement> = DiceSampleData.achievements
 
-    override fun getNotifications(): List<DiceNotification> {
+    override fun getNotifications(isDiceMember: Boolean): List<DiceNotification> {
         val readIds = loadReadNotificationIds()
-        return DiceSampleData.notifications.map { notif ->
-            if (notif.id in readIds) notif.copy(isUnread = false) else notif
-        }
+        return DiceSampleData.notifications
+            .filter { isDiceMember || !it.isMembersOnly }
+            .map { notif ->
+                if (notif.id in readIds) notif.copy(isUnread = false) else notif
+            }
     }
 
     override fun loadRegisteredEventIds(): Set<String> = loadSet(KEY_REGISTERED_EVENTS)

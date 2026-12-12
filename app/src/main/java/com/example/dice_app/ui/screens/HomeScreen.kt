@@ -50,6 +50,7 @@ import com.example.dice_app.ui.components.DiceCard
 import com.example.dice_app.ui.components.DiceRefreshableBox
 import com.example.dice_app.ui.components.DiceTab
 import com.example.dice_app.ui.components.DiceTagChip
+import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
@@ -113,14 +114,23 @@ fun HomeScreen(
         ) {
         // 1. Clean Greeting Header
         item {
-            Text(
-                text = "$greeting, ${profile.firstName}",
-                color = DiceInk,
-                fontSize = 24.sp,
-                fontFamily = SpaceGroteskFamily,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.3).sp
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "$greeting, ${profile.firstName}",
+                    color = DiceInk,
+                    fontSize = 24.sp,
+                    fontFamily = SpaceGroteskFamily,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.3).sp
+                )
+                if (profile.isDiceMember) {
+                    DiceTagChip(text = "DICE Member")
+                }
+            }
         }
 
         // 2. Quick Shortcuts (only 4 compact tiles)
@@ -318,10 +328,15 @@ private fun PinnedAnnouncementBanner(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                DiceTagChip(
-                    text = "PINNED NOTICE",
-                    backgroundColor = Color(0xFFFEE2E2)
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    DiceTagChip(
+                        text = "PINNED NOTICE",
+                        backgroundColor = Color(0xFFFEE2E2)
+                    )
+                    if (announcement.isMembersOnly) {
+                        DiceTagChip(text = "Members Only")
+                    }
+                }
                 Text(
                     text = "Read →",
                     color = DiceRed,

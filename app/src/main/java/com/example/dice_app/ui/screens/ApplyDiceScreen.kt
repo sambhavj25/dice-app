@@ -49,6 +49,8 @@ import com.example.dice_app.model.DiceApplication
 import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceCard
 import com.example.dice_app.ui.components.DiceTagChip
+import com.example.dice_app.ui.components.DiceWordmarkLogo
+import com.example.dice_app.ui.components.HazardBorderCard
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
@@ -133,7 +135,7 @@ fun ApplyDiceScreen(
         item {
             Column {
                 Text(
-                    text = "Apply to DICE",
+                    text = if (profile.isDiceMember) "DICE Member Hub" else "Apply to DICE",
                     color = DiceInk,
                     fontSize = 24.sp,
                     fontFamily = SpaceGroteskFamily,
@@ -142,13 +144,94 @@ fun ApplyDiceScreen(
                 )
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
-                    text = "Join Chitkara's interdisciplinary hardware & research labs",
+                    text = if (profile.isDiceMember) {
+                        "Verified lab member access · Exclusive notices, BOM & community"
+                    } else {
+                        "Join Chitkara's interdisciplinary hardware & research labs"
+                    },
                     color = DiceMuted,
                     fontSize = 13.sp
                 )
             }
         }
 
+        if (profile.isDiceMember) {
+            item {
+                HazardBorderCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    cornerRadius = 18.dp,
+                    borderWidth = 5.dp
+                ) {
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            DiceWordmarkLogo(
+                                onDarkSurface = true,
+                                modifier = Modifier.height(26.dp)
+                            )
+                            DiceTagChip(
+                                text = "ACTIVE MEMBER",
+                                backgroundColor = Color(0xFFDCFCE7)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "Welcome to DICE Lab, ${profile.firstName}",
+                            color = Color(0xFFFAF8F4),
+                            fontSize = 20.sp,
+                            fontFamily = SpaceGroteskFamily,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "${profile.memberTrack} · ${profile.department} (${profile.rollNumber})",
+                            color = Color(0xFFFACC15),
+                            fontSize = 12.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = onOpenWhatsAppQr,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF1E7E48),
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Text(
+                                text = "Open DICE WhatsApp Group QR →",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+            item {
+                DiceCard {
+                    Text(
+                        text = "Member Privileges Unlocked",
+                        color = DiceInk,
+                        fontSize = 16.sp,
+                        fontFamily = SpaceGroteskFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "• Exclusive DICE Members Only announcements & BOM notices\n• Internal hardware standups & mentor review schedules\n• Direct lab equipment & soldering bay access at Turing Block",
+                        color = DiceMuted,
+                        fontSize = 13.sp,
+                        lineHeight = 21.sp
+                    )
+                }
+            }
+        } else {
         item {
             ApplicationStatusCard(
                 status = application.status,
@@ -339,6 +422,7 @@ fun ApplyDiceScreen(
                     }
                 }
             }
+        }
         }
     }
 }

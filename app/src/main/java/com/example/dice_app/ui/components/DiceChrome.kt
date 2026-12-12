@@ -429,6 +429,9 @@ fun EventSummaryCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DiceTagChip(text = event.tag)
+                if (event.isMembersOnly) {
+                    DiceTagChip(text = "Members Only")
+                }
                 if (event.status == EventStatus.POSTPONED) {
                     DiceTagChip(text = "Postponed", backgroundColor = Color(0xFFFDE68A))
                 } else if (event.status == EventStatus.CANCELLED) {

@@ -294,6 +294,9 @@ private fun OfficialAnnouncementItemCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (announcement.isMembersOnly) {
+                        DiceTagChip(text = "Members Only")
+                    }
                     if (announcement.isPinned) {
                         DiceTagChip(text = "PINNED", backgroundColor = Color(0xFFFEE2E2))
                     }
