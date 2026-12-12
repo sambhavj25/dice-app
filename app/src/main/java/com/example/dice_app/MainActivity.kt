@@ -55,13 +55,16 @@ import com.example.dice_app.ui.components.DiceBottomBar
 import com.example.dice_app.ui.components.DiceIntroOverlay
 import com.example.dice_app.ui.components.DiceTab
 import com.example.dice_app.ui.components.DiceTopBar
+import com.example.dice_app.ui.screens.AboutDiceScreen
 import com.example.dice_app.ui.screens.AcademicDetailsStep
 import com.example.dice_app.ui.screens.AchievementDetailScreen
 import com.example.dice_app.ui.screens.AchievementsScreen
 import com.example.dice_app.ui.screens.AnnouncementDetailScreen
 import com.example.dice_app.ui.screens.AnnouncementsScreen
+import com.example.dice_app.ui.screens.AppPreferencesScreen
 import com.example.dice_app.ui.screens.ApplyDiceScreen
 import com.example.dice_app.ui.screens.CalendarScheduleScreen
+import com.example.dice_app.ui.screens.EditProfileScreen
 import com.example.dice_app.ui.screens.EventDetailScreen
 import com.example.dice_app.ui.screens.EventsScreen
 import com.example.dice_app.ui.screens.ExploreHubScreen
@@ -70,6 +73,8 @@ import com.example.dice_app.ui.screens.IdeaBoxScreen
 import com.example.dice_app.ui.screens.IdentityOtpStep
 import com.example.dice_app.ui.screens.InterestSelectionScreen
 import com.example.dice_app.ui.screens.LoginScreen
+import com.example.dice_app.ui.screens.ManageInterestsScreen
+import com.example.dice_app.ui.screens.MyEventPassesScreen
 import com.example.dice_app.ui.screens.NameInputStep
 import com.example.dice_app.ui.screens.NotificationsScreen
 import com.example.dice_app.ui.screens.OpportunitiesScreen
@@ -79,6 +84,7 @@ import com.example.dice_app.ui.screens.PastEventsArchiveScreen
 import com.example.dice_app.ui.screens.ProfileScreen
 import com.example.dice_app.ui.screens.ProjectsScreen
 import com.example.dice_app.ui.screens.RollAndEmailStep
+import com.example.dice_app.ui.screens.SavedItemsScreen
 import com.example.dice_app.ui.screens.SearchDiscoveryScreen
 import com.example.dice_app.ui.screens.WhatsAppQrScreen
 import com.example.dice_app.ui.theme.DiceBackground
@@ -267,6 +273,12 @@ private sealed interface DiceRoute {
     data object Calendar : DiceRoute
     data object IdeaBox : DiceRoute
     data object WhatsAppQr : DiceRoute
+    data object EditProfile : DiceRoute
+    data object ManageInterests : DiceRoute
+    data object EventPasses : DiceRoute
+    data object SavedItems : DiceRoute
+    data object AppPreferencesRoute : DiceRoute
+    data object AboutDice : DiceRoute
     data class Notifications(val openPrefs: Boolean = false) : DiceRoute
 }
 
@@ -492,44 +504,19 @@ fun DiceApp(
                                     profile = profile,
                                     applicationStatus = diceApplication.status,
                                     registeredEventsCount = profile.eventsRegistered + registeredEventIds.size,
-                                    registeredEvents = events.filter { it.id in registeredEventIds },
+                                    activePassesCount = registeredEventIds.size,
                                     savedEventsCount = bookmarkedEventIds.size,
                                     savedOpportunitiesCount = savedOpportunityIds.size,
                                     ideaSubmissionsCount = ideaSubmissions.size,
-                                    appPreferences = appPreferences,
-                                    onUpdateProfile = { fullName, dept, year, sem, club ->
-                                        AuthRepository.updatePermittedProfile(fullName, dept, year, sem, club)
-                                        val parts = fullName.trim().split(Regex("\\s+"))
-                                        val initials = parts.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "ST" }
-                                        val firstName = parts.firstOrNull() ?: fullName
-                                        onProfileChange(
-                                            profile.copy(
-                                                initials = initials,
-                                                name = fullName,
-                                                firstName = firstName,
-                                                program = "B.E. $dept",
-                                                department = dept,
-                                                academicYear = year,
-                                                semester = sem,
-                                                club = club,
-                                                badgeLabel = "$dept · $year"
-                                            )
-                                        )
-                                        scope.launch { snackbarHostState.showSnackbar("Profile updated") }
-                                    },
-                                    onUpdateInterests = { updatedInterests ->
-                                        AuthRepository.updateInterests(updatedInterests)
-                                        onProfileChange(profile.copy(interests = updatedInterests))
-                                        scope.launch { snackbarHostState.showSnackbar("Interests updated") }
-                                    },
-                                    onUpdateAppPreferences = { updatedPrefs ->
-                                        onAppPreferencesChange(updatedPrefs)
-                                    },
-                                    onOpenEvents = { switchTab(DiceTab.EVENTS) },
+                                    onOpenEditProfile = { push(DiceRoute.EditProfile) },
+                                    onOpenManageInterests = { push(DiceRoute.ManageInterests) },
+                                    onOpenEventPasses = { push(DiceRoute.EventPasses) },
+                                    onOpenSavedItems = { push(DiceRoute.SavedItems) },
+                                    onOpenAppPreferences = { push(DiceRoute.AppPreferencesRoute) },
+                                    onOpenAboutDice = { push(DiceRoute.AboutDice) },
                                     onOpenApplyDice = { switchTab(DiceTab.APPLY) },
                                     onOpenAchievements = { push(DiceRoute.AchievementsList) },
                                     onOpenCalendar = { push(DiceRoute.Calendar) },
-                                    onOpenOpportunities = { push(DiceRoute.OpportunitiesList) },
                                     onOpenIdeaBox = { push(DiceRoute.IdeaBox) },
                                     onOpenNotificationPrefs = { push(DiceRoute.Notifications(openPrefs = true)) },
                                     onSignOutClick = onSignOut
@@ -769,6 +756,76 @@ fun DiceApp(
                         }
                     )
                     DiceRoute.WhatsAppQr -> WhatsAppQrScreen(
+                        onBackClick = { pop() }
+                    )
+                    DiceRoute.EditProfile -> EditProfileScreen(
+                        profile = profile,
+                        onBackClick = { pop() },
+                        onSave = { fullName, dept, year, sem, club ->
+                            AuthRepository.updatePermittedProfile(fullName, dept, year, sem, club)
+                            val parts = fullName.trim().split(Regex("\\s+"))
+                            val initials = parts.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "ST" }
+                            val firstName = parts.firstOrNull() ?: fullName
+                            onProfileChange(
+                                profile.copy(
+                                    initials = initials,
+                                    name = fullName,
+                                    firstName = firstName,
+                                    program = "B.E. $dept",
+                                    department = dept,
+                                    academicYear = year,
+                                    semester = sem,
+                                    club = club,
+                                    badgeLabel = "$dept · $year"
+                                )
+                            )
+                            pop()
+                            scope.launch { snackbarHostState.showSnackbar("Profile updated") }
+                        }
+                    )
+                    DiceRoute.ManageInterests -> ManageInterestsScreen(
+                        currentInterests = profile.interests,
+                        onBackClick = { pop() },
+                        onSave = { updatedInterests ->
+                            AuthRepository.updateInterests(updatedInterests)
+                            onProfileChange(profile.copy(interests = updatedInterests))
+                            pop()
+                            scope.launch { snackbarHostState.showSnackbar("Interests updated") }
+                        }
+                    )
+                    DiceRoute.EventPasses -> MyEventPassesScreen(
+                        profile = profile,
+                        registeredEvents = events.filter { it.id in registeredEventIds },
+                        onBackClick = { pop() },
+                        onBrowseEvents = { switchTab(DiceTab.EVENTS) }
+                    )
+                    DiceRoute.SavedItems -> SavedItemsScreen(
+                        savedEvents = events.filter { it.id in bookmarkedEventIds },
+                        savedOpportunities = opportunities.filter { it.id in savedOpportunityIds },
+                        onBackClick = { pop() },
+                        onEventClick = { event -> push(DiceRoute.EventDetail(event.id)) },
+                        onUnsaveEvent = { event ->
+                            val next = bookmarkedEventIds - event.id
+                            bookmarkedEventIds = next
+                            repo.saveBookmarkedEventIds(next)
+                        },
+                        onOpportunityClick = { opp -> push(DiceRoute.OpportunityDetail(opp.id)) },
+                        onUnsaveOpportunity = { opp ->
+                            val next = savedOpportunityIds - opp.id
+                            savedOpportunityIds = next
+                            repo.saveSavedOpportunityIds(next)
+                        },
+                        onBrowseEvents = { switchTab(DiceTab.EVENTS) },
+                        onBrowseOpportunities = { push(DiceRoute.OpportunitiesList) }
+                    )
+                    DiceRoute.AppPreferencesRoute -> AppPreferencesScreen(
+                        appPreferences = appPreferences,
+                        onBackClick = { pop() },
+                        onUpdateAppPreferences = { updatedPrefs ->
+                            onAppPreferencesChange(updatedPrefs)
+                        }
+                    )
+                    DiceRoute.AboutDice -> AboutDiceScreen(
                         onBackClick = { pop() }
                     )
                     is DiceRoute.Notifications -> NotificationsScreen(
