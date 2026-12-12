@@ -92,7 +92,6 @@ import com.example.dice_app.ui.theme.DiceappTheme
 import kotlinx.coroutines.launch
 
 private val GPayEmphasizedDecel = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
-private val GPayFastOutLinearIn = CubicBezierEasing(0.3f, 0.0f, 1.0f, 1.0f)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -151,14 +150,14 @@ fun DiceAppRoot() {
                         val forward = targetState > initialState
                         if (forward) {
                             (slideInHorizontally(tween(240, easing = GPayEmphasizedDecel)) { (it * 0.12f).toInt() } +
-                                fadeIn(tween(170, delayMillis = 40, easing = GPayEmphasizedDecel))) togetherWith
+                                fadeIn(tween(200, easing = GPayEmphasizedDecel))) togetherWith
                                 (slideOutHorizontally(tween(240, easing = GPayEmphasizedDecel)) { -(it * 0.06f).toInt() } +
-                                    fadeOut(tween(90, easing = GPayFastOutLinearIn)))
+                                    fadeOut(tween(180, easing = GPayEmphasizedDecel)))
                         } else {
                             (slideInHorizontally(tween(240, easing = GPayEmphasizedDecel)) { -(it * 0.06f).toInt() } +
-                                fadeIn(tween(170, delayMillis = 40, easing = GPayEmphasizedDecel))) togetherWith
+                                fadeIn(tween(200, easing = GPayEmphasizedDecel))) togetherWith
                                 (slideOutHorizontally(tween(240, easing = GPayEmphasizedDecel)) { (it * 0.12f).toInt() } +
-                                    fadeOut(tween(90, easing = GPayFastOutLinearIn)))
+                                    fadeOut(tween(180, easing = GPayEmphasizedDecel)))
                         }.apply {
                             targetContentZIndex = if (forward) 1f else -1f
                         }
@@ -381,23 +380,23 @@ fun DiceApp(
                 when {
                     isPopping -> {
                         ((slideInHorizontally(tween(250, easing = GPayEmphasizedDecel)) { -(it * 0.06f).toInt() } +
-                            fadeIn(tween(180, delayMillis = 45, easing = GPayEmphasizedDecel))) togetherWith
+                            fadeIn(tween(160, easing = GPayEmphasizedDecel))) togetherWith
                             (slideOutHorizontally(tween(250, easing = GPayEmphasizedDecel)) { (it * 0.12f).toInt() } +
-                                fadeOut(tween(90, easing = GPayFastOutLinearIn)))).apply {
+                                fadeOut(tween(180, easing = GPayEmphasizedDecel)))).apply {
                             targetContentZIndex = -1f
                         }
                     }
                     isPushing -> {
                         ((slideInHorizontally(tween(250, easing = GPayEmphasizedDecel)) { (it * 0.12f).toInt() } +
-                            fadeIn(tween(180, delayMillis = 45, easing = GPayEmphasizedDecel))) togetherWith
+                            fadeIn(tween(200, easing = GPayEmphasizedDecel))) togetherWith
                             (slideOutHorizontally(tween(250, easing = GPayEmphasizedDecel)) { -(it * 0.06f).toInt() } +
-                                fadeOut(tween(90, easing = GPayFastOutLinearIn)))).apply {
+                                fadeOut(tween(200, easing = GPayEmphasizedDecel)))).apply {
                             targetContentZIndex = 1f
                         }
                     }
                     else -> {
-                        fadeIn(tween(150, delayMillis = 30, easing = GPayEmphasizedDecel)) togetherWith
-                            fadeOut(tween(75, easing = GPayFastOutLinearIn))
+                        fadeIn(tween(180, easing = GPayEmphasizedDecel)) togetherWith
+                            fadeOut(tween(150, easing = GPayEmphasizedDecel))
                     }
                 }
             },
@@ -429,9 +428,9 @@ fun DiceApp(
                                 .fillMaxSize()
                                 .padding(innerPadding),
                             transitionSpec = {
-                                (fadeIn(tween(150, delayMillis = 30, easing = GPayEmphasizedDecel)) +
-                                    scaleIn(initialScale = 0.99f, animationSpec = tween(150, delayMillis = 30, easing = GPayEmphasizedDecel))) togetherWith
-                                    fadeOut(tween(75, easing = GPayFastOutLinearIn))
+                                (fadeIn(tween(180, easing = GPayEmphasizedDecel)) +
+                                    scaleIn(initialScale = 0.992f, animationSpec = tween(180, easing = GPayEmphasizedDecel))) togetherWith
+                                    fadeOut(tween(150, easing = GPayEmphasizedDecel))
                             },
                             label = "DiceTabTransition"
                         ) { tab ->
