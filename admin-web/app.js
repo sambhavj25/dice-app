@@ -2898,10 +2898,10 @@ async function fetchDiceMemberSystem() {
   if (!sb) return;
   clearAlert(membersAlertEl);
 
-  const [{ data: apps, error: appsErr }, { data: roster, error: rosterErr }, { data: profiles }] = await Promise.all([
+  const [{ data: apps, error: appsErr }, { data: roster, error: rosterErr }, { data: profiles, error: profErr }] = await Promise.all([
     sb.from("dice_applications").select("*").order("updated_at", { ascending: false }),
     sb.rpc("get_registered_students"),
-    sb.from("profiles").select("id, email, full_name, roll_number, branch, semester, residence_type"),
+    sb.from("profiles").select("id, email, full_name, roll_number, department, semester, residence_type"),
   ]);
 
   if (appsErr) {
@@ -2916,6 +2916,12 @@ async function fetchDiceMemberSystem() {
   if (!rosterErr && Array.isArray(roster)) {
     allRegisteredStudents = roster;
   } else {
+    if (rosterErr) {
+      showAlert(membersAlertEl, `Roster RPC note: ${rosterErr.message} (Run 016_clean_dice_members_roster.sql in Supabase SQL Editor)`, true);
+    }
+    if (profErr) {
+      showAlert(membersAlertEl, `Failed to load profiles: ${profErr.message}`, true);
+    }
     // Fallback if 016_clean_dice_members_roster.sql hasn't been run yet
     const { data: members } = await sb.from("dice_members").select("*").order("created_at", { ascending: false });
     const memberByEmail = Object.fromEntries((members || []).map((m) => [(m.email || "").toLowerCase(), m]));
@@ -2929,7 +2935,7 @@ async function fetchDiceMemberSystem() {
         email,
         full_name: p.full_name || "",
         roll_number: p.roll_number || "",
-        branch: p.branch || "",
+        branch: p.department || "",
         semester: p.semester || "",
         residence_type: p.residence_type || "",
         is_dice_member: !!dm,

@@ -26,7 +26,7 @@ returns table (
 )
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, auth
 as $$
 begin
   if not public.is_admin() then
@@ -36,10 +36,10 @@ begin
   return query
   select
     u.id as user_id,
-    lower(coalesce(nullif(trim(p.email), ''), u.email, '')) as email,
+    lower(coalesce(nullif(trim(p.email), ''), u.email::text, '')) as email,
     coalesce(p.full_name, '') as full_name,
     coalesce(p.roll_number, '') as roll_number,
-    coalesce(p.branch, '') as branch,
+    coalesce(p.department, '') as branch,
     coalesce(p.semester, '') as semester,
     coalesce(p.residence_type, '') as residence_type,
     (dm.email is not null) as is_dice_member,
@@ -49,7 +49,7 @@ begin
     u.created_at as registered_at
   from auth.users u
   left join public.profiles p on p.id = u.id
-  left join public.dice_members dm on lower(dm.email) = lower(coalesce(nullif(trim(p.email), ''), u.email, ''))
+  left join public.dice_members dm on lower(dm.email) = lower(coalesce(nullif(trim(p.email), ''), u.email::text, ''))
   order by (dm.email is not null) desc, u.created_at desc;
 end;
 $$;
