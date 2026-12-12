@@ -87,6 +87,7 @@
         <div class="nav-strip-inner">
           <button class="tab active" data-tab="overview">Overview</button>
           <button class="tab hidden" id="tab-btn-announcements" data-tab="announcements">Announcements</button>
+          <button class="tab hidden" id="tab-btn-events" data-tab="events">Events</button>
           <button class="tab hidden" id="tab-btn-admins" data-tab="admins">Admin Accounts</button>
         </div>
       </nav>
@@ -346,6 +347,150 @@
                 <button type="button" class="filter-pill" data-filter="ARCHIVED">Archived</button>
               </div>
               <div id="ann-list" class="stack"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- EVENT MANAGEMENT TAB -->
+      <section id="tab-events" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">03 · Events &amp; Archive</span>
+            <h2>Event Management</h2>
+          </div>
+          <div class="btn-row">
+            <button id="evt-new-btn" type="button" class="btn-secondary">New Event</button>
+            <button id="refresh-evts-btn" type="button" class="btn-secondary">Refresh</button>
+          </div>
+        </div>
+
+        <div id="evt-alert" class="alert hidden"></div>
+
+        <div class="grid-2" style="align-items: start;">
+          <!-- Create / Edit Event Form -->
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow" id="evt-editor-mode">Create</span>
+              <span class="mono muted" id="evt-editing-id">New Event</span>
+            </div>
+            <h3 id="evt-editor-title">Create Event</h3>
+
+            <form id="evt-form" class="form">
+              <input type="hidden" id="evt-id" />
+              <label>Event Title
+                <input type="text" id="evt-title" placeholder="Event title" required />
+              </label>
+
+              <div class="row-2">
+                <label>Category
+                  <select id="evt-category">
+                    <option value="WORKSHOP">Workshop</option>
+                    <option value="HACKATHON">Hackathon</option>
+                    <option value="SEMINAR">Seminar</option>
+                  </select>
+                </label>
+                <label>Event Status
+                  <select id="evt-status">
+                    <option value="UPCOMING">Upcoming</option>
+                    <option value="POSTPONED">Postponed</option>
+                    <option value="CANCELLED">Cancelled</option>
+                    <option value="PAST">Past Archive</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="row-2">
+                <label>Date Label
+                  <input type="text" id="evt-date" placeholder="18 Dec" required />
+                </label>
+                <label>Time Label
+                  <input type="text" id="evt-time" placeholder="10:00 AM" required />
+                </label>
+              </div>
+
+              <div class="row-2">
+                <label>Venue
+                  <input type="text" id="evt-venue" placeholder="Turing Block, Lab 204" required />
+                </label>
+                <label>Organizer
+                  <input type="text" id="evt-organizer" placeholder="DICE · CUIET" value="DICE · CUIET" required />
+                </label>
+              </div>
+
+              <div class="row-2">
+                <label>External Registration Link
+                  <input type="url" id="evt-reg-url" placeholder="https://forms.gle/..." />
+                </label>
+                <label>Registration Deadline
+                  <input type="text" id="evt-reg-deadline" placeholder="Register by 16 Dec · 6:00 PM" />
+                </label>
+              </div>
+
+              <label>Description &amp; Recap
+                <textarea id="evt-desc" rows="4" placeholder="Event details, prerequisites, or past recap summary..." required></textarea>
+              </label>
+
+              <div class="row-2">
+                <label>Status Note (if Postponed / Cancelled)
+                  <input type="text" id="evt-status-note" placeholder="Optional reason or new date" />
+                </label>
+                <label>Schedule Publication (Optional)
+                  <input type="datetime-local" id="evt-schedule-at" />
+                </label>
+              </div>
+
+              <label>Upload Event Poster (Supabase Storage)
+                <input type="file" id="evt-poster-file" accept="image/*" />
+              </label>
+              <label>Or Poster Image URL
+                <input type="url" id="evt-poster-url" placeholder="https://.../event-media/..." />
+              </label>
+
+              <div class="stack" style="gap: 8px; padding: 10px 12px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius);">
+                <label class="check-row">
+                  <input type="checkbox" id="evt-featured" />
+                  <span>Feature this event on Home Dashboard</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="evt-members-only" />
+                  <span>DICE Members Only (Lab Hub exclusive)</span>
+                </label>
+              </div>
+
+              <div class="btn-row" style="margin-top: 4px;">
+                <button type="submit" class="btn-primary">Publish Event</button>
+                <button type="button" id="evt-schedule-btn" class="btn-secondary">Schedule</button>
+                <button type="button" id="evt-draft-btn" class="btn-secondary">Save Draft</button>
+                <button type="button" id="evt-reset-btn" class="btn-secondary hidden">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Events Directory + Feedback Review -->
+          <div class="stack">
+            <div class="card">
+              <div class="card-header">
+                <span class="eyebrow-dark">Events Directory</span>
+                <span class="mono muted" id="evt-count-badge">0 Total</span>
+              </div>
+              <div class="filter-bar" id="evt-filter-bar">
+                <button type="button" class="filter-pill active" data-filter="UPCOMING">Upcoming</button>
+                <button type="button" class="filter-pill" data-filter="ALERTS">Postponed / Cancelled</button>
+                <button type="button" class="filter-pill" data-filter="PAST">Past Archive</button>
+                <button type="button" class="filter-pill" data-filter="SCHEDULED">Scheduled / Drafts</button>
+                <button type="button" class="filter-pill" data-filter="ALL">All</button>
+              </div>
+              <div id="evt-list" class="stack"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="eyebrow-yellow">Student Ratings</span>
+                <span class="mono muted" id="evt-feedback-badge">0 Reviews</span>
+              </div>
+              <h3>Event Feedback Review</h3>
+              <div id="evt-feedback-list" class="stack"></div>
             </div>
           </div>
         </div>

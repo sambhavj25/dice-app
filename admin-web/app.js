@@ -39,6 +39,9 @@ let adminDirectory = [];
 let allAnnouncements = [];
 let annFilter = "ALL";
 let annPreviewObjectUrl = null;
+let allEvents = [];
+let allEventFeedbacks = [];
+let evtFilter = "UPCOMING";
 
 const authGate = document.getElementById("auth-gate");
 const adminShell = document.getElementById("admin-shell");
@@ -70,7 +73,7 @@ document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
   const target = btn.dataset.tab;
   if (target === "admins" && currentAdmin?.role !== "SUPER_ADMIN") return;
-  if (target === "announcements" && currentAdmin?.role === "REVIEWER") return;
+  if ((target === "announcements" || target === "events") && currentAdmin?.role === "REVIEWER") return;
   document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
@@ -145,7 +148,7 @@ async function loadAndVerifyAdminSession() {
 
   currentAdmin = adminRow;
   showAdminShell();
-  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements()]);
+  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents()]);
 }
 
 function showAuthGate(errorMessage = null) {
@@ -178,10 +181,13 @@ function showAdminShell() {
   // Role-based UI gating
   const adminsTabBtn = document.getElementById("tab-btn-admins");
   const annsTabBtn = document.getElementById("tab-btn-announcements");
+  const evtsTabBtn = document.getElementById("tab-btn-events");
   if (currentAdmin.role === "SUPER_ADMIN" || currentAdmin.role === "CONTENT_ADMIN") {
     annsTabBtn.classList.remove("hidden");
+    evtsTabBtn.classList.remove("hidden");
   } else {
     annsTabBtn.classList.add("hidden");
+    evtsTabBtn.classList.add("hidden");
   }
   if (currentAdmin.role === "SUPER_ADMIN") {
     adminsTabBtn.classList.remove("hidden");
@@ -673,7 +679,7 @@ function resetAnnouncementForm() {
   renderAnnouncementPreview();
 }
 
-async function uploadPosterIfSelected(fileInputId, existingUrl) {
+async function uploadImageToBucket(fileInputId, bucketName, existingUrl) {
   const fileInput = document.getElementById(fileInputId);
   const file = fileInput?.files?.[0];
   if (!file) return existingUrl;
@@ -682,13 +688,13 @@ async function uploadPosterIfSelected(fileInputId, existingUrl) {
   const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "");
   const path = `posters/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const { error: uploadError } = await sb.storage
-    .from("announcement-posters")
+    .from(bucketName)
     .upload(path, file, { upsert: true });
 
   if (uploadError) {
     throw new Error(`Poster upload failed: ${uploadError.message}`);
   }
-  const { data } = sb.storage.from("announcement-posters").getPublicUrl(path);
+  const { data } = sb.storage.from(bucketName).getPublicUrl(path);
   return data.publicUrl;
 }
 
@@ -715,7 +721,7 @@ async function saveAnnouncement(targetStatus) {
     const existingId = document.getElementById("ann-id").value.trim();
     const id = existingId || `ann-${Date.now()}`;
     const manualPosterUrl = document.getElementById("ann-poster-url").value.trim();
-    const posterUrl = await uploadPosterIfSelected("ann-poster-file", manualPosterUrl);
+    const posterUrl = await uploadImageToBucket("ann-poster-file", "announcement-posters", manualPosterUrl);
     const isPinned = document.getElementById("ann-pinned").checked;
     const isMembersOnly = document.getElementById("ann-members-only").checked;
     const notifyOnPublish = document.getElementById("ann-notify").checked;
@@ -889,6 +895,303 @@ document.getElementById("ann-poster-file").addEventListener("change", (e) => {
     annPreviewObjectUrl = URL.createObjectURL(file);
   }
   renderAnnouncementPreview();
+});
+
+// =============================================================================
+// EVENT MANAGEMENT & FEEDBACK REVIEW
+// =============================================================================
+const evtAlertEl = document.getElementById("evt-alert");
+
+async function fetchEvents() {
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+  const [{ data: eventsData, error: evtErr }, { data: feedbackData }] = await Promise.all([
+    sb.from("events").select("*").order("is_featured", { ascending: false }).order("created_at", { ascending: false }),
+    sb.from("event_feedbacks").select("*").order("created_at", { ascending: false })
+  ]);
+
+  if (evtErr) {
+    showAlert(evtAlertEl, `Failed to load events: ${evtErr.message}`, true);
+    return;
+  }
+  allEvents = eventsData || [];
+  allEventFeedbacks = feedbackData || [];
+  renderEventsList();
+  renderEventFeedbacks();
+}
+
+function renderEventsList() {
+  const filtered = allEvents.filter((e) => {
+    const pub = e.publish_status || "PUBLISHED";
+    if (evtFilter === "SCHEDULED") return pub === "DRAFT" || pub === "SCHEDULED";
+    if (evtFilter === "ALERTS") return pub === "PUBLISHED" && (e.status === "POSTPONED" || e.status === "CANCELLED");
+    if (evtFilter === "PAST") return pub === "PUBLISHED" && e.status === "PAST";
+    if (evtFilter === "UPCOMING") return pub === "PUBLISHED" && e.status === "UPCOMING";
+    return true;
+  });
+
+  document.getElementById("evt-count-badge").textContent = `${filtered.length} Shown · ${allEvents.length} Total`;
+  const container = document.getElementById("evt-list");
+  if (!filtered.length) {
+    container.innerHTML = `<div class="muted" style="font-size:13px;">No events match this filter.</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.slice(0, 30).map((e) => {
+    const pub = e.publish_status || "PUBLISHED";
+    const statusBadge = e.status === "UPCOMING"
+      ? `<span class="tag accepted">Upcoming</span>`
+      : e.status === "POSTPONED"
+      ? `<span class="tag role-content">Postponed</span>`
+      : e.status === "CANCELLED"
+      ? `<span class="tag rejected">Cancelled</span>`
+      : `<span class="tag">Past Archive</span>`;
+    const pubBadge = pub !== "PUBLISHED" ? `<span class="tag role-super">${escapeHtml(pub)}</span>` : "";
+    const featBadge = e.is_featured ? `<span class="tag role-content">Featured</span>` : "";
+    const memBadge = e.is_members_only ? `<span class="tag role-super">Members Only</span>` : "";
+
+    return `
+      <div class="admin-row" style="flex-direction:column;align-items:stretch;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span class="tag">${escapeHtml(e.category)}</span>
+            ${statusBadge}
+            ${pubBadge}
+            ${featBadge}
+            ${memBadge}
+          </div>
+          <span class="mono muted" style="font-size:11px;">${escapeHtml(e.date_label)}${e.time_label ? " · " + escapeHtml(e.time_label) : ""}</span>
+        </div>
+        <div>
+          <strong style="font-size:15px;">${escapeHtml(e.title)}</strong>
+          <div class="muted" style="font-size:12px;margin-top:2px;">${escapeHtml(e.venue)} · ${escapeHtml(e.organizer)}</div>
+          ${e.status_note ? `<div class="mono" style="font-size:11px;color:var(--primary);margin-top:4px;">Note: ${escapeHtml(e.status_note)}</div>` : ""}
+        </div>
+        <div class="admin-actions">
+          <button type="button" class="btn-secondary" onclick="window.editEvent('${escapeHtml(e.id)}')">Edit</button>
+          <button type="button" class="btn-secondary" onclick="window.toggleEventFeatured('${escapeHtml(e.id)}', ${!e.is_featured})">${e.is_featured ? "Unfeature" : "Feature"}</button>
+          ${e.status !== "POSTPONED" && e.status !== "PAST" ? `<button type="button" class="btn-secondary" onclick="window.updateEventStatus('${escapeHtml(e.id)}', 'POSTPONED')">Postpone</button>` : ""}
+          ${e.status !== "CANCELLED" && e.status !== "PAST" ? `<button type="button" class="btn-danger" onclick="window.updateEventStatus('${escapeHtml(e.id)}', 'CANCELLED')">Cancel</button>` : ""}
+          ${e.status !== "PAST" ? `<button type="button" class="btn-secondary" onclick="window.updateEventStatus('${escapeHtml(e.id)}', 'PAST')">Archive</button>` : ""}
+          <button type="button" class="btn-danger" onclick="window.deleteEvent('${escapeHtml(e.id)}')">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderEventFeedbacks() {
+  const badge = document.getElementById("evt-feedback-badge");
+  const container = document.getElementById("evt-feedback-list");
+  badge.textContent = `${allEventFeedbacks.length} Review${allEventFeedbacks.length === 1 ? "" : "s"}`;
+
+  if (!allEventFeedbacks.length) {
+    container.innerHTML = `<div class="muted" style="font-size:13px;">No student event ratings submitted yet.</div>`;
+    return;
+  }
+
+  const evtMap = {};
+  allEvents.forEach((e) => { evtMap[e.id] = e.title; });
+
+  container.innerHTML = allEventFeedbacks.slice(0, 20).map((fb) => {
+    const stars = "★".repeat(fb.rating || 5) + "☆".repeat(Math.max(0, 5 - (fb.rating || 5)));
+    return `
+      <div class="admin-row" style="flex-direction:column;align-items:stretch;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <strong style="font-size:13px;">${escapeHtml(evtMap[fb.event_id] || fb.event_id)}</strong>
+          <span class="tag role-content">${stars} (${fb.rating}/5)</span>
+        </div>
+        <div class="muted" style="font-size:13px;">${escapeHtml(fb.comment || "No written comment.")}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function resetEventForm() {
+  document.getElementById("evt-form").reset();
+  document.getElementById("evt-id").value = "";
+  document.getElementById("evt-organizer").value = "DICE · CUIET";
+  document.getElementById("evt-editor-mode").textContent = "Create";
+  document.getElementById("evt-editor-title").textContent = "Create Event";
+  document.getElementById("evt-editing-id").textContent = "New Event";
+  document.getElementById("evt-reset-btn").classList.add("hidden");
+}
+
+async function saveEvent(publishStatus) {
+  clearAlert(evtAlertEl);
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+
+  const title = document.getElementById("evt-title").value.trim();
+  const dateLabel = document.getElementById("evt-date").value.trim();
+  const timeLabel = document.getElementById("evt-time").value.trim();
+  const venue = document.getElementById("evt-venue").value.trim();
+  const organizer = document.getElementById("evt-organizer").value.trim() || "DICE · CUIET";
+  const description = document.getElementById("evt-desc").value.trim();
+  if (!title || !dateLabel || !timeLabel || !venue || !description) {
+    showAlert(evtAlertEl, "Title, date, time, venue, and description are required.", true);
+    return;
+  }
+
+  const scheduleRaw = document.getElementById("evt-schedule-at").value;
+  if (publishStatus === "SCHEDULED" && !scheduleRaw) {
+    showAlert(evtAlertEl, "Select a date & time to schedule event publication.", true);
+    return;
+  }
+
+  try {
+    const existingId = document.getElementById("evt-id").value.trim();
+    const id = existingId || `evt-${Date.now()}`;
+    const manualPoster = document.getElementById("evt-poster-url").value.trim();
+    const posterUrl = await uploadImageToBucket("evt-poster-file", "event-media", manualPoster);
+    const status = document.getElementById("evt-status").value;
+    const isFeatured = document.getElementById("evt-featured").checked;
+    const isMembersOnly = document.getElementById("evt-members-only").checked;
+
+    const payload = {
+      id,
+      title,
+      description,
+      category: document.getElementById("evt-category").value,
+      status,
+      date_label: dateLabel,
+      time_label: timeLabel,
+      venue,
+      organizer,
+      registration_url: document.getElementById("evt-reg-url").value.trim(),
+      registration_deadline: document.getElementById("evt-reg-deadline").value.trim() || "Open until seats fill",
+      is_featured: isFeatured,
+      is_members_only: isMembersOnly,
+      poster_url: posterUrl || null,
+      publish_status: publishStatus,
+      scheduled_at: publishStatus === "SCHEDULED" ? new Date(scheduleRaw).toISOString() : null,
+      status_note: document.getElementById("evt-status-note").value.trim()
+    };
+
+    const { error } = await sb.from("events").upsert(payload);
+    if (error) {
+      showAlert(evtAlertEl, `Save failed: ${error.message}`, true);
+      return;
+    }
+
+    if (publishStatus === "PUBLISHED" && !existingId && status === "UPCOMING") {
+      await sb.from("notifications").upsert({
+        id: `not-${id}`,
+        title: `New Event: ${title}`,
+        body: `${dateLabel} · ${timeLabel} at ${venue}`,
+        type: "EVENT",
+        target_id: id,
+        timestamp_label: "Just now",
+        is_members_only: isMembersOnly
+      });
+    }
+
+    showAlert(
+      evtAlertEl,
+      publishStatus === "DRAFT" ? "Event saved as draft." : publishStatus === "SCHEDULED" ? "Event publication scheduled." : "Event published!",
+      false
+    );
+    resetEventForm();
+    await Promise.all([fetchEvents(), fetchOverviewData()]);
+  } catch (err) {
+    showAlert(evtAlertEl, err.message || "Unexpected error saving event.", true);
+  }
+}
+
+window.editEvent = (id) => {
+  const e = allEvents.find((item) => item.id === id);
+  if (!e) return;
+  document.getElementById("evt-id").value = e.id;
+  document.getElementById("evt-title").value = e.title || "";
+  document.getElementById("evt-category").value = e.category || "WORKSHOP";
+  document.getElementById("evt-status").value = e.status || "UPCOMING";
+  document.getElementById("evt-date").value = e.date_label || "";
+  document.getElementById("evt-time").value = e.time_label || "";
+  document.getElementById("evt-venue").value = e.venue || "";
+  document.getElementById("evt-organizer").value = e.organizer || "DICE · CUIET";
+  document.getElementById("evt-reg-url").value = e.registration_url || "";
+  document.getElementById("evt-reg-deadline").value = e.registration_deadline || "";
+  document.getElementById("evt-desc").value = e.description || "";
+  document.getElementById("evt-status-note").value = e.status_note || "";
+  document.getElementById("evt-poster-url").value = e.poster_url || "";
+  document.getElementById("evt-featured").checked = Boolean(e.is_featured);
+  document.getElementById("evt-members-only").checked = Boolean(e.is_members_only);
+  if (e.scheduled_at) {
+    const dt = new Date(e.scheduled_at);
+    document.getElementById("evt-schedule-at").value = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  } else {
+    document.getElementById("evt-schedule-at").value = "";
+  }
+  document.getElementById("evt-editor-mode").textContent = "Edit";
+  document.getElementById("evt-editor-title").textContent = "Edit Event";
+  document.getElementById("evt-editing-id").textContent = e.id;
+  document.getElementById("evt-reset-btn").classList.remove("hidden");
+  document.getElementById("tab-events").scrollIntoView({ behavior: "smooth" });
+};
+
+window.toggleEventFeatured = async (id, nextFeatured) => {
+  const { error } = await window.diceSupabase.from("events").update({ is_featured: nextFeatured }).eq("id", id);
+  if (error) showAlert(evtAlertEl, error.message, true);
+  else await fetchEvents();
+};
+
+window.updateEventStatus = async (id, nextStatus) => {
+  const item = allEvents.find((e) => e.id === id);
+  let statusNote = item?.status_note || "";
+  if (nextStatus === "POSTPONED" || nextStatus === "CANCELLED") {
+    const note = window.prompt(`Optional note for ${nextStatus.toLowerCase()} event "${item?.title || id}":`, statusNote);
+    if (note === null) return;
+    statusNote = note.trim();
+  }
+  const { error } = await window.diceSupabase
+    .from("events")
+    .update({ status: nextStatus, status_note: statusNote })
+    .eq("id", id);
+  if (error) {
+    showAlert(evtAlertEl, error.message, true);
+    return;
+  }
+  if ((nextStatus === "POSTPONED" || nextStatus === "CANCELLED") && item) {
+    await window.diceSupabase.from("notifications").upsert({
+      id: `not-alert-${id}-${Date.now()}`,
+      title: `Event ${nextStatus === "CANCELLED" ? "Cancelled" : "Postponed"}: ${item.title}`,
+      body: statusNote || `${item.date_label} at ${item.venue}`,
+      type: "ALERT",
+      target_id: id,
+      timestamp_label: "Just now",
+      is_members_only: Boolean(item.is_members_only)
+    });
+  }
+  showAlert(evtAlertEl, `Event status updated to ${nextStatus}.`, false);
+  await Promise.all([fetchEvents(), fetchOverviewData()]);
+};
+
+window.deleteEvent = async (id) => {
+  const { error } = await window.diceSupabase.from("events").delete().eq("id", id);
+  if (error) showAlert(evtAlertEl, error.message, true);
+  else {
+    showAlert(evtAlertEl, "Event deleted.", false);
+    await Promise.all([fetchEvents(), fetchOverviewData()]);
+  }
+};
+
+document.getElementById("evt-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  saveEvent("PUBLISHED");
+});
+document.getElementById("evt-draft-btn").addEventListener("click", () => saveEvent("DRAFT"));
+document.getElementById("evt-schedule-btn").addEventListener("click", () => saveEvent("SCHEDULED"));
+document.getElementById("evt-reset-btn").addEventListener("click", resetEventForm);
+document.getElementById("evt-new-btn").addEventListener("click", resetEventForm);
+document.getElementById("refresh-evts-btn").addEventListener("click", fetchEvents);
+
+document.querySelectorAll("#evt-filter-bar .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#evt-filter-bar .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    evtFilter = pill.dataset.filter;
+    renderEventsList();
+  });
 });
 
 // Boot
