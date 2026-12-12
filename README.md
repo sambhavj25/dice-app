@@ -60,10 +60,12 @@ Built around the same tactile visual identity as the physical DICE campus worksp
 | **Boot Intro & Branding** | Signature 3D isometric DICE cube & wordmark boot animation, custom adaptive launcher icon, and `HazardBorderCard` poster frames |
 | **Auth & Onboarding** | Multi-step `@chitkara.edu.in` login/signup, verification flow, academic setup (`CSE`, `CSE-AIML`, `CSE-AIFT`, `ECE`, `ME`), and interest picker |
 | **Home & Explore Hub** | Focused Home feed (pinned notices, upcoming events, recommended opportunities) paired with a clean **Explore** hub for secondary modules |
-| **Events & Past Archive** | Category filters (*Workshops*, *Hackathons*, *Seminars*), Google Calendar export, bookmarks, reminders, ratings, and bundled photo lightboxes |
+| **Events & Past Archive** | Category filters (*Workshops*, *Hackathons*, *Seminars*), Google Calendar export, **Event Passes**, bookmarks, reminders, ratings, and swipeable/zoomable photo galleries |
 | **Announcements & Alerts** | Pinned & priority badges, read/unread state, official dark hazard-bordered poster banners, and notification inbox with granular preferences |
 | **Apply & WhatsApp QR** | Dropdown selectors for Branch, Semester (`1–8`), and **10 Lab Tracks**, live application status, and dedicated scan-ready **DICE WhatsApp Group QR** page |
-| **IdeaBox & Discovery** | Submit ideas/feedback with status tracking (*Received*, *Under Review*, *Accepted*, *Declined*) + Universal Search across all content types |
+| **IdeaBox & Discovery** | Submit ideas/feedback with status tracking (*Received*, *Under Review*, *Accepted*, *Declined*) + Universal Search with compact Date & Sort dropdowns |
+| **Profile & Dark Mode** | Full-screen sub-pages (*Edit Profile*, *Manage Interests*, *My Event Passes*, *Saved Items*, *App Preferences*, *About DICE*) and **Obsidian Dark Mode** |
+| **Persistence & Polish** | `DiceRepository` local `SharedPreferences` persistence, `PullToRefreshBox` + shimmer skeletons, actionable empty states, `imePadding()`, Share actions, and haptics |
 
 ---
 
@@ -87,7 +89,13 @@ Top-level navigation uses a persistent `DiceTopBar` + `DiceBottomBar` shell with
 | `DiceRoute.Calendar` | `CalendarScheduleScreen` | Monthly calendar view, saved events & personal schedule |
 | `DiceRoute.IdeaBox` | `IdeaBoxScreen` | Submit ideas/feedback & track review status |
 | `DiceRoute.WhatsAppQr` | `WhatsAppQrScreen` | Scan-ready DICE WhatsApp group QR code & join guide |
-| `DiceRoute.Search` | `SearchDiscoveryScreen` | Universal search with category & sort filters |
+| `DiceRoute.EditProfile` | `EditProfileScreen` | Full-screen editor for permitted student profile fields |
+| `DiceRoute.ManageInterests` | `ManageInterestsScreen` | Full-screen domain interest selector |
+| `DiceRoute.EventPasses` | `MyEventPassesScreen` | Registered event passes with scannable `EventPassDialog` |
+| `DiceRoute.SavedItems` | `SavedItemsScreen` | Filterable list of saved events & opportunities |
+| `DiceRoute.AppPreferencesRoute` | `AppPreferencesScreen` | Intro animation, Quick Nav & Obsidian Dark Mode toggles |
+| `DiceRoute.AboutDice` | `AboutDiceScreen` | DICE mission, campus lab spaces & official website link |
+| `DiceRoute.Search` | `SearchDiscoveryScreen` | Universal search with category, date & sort filters |
 | `DiceRoute.Notifications` | `NotificationsScreen` | In-app notification inbox & alert preferences |
 
 ---
@@ -95,7 +103,7 @@ Top-level navigation uses a persistent `DiceTopBar` + `DiceBottomBar` shell with
 ## Design System & Performance
 
 - **Typography**: Bundled `Space Grotesk` (Bold/SemiBold headings) and `Plus Jakarta Sans` (body copy) in `res/font/`.
-- **Visual Language**: Warm stone canvas (`#FAF8F4`), obsidian cards (`#111113`), DICE crimson (`#C81E1E` / `#DC2626`), and cached `drawWithCache` diagonal hazard-stripe paths (`HazardStripeBar` & `HazardBorderCard`).
+- **Visual Language**: Light stone canvas (`#F9F9F8`) + **Obsidian / Carbon Zinc Dark Mode** (`#0D0D10` / `#16161A`), DICE crimson (`#B91C1C` / `#EF4444`), and cached `drawWithCache` diagonal hazard-stripe paths (`HazardStripeBar` & `HazardBorderCard`).
 - **Smooth Transitions**: Hardware-accelerated `AnimatedContent` with `CubicBezierEasing` parallax push/pop (`targetContentZIndex` ordering) and zero `Scaffold` padding jumps between tabs and detail routes.
 - **Offline-Ready Assets**: All 14 real event/achievement photos are bundled in `res/drawable-nodpi/` for instant rendering with zero network latency.
 
@@ -109,18 +117,20 @@ dice-app/
 │   ├── src/main/
 │   │   ├── java/com/example/dice_app/
 │   │   │   ├── auth/           # AuthRepository (session, profile & preferences persistence)
+│   │   │   ├── data/           # DiceRepository & LocalDiceRepository (swappable backend contract)
 │   │   │   ├── model/          # DiceModels.kt (data classes, enums & real DICE data)
 │   │   │   ├── notifications/  # DiceNotificationHelper.kt (local push alerts)
 │   │   │   ├── ui/
-│   │   │   │   ├── components/ # DiceChrome, HazardBorderCard, DiceIntroOverlay, OnboardingScaffold
-│   │   │   │   ├── screens/    # All 19+ Compose screens
-│   │   │   │   └── theme/      # Color.kt, Type.kt, Theme.kt
+│   │   │   │   ├── components/ # DiceChrome, HazardBorderCard, PhotoLightboxDialog, EventPassDialog, DiceSkeletons
+│   │   │   │   ├── screens/    # All 25+ Compose screens & Profile sub-pages
+│   │   │   │   └── theme/      # Color.kt (Light & Obsidian Dark), Type.kt, Theme.kt
 │   │   │   └── MainActivity.kt # Root auth/onboarding flow, back stack & route transitions
 │   │   └── res/
 │   │       ├── drawable/       # Adaptive icon, vector DICE logos (light & dark)
 │   │       ├── drawable-nodpi/ # Bundled achievement/event photos & launcher logo PNG
 │   │       ├── font/           # Space Grotesk & Plus Jakarta Sans
 │   │       └── values/         # strings.xml ("DICE"), themes.xml
+│   ├── src/test/               # Unit tests (DiceRepositoryTest)
 │   └── build.gradle.kts
 ├── admin-web/                  # Companion web admin panel prototype (HTML/CSS/JS)
 └── gradle/libs.versions.toml   # Dependency version catalog
@@ -139,6 +149,9 @@ dice-app/
 git clone https://github.com/sambhavj25/dice-app.git
 cd dice-app
 
+# Run JVM unit tests
+.\gradlew.bat testDebugUnitTest
+
 # Build debug APK
 .\gradlew.bat assembleDebug
 
@@ -150,20 +163,21 @@ cd dice-app
 
 ## Backend Integration (Supabase)
 
-Frontend state and UI workflows are complete and decoupled behind [`AuthRepository.kt`](./app/src/main/java/com/example/dice_app/auth/AuthRepository.kt) and [`DiceModels.kt`](./app/src/main/java/com/example/dice_app/model/DiceModels.kt).
+Frontend state and UI workflows are complete and decoupled behind [`DiceRepository.kt`](./app/src/main/java/com/example/dice_app/data/DiceRepository.kt), [`AuthRepository.kt`](./app/src/main/java/com/example/dice_app/auth/AuthRepository.kt), and [`DiceModels.kt`](./app/src/main/java/com/example/dice_app/model/DiceModels.kt).
 
 To connect your Supabase project:
-1. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `app/src/main/java/com/example/dice_app/auth/AuthRepository.kt`.
-2. Configure `@chitkara.edu.in` domain enforcement, Postgres tables, RLS policies, and Storage buckets (`event-media`, `achievements-media`, `announcement-posters`, `community-assets`).
+1. Implement `SupabaseDiceRepository : DiceRepository` and assign it to `DiceRepositoryProvider.current` (replacing all hardcoded `DiceSampleData` in one place).
+2. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `app/src/main/java/com/example/dice_app/auth/AuthRepository.kt`.
+3. Configure `@chitkara.edu.in` domain enforcement, Postgres tables, RLS policies, and Storage buckets (`event-media`, `achievements-media`, `announcement-posters`, `community-assets`).
 
 ---
 
 ## Roadmap
 
-- [x] Complete Jetpack Compose frontend across all student & onboarding flows
+- [x] Complete Jetpack Compose frontend across all student, onboarding & Profile sub-pages
 - [x] Real DICE Hall of Fame dataset & bundled in-app event/achievement photography
-- [x] Custom DICE adaptive launcher icon, typography & hazard-border design system
-- [x] Smooth parallax & shared-axis route transitions with preserved tab state
+- [x] Custom DICE adaptive launcher icon, typography, Obsidian Dark Mode & hazard-border design system
+- [x] `DiceRepository` persistence layer, swipeable photo viewer, Event Passes, skeletons & unit tests
 - [ ] Supabase backend integration (Auth, Postgres, RLS, Storage & Edge Functions)
 - [ ] Real-time FCM push notifications & scheduled event reminders
 - [ ] Admin web panel integration (`admin-web/`) for publishing content & reviewing applications
