@@ -125,10 +125,10 @@ object SupabaseDiceRepository : DiceRepository {
                 add(
                     DiceEvent(
                         id = id,
-                        tag = category.label,
+                        tag = sampleMatch?.tag ?: if (status == EventStatus.PAST && timeLabel.isNotBlank()) timeLabel else category.label,
                         category = category,
-                        shortDateTime = shortDateTime.ifBlank { "TBA" },
-                        fullDateTime = shortDateTime.ifBlank { "TBA" },
+                        shortDateTime = if (status == EventStatus.PAST) dateLabel.ifBlank { "Past" } else shortDateTime.ifBlank { "TBA" },
+                        fullDateTime = if (status == EventStatus.PAST) dateLabel.ifBlank { "Past" } else shortDateTime.ifBlank { "TBA" },
                         title = obj.optString("title"),
                         venue = obj.optString("venue"),
                         campus = "Rajpura (Punjab)",

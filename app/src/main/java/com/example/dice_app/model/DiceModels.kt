@@ -288,7 +288,7 @@ object DiceSampleData {
 
     val announcements: List<Announcement> = emptyList()
 
-    val events: List<DiceEvent> = emptyList()
+    val events: List<DiceEvent> = DicePastChronicleData.events
 
     val projects: List<DiceProject> = listOf(
         DiceProject(
