@@ -84,6 +84,28 @@ object AuthRepository {
 
     fun currentUserId(): String? = prefs?.getString(KEY_USER_ID, null)
 
+    /**
+     * Verifies against Supabase Auth (`/auth/v1/user`) that the current user still exists
+     * and their JWT is still valid. Returns `false` only when Supabase explicitly rejects
+     * the session (HTTP 401/403/404); returns `true` on transient network errors so offline
+     * usage isn't disrupted.
+     */
+    fun isSessionStillValid(): Boolean {
+        val token = currentAccessToken() ?: return false
+        if (!isConfigured()) return true
+        return runCatching {
+            val connection = (URL("$SUPABASE_URL/auth/v1/user").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 8_000
+                readTimeout = 8_000
+                setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                setRequestProperty("Authorization", "Bearer $token")
+            }
+            val code = connection.responseCode
+            code !in listOf(401, 403, 404)
+        }.getOrDefault(true)
+    }
+
     fun signIn(
         rawEmail: String,
         password: String,

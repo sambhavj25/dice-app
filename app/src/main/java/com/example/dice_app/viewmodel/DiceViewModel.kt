@@ -22,6 +22,7 @@ import com.example.dice_app.model.IdeaSubmission
 import com.example.dice_app.model.IdeaSubmissionStatus
 import com.example.dice_app.model.NotificationPreferences
 import com.example.dice_app.model.StudentProfile
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Immutable
 data class DiceUiState(
@@ -117,6 +119,14 @@ class DiceViewModel(
                 )
             }
             try {
+                if (_uiState.value.activeEmail != null) {
+                    val sessionValid = withContext(Dispatchers.IO) { AuthRepository.isSessionStillValid() }
+                    if (!sessionValid) {
+                        signOut()
+                        _uiState.update { it.copy(isLoading = false, isRefreshing = false, errorMessage = null) }
+                        return@launch
+                    }
+                }
                 val snapshot = coroutineScope {
                     val profile = _uiState.value.studentProfile
                     val prefs = _uiState.value.appPreferences
