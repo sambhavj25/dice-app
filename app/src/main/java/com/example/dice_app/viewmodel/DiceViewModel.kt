@@ -129,9 +129,8 @@ class DiceViewModel(
                 }
                 val snapshot = coroutineScope {
                     val profile = _uiState.value.studentProfile
-                    val prefs = _uiState.value.appPreferences
                     val memberCheckDeferred = async { repo.isDiceMemberEmail(profile.email) }
-                    val isMember = memberCheckDeferred.await() || prefs.previewDiceMemberMode
+                    val isMember = memberCheckDeferred.await()
 
                     val announcementsDeferred = async { repo.getAnnouncements(isMember) }
                     val eventsDeferred = async { repo.getEvents(isMember) }
@@ -256,12 +255,8 @@ class DiceViewModel(
     }
 
     fun updateAppPreferences(updated: AppPreferences) {
-        val prevPreview = _uiState.value.appPreferences.previewDiceMemberMode
         AuthRepository.saveAppPreferences(updated)
         _uiState.update { it.copy(appPreferences = updated) }
-        if (prevPreview != updated.previewDiceMemberMode) {
-            loadAllData(isRefresh = false)
-        }
     }
 
     fun updatePermittedProfile(

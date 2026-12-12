@@ -725,15 +725,6 @@ fun AppPreferencesScreen(
                         onUpdateAppPreferences(appPreferences.copy(showQuickNavOnHome = it))
                     }
                 )
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 1.dp, color = DiceBorder)
-                PreferenceToggleRow(
-                    title = "Preview DICE Member Mode",
-                    subtitle = "Test DICE Member-only notices, events & lab view before backend is wired",
-                    checked = appPreferences.previewDiceMemberMode,
-                    onCheckedChange = {
-                        onUpdateAppPreferences(appPreferences.copy(previewDiceMemberMode = it))
-                    }
-                )
             }
         }
     }

@@ -267,26 +267,6 @@ fun LoginScreen(
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(14.dp))
-            OutlinedButton(
-                onClick = { onLoginSuccess("aarav2310990142@chitkara.edu.in") },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp),
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, DiceBorder),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = DiceSurfaceElevated,
-                    contentColor = DiceInk
-                )
-            ) {
-                Text(
-                    text = "Continue as Demo Student (Aarav)",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
         }
     }
 }

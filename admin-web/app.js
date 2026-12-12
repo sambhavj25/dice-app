@@ -2881,9 +2881,10 @@ document.getElementById("refresh-analytics-btn").addEventListener("click", async
 // ============================================================================
 
 let allMemberApps = [];
-let allDiceMembers = [];
+let allRegisteredStudents = [];
 let profileEmailByUserId = {};
 let memberAppFilter = "PENDING";
+let memberRosterFilter = "ALL";
 let memberSearchQuery = "";
 
 const membersAlertEl = document.getElementById("members-alert");
@@ -2897,15 +2898,14 @@ async function fetchDiceMemberSystem() {
   if (!sb) return;
   clearAlert(membersAlertEl);
 
-  const [{ data: apps, error: appsErr }, { data: members, error: memErr }, { data: profiles }] = await Promise.all([
+  const [{ data: apps, error: appsErr }, { data: roster, error: rosterErr }, { data: profiles }] = await Promise.all([
     sb.from("dice_applications").select("*").order("updated_at", { ascending: false }),
-    sb.from("dice_members").select("*").order("created_at", { ascending: false }),
-    sb.from("profiles").select("id, email"),
+    sb.rpc("get_registered_students"),
+    sb.from("profiles").select("id, email, full_name, roll_number, branch, semester, residence_type"),
   ]);
 
-  if (appsErr || memErr) {
-    showAlert(membersAlertEl, `Failed to load DICE member data: ${(appsErr || memErr).message}`, true);
-    return;
+  if (appsErr) {
+    showAlert(membersAlertEl, `Failed to load applications: ${appsErr.message}`, true);
   }
 
   profileEmailByUserId = {};
@@ -2913,8 +2913,53 @@ async function fetchDiceMemberSystem() {
     if (p.id && p.email) profileEmailByUserId[p.id] = p.email;
   });
 
+  if (!rosterErr && Array.isArray(roster)) {
+    allRegisteredStudents = roster;
+  } else {
+    // Fallback if 016_clean_dice_members_roster.sql hasn't been run yet
+    const { data: members } = await sb.from("dice_members").select("*").order("created_at", { ascending: false });
+    const memberByEmail = Object.fromEntries((members || []).map((m) => [(m.email || "").toLowerCase(), m]));
+    const seen = new Set();
+    const combined = (profiles || []).map((p) => {
+      const email = (p.email || "").toLowerCase();
+      if (email) seen.add(email);
+      const dm = memberByEmail[email];
+      return {
+        user_id: p.id,
+        email,
+        full_name: p.full_name || "",
+        roll_number: p.roll_number || "",
+        branch: p.branch || "",
+        semester: p.semester || "",
+        residence_type: p.residence_type || "",
+        is_dice_member: !!dm,
+        dice_role: dm?.role || "",
+        dice_track: dm?.track || "",
+        added_by: dm?.added_by || "",
+      };
+    });
+    (members || []).forEach((m) => {
+      const email = (m.email || "").toLowerCase();
+      if (!seen.has(email)) {
+        combined.push({
+          user_id: email,
+          email,
+          full_name: "",
+          roll_number: "",
+          branch: "",
+          semester: "",
+          residence_type: "",
+          is_dice_member: true,
+          dice_role: m.role || "Member",
+          dice_track: m.track || "General",
+          added_by: m.added_by || "",
+        });
+      }
+    });
+    allRegisteredStudents = combined;
+  }
+
   allMemberApps = (apps || []).filter((a) => (a.status || "NOT_APPLIED") !== "NOT_APPLIED");
-  allDiceMembers = members || [];
 
   renderMemberApplications();
   renderDiceMembersRoster();
@@ -3019,42 +3064,117 @@ window.reviewDiceApplication = async function (userId, status, track) {
 
 function renderDiceMembersRoster() {
   const q = memberSearchQuery.trim().toLowerCase();
-  const filtered = allDiceMembers.filter((m) => {
+  const filtered = allRegisteredStudents.filter((s) => {
+    if (memberRosterFilter === "MEMBERS" && !s.is_dice_member) return false;
+    if (memberRosterFilter === "STUDENTS" && s.is_dice_member) return false;
     if (!q) return true;
     return (
-      (m.email || "").toLowerCase().includes(q) ||
-      (m.role || "").toLowerCase().includes(q) ||
-      (m.track || "").toLowerCase().includes(q)
+      (s.email || "").toLowerCase().includes(q) ||
+      (s.full_name || "").toLowerCase().includes(q) ||
+      (s.roll_number || "").toLowerCase().includes(q) ||
+      (s.branch || "").toLowerCase().includes(q) ||
+      (s.dice_role || "").toLowerCase().includes(q) ||
+      (s.dice_track || "").toLowerCase().includes(q)
     );
   });
 
-  diceMembersBadgeEl.textContent = `${allDiceMembers.length} Member${allDiceMembers.length === 1 ? "" : "s"}`;
+  const memberCount = allRegisteredStudents.filter((s) => s.is_dice_member).length;
+  diceMembersBadgeEl.textContent = `${allRegisteredStudents.length} Registered · ${memberCount} DICE Member${memberCount === 1 ? "" : "s"}`;
 
   if (filtered.length === 0) {
-    diceMembersListEl.innerHTML = `<div class="muted" style="font-size:13px;">No DICE members match your search.</div>`;
+    diceMembersListEl.innerHTML = `<div class="muted" style="font-size:13px;">No registered students match your filter.</div>`;
     return;
   }
 
+  const roleOptions = ["Member", "Team Lead", "Core Team", "Mentor", "Faculty"];
   diceMembersListEl.innerHTML = filtered
-    .map((m) => `
-      <div class="list-item">
-        <div class="list-item-head">
-          <div>
-            <strong>${escapeHtml(m.email)}</strong>
-            <div class="btn-row" style="margin-top:4px;gap:6px;">
-              <span class="tag role-super">${escapeHtml(m.role || "Member")}</span>
-              <span class="tag">${escapeHtml(m.track || "General")}</span>
+    .map((s) => {
+      const safeKey = escapeHtml(s.email || s.user_id).replace(/[^a-zA-Z0-9_-]/g, "_");
+      const currentRole = s.dice_role || "Member";
+      const currentTrack = s.dice_track || "General";
+      const metaParts = [
+        s.roll_number ? `Roll: ${s.roll_number}` : "",
+        s.branch || "",
+        s.semester ? `Sem ${s.semester}` : "",
+        s.residence_type || "",
+      ].filter(Boolean);
+
+      return `
+        <div class="list-item">
+          <div class="list-item-head">
+            <div>
+              <strong>${escapeHtml(s.full_name || s.email || "Unnamed Student")}</strong>
+              <div class="mono muted" style="font-size:11px;margin-top:2px;">
+                ${escapeHtml(s.email || "No email")} ${metaParts.length ? `· ${escapeHtml(metaParts.join(" · "))}` : ""}
+              </div>
+            </div>
+            <div class="btn-row" style="gap:6px;">
+              ${
+                s.is_dice_member
+                  ? `<span class="tag role-super">DICE Member</span><span class="tag">${escapeHtml(currentRole)}</span>`
+                  : `<span class="tag">Student</span>`
+              }
             </div>
           </div>
-          <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="revokeDiceMember('${escapeHtml(m.email)}')">Revoke</button>
+
+          <div class="form" style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);gap:8px;">
+            <div class="row-2">
+              <label>
+                Assign Role
+                <select id="stu-role-${safeKey}">
+                  ${roleOptions
+                    .map((r) => `<option value="${escapeHtml(r)}" ${r === currentRole ? "selected" : ""}>${escapeHtml(r)}</option>`)
+                    .join("")}
+                </select>
+              </label>
+              <label>
+                Track / Group
+                <input id="stu-track-${safeKey}" type="text" value="${escapeHtml(currentTrack)}" placeholder="General" />
+              </label>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-primary" style="padding:5px 10px;font-size:11px;" onclick="assignStudentDiceRole('${escapeHtml(s.email)}', '${safeKey}')">
+                ${s.is_dice_member ? "Update Role / Tag" : "Grant DICE Member Tag"}
+              </button>
+              ${
+                s.is_dice_member
+                  ? `<button type="button" class="btn-secondary" style="padding:5px 10px;font-size:11px;" onclick="revokeDiceMember('${escapeHtml(s.email)}')">Revoke Tag</button>`
+                  : ""
+              }
+            </div>
+          </div>
         </div>
-        <div class="mono muted" style="font-size:11px;margin-top:4px;">
-          Added by: ${escapeHtml(m.added_by || "Seed")} · ${m.created_at ? new Date(m.created_at).toLocaleDateString() : "—"}
-        </div>
-      </div>
-    `)
+      `;
+    })
     .join("");
 }
+
+window.assignStudentDiceRole = async function (email, safeKey) {
+  clearAlert(membersAlertEl);
+  if (!email) {
+    showAlert(membersAlertEl, "Cannot assign role: student email is missing.", true);
+    return;
+  }
+  const roleEl = document.getElementById(`stu-role-${safeKey}`);
+  const trackEl = document.getElementById(`stu-track-${safeKey}`);
+  const role = roleEl ? roleEl.value : "Member";
+  const track = (trackEl ? trackEl.value.trim() : "") || "General";
+
+  const { error } = await window.diceSupabase.from("dice_members").upsert({
+    email: email.toLowerCase(),
+    role,
+    track,
+    added_by: currentAdmin?.email || "Admin",
+  }, { onConflict: "email" });
+
+  if (error) {
+    showAlert(membersAlertEl, `Failed to assign role: ${error.message}`, true);
+    return;
+  }
+
+  showAlert(membersAlertEl, `Assigned "${role}" (${track}) & DICE Member tag to ${email}.`, false);
+  await fetchDiceMemberSystem();
+};
 
 window.revokeDiceMember = async function (email) {
   clearAlert(membersAlertEl);
@@ -3105,6 +3225,15 @@ document.querySelectorAll("#member-app-filter-bar .filter-pill").forEach((pill) 
     pill.classList.add("active");
     memberAppFilter = pill.dataset.filter;
     renderMemberApplications();
+  });
+});
+
+document.querySelectorAll("#dm-roster-filter-bar .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#dm-roster-filter-bar .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    memberRosterFilter = pill.dataset.filter;
+    renderDiceMembersRoster();
   });
 });
 

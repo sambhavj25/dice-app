@@ -1240,12 +1240,20 @@
 
             <div class="card">
               <div class="card-header">
-                <span class="eyebrow-dark">Active Roster</span>
-                <span class="mono muted" id="dice-members-count-badge">0 Members</span>
+                <span class="eyebrow-dark">Registered Students</span>
+                <span class="mono muted" id="dice-members-count-badge">0 Students</span>
               </div>
-              <h3>Active DICE Members</h3>
+              <h3>All Registered Students &amp; Role Assignment</h3>
+              <p class="muted" style="font-size: 13px; margin-bottom: 10px;">
+                Assign or revoke the <strong>DICE Member</strong> tag and lab roles for any registered student.
+              </p>
+              <div class="filter-bar" id="dm-roster-filter-bar">
+                <button type="button" class="filter-pill active" data-filter="ALL">All Students</button>
+                <button type="button" class="filter-pill" data-filter="MEMBERS">DICE Members</button>
+                <button type="button" class="filter-pill" data-filter="STUDENTS">Non-Members</button>
+              </div>
               <div class="form" style="margin-bottom: 10px;">
-                <input id="dm-search-input" type="search" placeholder="Search by email, role, or track..." />
+                <input id="dm-search-input" type="search" placeholder="Search by name, email, roll no, branch, or role..." />
               </div>
               <div id="dice-members-list" class="stack"></div>
             </div>

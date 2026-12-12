@@ -31,8 +31,7 @@ enum class ThemeMode(val label: String) {
 data class AppPreferences(
     val playIntroOnLaunch: Boolean = true,
     val showQuickNavOnHome: Boolean = true,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val previewDiceMemberMode: Boolean = false
+    val themeMode: ThemeMode = ThemeMode.SYSTEM
 )
 
 object AuthRepository {
@@ -62,7 +61,6 @@ object AuthRepository {
     private const val KEY_PREF_QUICKNAV = "app_pref_quicknav"
     private const val KEY_PREF_DARK_MODE = "app_pref_dark_mode"
     private const val KEY_PREF_THEME_MODE = "app_pref_theme_mode"
-    private const val KEY_PREF_PREVIEW_MEMBER = "app_pref_preview_member"
 
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -364,8 +362,7 @@ object AuthRepository {
         return AppPreferences(
             playIntroOnLaunch = p.getBoolean(KEY_PREF_INTRO, true),
             showQuickNavOnHome = p.getBoolean(KEY_PREF_QUICKNAV, true),
-            themeMode = themeMode,
-            previewDiceMemberMode = p.getBoolean(KEY_PREF_PREVIEW_MEMBER, false)
+            themeMode = themeMode
         )
     }
 
@@ -374,7 +371,6 @@ object AuthRepository {
             ?.putBoolean(KEY_PREF_INTRO, appPrefs.playIntroOnLaunch)
             ?.putBoolean(KEY_PREF_QUICKNAV, appPrefs.showQuickNavOnHome)
             ?.putString(KEY_PREF_THEME_MODE, appPrefs.themeMode.name)
-            ?.putBoolean(KEY_PREF_PREVIEW_MEMBER, appPrefs.previewDiceMemberMode)
             ?.apply()
     }
 
