@@ -270,7 +270,8 @@ fun DiceTopBar(
 @Composable
 fun DiceBottomBar(
     selectedTab: DiceTab,
-    onTabSelected: (DiceTab) -> Unit
+    onTabSelected: (DiceTab) -> Unit,
+    isDiceMember: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -289,6 +290,7 @@ fun DiceBottomBar(
             DiceTab.entries.forEach { tab ->
                 val isSelected = tab == selectedTab
                 val tint = if (isSelected) DiceRed else DiceMuted
+                val tabLabel = if (tab == DiceTab.APPLY && isDiceMember) "Lab Hub" else tab.label
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -334,7 +336,7 @@ fun DiceBottomBar(
                     }
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
-                        text = tab.label,
+                        text = tabLabel,
                         color = tint,
                         fontSize = 11.sp,
                         maxLines = 1,

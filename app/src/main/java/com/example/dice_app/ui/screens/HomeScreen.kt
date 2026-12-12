@@ -87,13 +87,18 @@ fun HomeScreen(
         }
     }
 
-    val activeAnnouncements = remember(announcements) { announcements.filterNot { it.isArchived } }
-    val pinnedAnnouncement = remember(activeAnnouncements) { activeAnnouncements.firstOrNull { it.isPinned } }
-    val latestAnnouncements = remember(activeAnnouncements) {
-        activeAnnouncements.filterNot { it.isPinned }.take(2)
+    val publicAnnouncements = remember(announcements) {
+        announcements.filterNot { it.isArchived || it.isMembersOnly }
+    }
+    val memberAnnouncements = remember(announcements) {
+        announcements.filter { !it.isArchived && it.isMembersOnly }
+    }
+    val pinnedAnnouncement = remember(publicAnnouncements) { publicAnnouncements.firstOrNull { it.isPinned } }
+    val latestAnnouncements = remember(publicAnnouncements) {
+        publicAnnouncements.filterNot { it.isPinned }.take(2)
     }
     val featuredEvents = remember(upcomingEvents) {
-        val active = upcomingEvents.filter { it.status != EventStatus.PAST }
+        val active = upcomingEvents.filter { it.status != EventStatus.PAST && !it.isMembersOnly }
         active.filter { it.isFeatured }.ifEmpty { active.take(2) }
     }
     val topOpportunity = remember(opportunities, profile.interests) {
@@ -154,7 +159,7 @@ fun HomeScreen(
                     )
                     QuickNavTile(
                         icon = Icons.Outlined.AddCircle,
-                        label = "Apply",
+                        label = if (profile.isDiceMember) "Lab Hub" else "Apply",
                         onClick = { onNavigateToTab(DiceTab.APPLY) },
                         modifier = Modifier.weight(1f)
                     )
@@ -168,7 +173,46 @@ fun HomeScreen(
             }
         }
 
-        // 3. Single Pinned Notice (if any)
+        // 2b. Dedicated DICE Lab Internal Spotlight (only for DICE Members, separate from public notices)
+        if (profile.isDiceMember && memberAnnouncements.isNotEmpty()) {
+            val topInternal = memberAnnouncements.first()
+            item {
+                DiceCard(onClick = { onNavigateToTab(DiceTab.APPLY) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        DiceTagChip(text = "DICE LAB INTERNAL · ${memberAnnouncements.size} NOTICE(S)")
+                        Text(
+                            text = "Open Lab Hub →",
+                            color = DiceRed,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = topInternal.title,
+                        color = DiceInk,
+                        fontSize = 15.sp,
+                        fontFamily = SpaceGroteskFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = topInternal.description,
+                        color = DiceMuted,
+                        fontSize = 13.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 18.sp
+                    )
+                }
+            }
+        }
+
+        // 3. Single Public Pinned Notice (if any)
         if (pinnedAnnouncement != null) {
             item {
                 PinnedAnnouncementBanner(

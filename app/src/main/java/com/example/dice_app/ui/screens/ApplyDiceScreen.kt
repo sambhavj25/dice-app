@@ -42,14 +42,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.dice_app.model.Announcement
 import com.example.dice_app.model.ApplicationStatus
 import com.example.dice_app.model.DiceApplication
+import com.example.dice_app.model.DiceEvent
 import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceCard
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.components.DiceWordmarkLogo
+import com.example.dice_app.ui.components.EventSummaryCard
 import com.example.dice_app.ui.components.HazardBorderCard
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
@@ -94,6 +98,10 @@ fun ApplyDiceScreen(
     onSubmitApplication: (DiceApplication) -> Unit,
     onSimulateStatus: (ApplicationStatus) -> Unit,
     onOpenWhatsAppQr: () -> Unit = {},
+    memberAnnouncements: List<Announcement> = emptyList(),
+    memberEvents: List<DiceEvent> = emptyList(),
+    onAnnouncementClick: (Announcement) -> Unit = {},
+    onEventClick: (DiceEvent) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
@@ -213,6 +221,85 @@ fun ApplyDiceScreen(
                     }
                 }
             }
+            if (memberAnnouncements.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "Internal Lab Notices",
+                        color = DiceInk,
+                        fontSize = 17.sp,
+                        fontFamily = SpaceGroteskFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                items(memberAnnouncements.size, key = { idx -> memberAnnouncements[idx].id }) { idx ->
+                    val notice = memberAnnouncements[idx]
+                    DiceCard(onClick = { onAnnouncementClick(notice) }) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                DiceTagChip(text = "Members Only")
+                                DiceTagChip(text = notice.category.label, backgroundColor = Color(0xFFFEE2E2))
+                            }
+                            Text(
+                                text = notice.timeAgo,
+                                color = DiceMuted,
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = notice.title,
+                            color = DiceInk,
+                            fontSize = 15.sp,
+                            fontFamily = SpaceGroteskFamily,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = notice.description,
+                            color = DiceMuted,
+                            fontSize = 13.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            lineHeight = 18.sp
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = if (notice.isUnread) "Unread · Open Notice →" else "Open Notice →",
+                            color = DiceRed,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+
+            if (memberEvents.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "Internal Lab Sessions",
+                        color = DiceInk,
+                        fontSize = 17.sp,
+                        fontFamily = SpaceGroteskFamily,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                items(memberEvents.size, key = { idx -> memberEvents[idx].id }) { idx ->
+                    val event = memberEvents[idx]
+                    EventSummaryCard(
+                        event = event,
+                        onClick = { onEventClick(event) }
+                    )
+                }
+            }
+
             item {
                 DiceCard {
                     Text(

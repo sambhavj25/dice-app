@@ -413,7 +413,8 @@ fun DiceApp(
                         bottomBar = {
                             DiceBottomBar(
                                 selectedTab = activeTab,
-                                onTabSelected = { tab -> switchTab(tab) }
+                                onTabSelected = { tab -> switchTab(tab) },
+                                isDiceMember = effectiveIsDiceMember
                             )
                         }
                     ) { innerPadding ->
@@ -457,7 +458,7 @@ fun DiceApp(
                                     showQuickNav = appPreferences.showQuickNavOnHome
                                 )
                                 DiceTab.EVENTS -> EventsScreen(
-                                    events = events,
+                                    events = events.filterNot { it.isMembersOnly },
                                     bookmarkedEventIds = bookmarkedEventIds,
                                     onToggleBookmark = { event ->
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -509,7 +510,17 @@ fun DiceApp(
                                         diceApplication = updated
                                         repo.saveDiceApplication(updated)
                                     },
-                                    onOpenWhatsAppQr = { push(DiceRoute.WhatsAppQr) }
+                                    onOpenWhatsAppQr = { push(DiceRoute.WhatsAppQr) },
+                                    memberAnnouncements = announcements.filter { it.isMembersOnly && !it.isArchived },
+                                    memberEvents = events.filter { it.isMembersOnly },
+                                    onAnnouncementClick = { item ->
+                                        announcements = announcements.map {
+                                            if (it.id == item.id) it.copy(isUnread = false) else it
+                                        }
+                                        repo.saveReadAnnouncementIds(repo.loadReadAnnouncementIds() + item.id)
+                                        push(DiceRoute.AnnouncementDetail(item.id))
+                                    },
+                                    onEventClick = { event -> push(DiceRoute.EventDetail(event.id)) }
                                 )
                                 DiceTab.PROFILE -> ProfileScreen(
                                     profile = effectiveProfile,
@@ -607,7 +618,7 @@ fun DiceApp(
                         }
                     }
                     DiceRoute.AnnouncementsList -> AnnouncementsScreen(
-                        announcements = announcements,
+                        announcements = announcements.filterNot { it.isMembersOnly },
                         onBackClick = { pop() },
                         onAnnouncementClick = { item ->
                             announcements = announcements.map {
