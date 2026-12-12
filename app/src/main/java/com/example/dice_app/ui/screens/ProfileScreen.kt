@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.example.dice_app.model.ApplicationStatus
 import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceCard
+import com.example.dice_app.ui.components.DiceLogoMark
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
@@ -117,69 +118,47 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(DiceYellow),
-                        contentAlignment = Alignment.Center
+                    Surface(
+                        modifier = Modifier.size(56.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        color = DiceYellow,
+                        border = BorderStroke(1.dp, DiceInk.copy(alpha = 0.14f))
                     ) {
-                        Text(
-                            text = profile.initials,
-                            color = DiceInk,
-                            fontSize = 18.sp,
-                            fontFamily = SpaceGroteskFamily,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
+                        Box(contentAlignment = Alignment.Center) {
                             Text(
-                                text = profile.name,
-                                color = DiceInk,
-                                fontSize = 16.sp,
+                                text = profile.initials,
+                                color = Color(0xFF111113),
+                                fontSize = 20.sp,
                                 fontFamily = SpaceGroteskFamily,
                                 fontWeight = FontWeight.Bold
                             )
-                            if (profile.isIdentityVerified) {
-                                DiceTagChip(
-                                    text = "Verified",
-                                    backgroundColor = Color(0xFFDCFCE7)
-                                )
-                            }
-                            if (profile.isDiceMember) {
-                                DiceTagChip(text = "DICE Member")
-                            }
                         }
+                    }
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = profile.name,
+                            color = DiceInk,
+                            fontSize = 18.sp,
+                            fontFamily = SpaceGroteskFamily,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 22.sp
+                        )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "${profile.rollNumber} · ${profile.program}",
                             color = DiceMuted,
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace
-                        )
-                        Text(
-                            text = "${profile.academicYear} · ${profile.semester} · ${profile.club}",
-                            color = DiceMuted,
-                            fontSize = 12.sp
-                        )
-                        Text(
-                            text = profile.email,
-                            color = DiceMuted,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace
                         )
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(9.dp))
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(10.dp))
                             .clickable(onClick = onOpenEditProfile),
-                        shape = RoundedCornerShape(9.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = DiceBackground,
                         border = BorderStroke(1.dp, DiceBorder)
                     ) {
@@ -193,6 +172,77 @@ fun ProfileScreen(
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (profile.isDiceMember) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = DiceYellow,
+                            border = BorderStroke(1.dp, Color(0xFF111113).copy(alpha = 0.15f))
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                DiceLogoMark(modifier = Modifier.size(15.dp))
+                                Text(
+                                    text = "Member",
+                                    color = Color(0xFF111113),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.2.sp
+                                )
+                            }
+                        }
+                    } else if (profile.isIdentityVerified) {
+                        DiceTagChip(
+                            text = "Verified",
+                            backgroundColor = Color(0xFFDCFCE7)
+                        )
+                    }
+                    if (profile.residenceType.isNotBlank()) {
+                        DiceTagChip(text = profile.residenceType)
+                    }
+                    if (profile.club.isNotBlank()) {
+                        DiceTagChip(text = profile.club)
+                    }
+                }
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    thickness = 1.dp,
+                    color = DiceBorder
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${profile.academicYear} · ${profile.semester}",
+                        color = DiceInk,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = profile.campus,
+                        color = DiceMuted,
+                        fontSize = 11.sp
+                    )
+                }
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = profile.email,
+                    color = DiceMuted,
+                    fontSize = 11.5.sp,
+                    fontFamily = FontFamily.Monospace
+                )
             }
         }
 
