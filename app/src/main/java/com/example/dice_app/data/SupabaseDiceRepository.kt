@@ -13,6 +13,7 @@ import com.example.dice_app.model.DiceEvent
 import com.example.dice_app.model.DiceNotification
 import com.example.dice_app.model.DiceOpportunity
 import com.example.dice_app.model.DiceProject
+import com.example.dice_app.model.DiceSampleData
 import com.example.dice_app.model.EventCategory
 import com.example.dice_app.model.EventFeedback
 import com.example.dice_app.model.EventStatus
@@ -22,6 +23,7 @@ import com.example.dice_app.model.IdeaSubmissionStatus
 import com.example.dice_app.model.NotificationPreferences
 import com.example.dice_app.model.NotificationType
 import com.example.dice_app.model.OpportunityCategory
+import com.example.dice_app.model.PastEventRecap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -99,14 +101,30 @@ object SupabaseDiceRepository : DiceRepository {
         buildList {
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
+                val id = obj.getString("id")
                 val category = enumOrDefault(obj.optString("category"), EventCategory.WORKSHOP)
+                val status = enumOrDefault(obj.optString("status"), EventStatus.UPCOMING)
                 val dateLabel = obj.optString("date_label")
                 val timeLabel = obj.optString("time_label")
                 val shortDateTime = listOf(dateLabel, timeLabel).filter { it.isNotBlank() }.joinToString(" · ")
                 val description = obj.optString("description")
+                val highlights = jsonArrayToStringList(obj.optJSONArray("highlights"))
+                val outcomes = jsonArrayToStringList(obj.optJSONArray("outcomes"))
+                val sampleMatch = DiceSampleData.events.find { it.id == id }
+                val pastRecap = if (status == EventStatus.PAST || highlights.isNotEmpty() || outcomes.isNotEmpty()) {
+                    PastEventRecap(
+                        attendanceCount = sampleMatch?.pastRecap?.attendanceCount ?: 0,
+                        recapSummary = description,
+                        highlights = highlights.ifEmpty { sampleMatch?.pastRecap?.highlights.orEmpty() },
+                        outcomes = outcomes.ifEmpty { sampleMatch?.pastRecap?.outcomes.orEmpty() },
+                        gallery = sampleMatch?.pastRecap?.gallery.orEmpty()
+                    )
+                } else {
+                    null
+                }
                 add(
                     DiceEvent(
-                        id = obj.getString("id"),
+                        id = id,
                         tag = category.label,
                         category = category,
                         shortDateTime = shortDateTime.ifBlank { "TBA" },
@@ -117,10 +135,11 @@ object SupabaseDiceRepository : DiceRepository {
                         organizer = obj.optString("organizer").ifBlank { "DICE" },
                         registrationUrl = obj.optString("registration_url"),
                         registrationDeadline = obj.optString("registration_deadline").ifBlank { "Open until seats fill" },
-                        status = enumOrDefault(obj.optString("status"), EventStatus.UPCOMING),
+                        status = status,
                         isFeatured = obj.optBoolean("is_featured", false),
                         isMembersOnly = obj.optBoolean("is_members_only", false),
-                        aboutParagraphs = if (description.isNotBlank()) listOf(description) else emptyList()
+                        aboutParagraphs = if (description.isNotBlank()) listOf(description) else emptyList(),
+                        pastRecap = pastRecap
                     )
                 )
             }
@@ -183,20 +202,23 @@ object SupabaseDiceRepository : DiceRepository {
         buildList {
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
+                val id = obj.getString("id")
                 val category = enumOrDefault(obj.optString("category"), AchievementCategory.HACKATHONS)
                 val desc = obj.optString("description")
+                val sampleMatch = DiceSampleData.achievements.find { it.id == id }
                 add(
                     DiceAchievement(
-                        id = obj.getString("id"),
+                        id = id,
                         title = obj.optString("title"),
                         category = category,
-                        badge = category.label,
+                        badge = sampleMatch?.badge ?: category.label,
                         dateLabel = obj.optString("date_label"),
                         teamOrWinner = obj.optString("team_or_winner"),
-                        highlightMetric = obj.optString("date_label"),
+                        highlightMetric = sampleMatch?.highlightMetric ?: obj.optString("date_label"),
                         shortSummary = desc,
                         fullDescription = if (desc.isNotBlank()) listOf(desc) else emptyList(),
-                        isFeatured = obj.optBoolean("is_featured", false)
+                        isFeatured = obj.optBoolean("is_featured", false),
+                        media = sampleMatch?.media.orEmpty()
                     )
                 )
             }
