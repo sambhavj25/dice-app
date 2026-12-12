@@ -55,6 +55,7 @@ import com.example.dice_app.model.DiceOpportunity
 import com.example.dice_app.model.EventStatus
 import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceCard
+import com.example.dice_app.ui.components.DiceEmptyStateCard
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.components.HazardStripeBar
 import com.example.dice_app.ui.theme.DiceBackground
@@ -365,21 +366,17 @@ fun SearchDiscoveryScreen(
 
             if (filteredHits.isEmpty()) {
                 item {
-                    DiceCard {
-                        Text(
-                            text = "No matching results",
-                            color = DiceInk,
-                            fontSize = 15.sp,
-                            fontFamily = SpaceGroteskFamily,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Try clearing your search query or switching date/category filters.",
-                            color = DiceMuted,
-                            fontSize = 13.sp
-                        )
-                    }
+                    DiceEmptyStateCard(
+                        title = "No matching results",
+                        message = "Try clearing your search query or resetting date and category filters.",
+                        actionLabel = "Reset Search & Filters",
+                        onAction = {
+                            query = ""
+                            selectedScope = SearchScope.ALL
+                            selectedDate = DateFilter.ANY
+                            selectedSort = SearchSort.RECOMMENDED
+                        }
+                    )
                 }
             } else {
                 items(filteredHits, key = { it.id }) { hit ->

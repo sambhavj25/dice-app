@@ -34,6 +34,8 @@ import com.example.dice_app.model.DiceEvent
 import com.example.dice_app.model.EventCategory
 import com.example.dice_app.model.EventStatus
 import com.example.dice_app.ui.components.DiceCard
+import com.example.dice_app.ui.components.DiceEmptyStateCard
+import com.example.dice_app.ui.components.DiceRefreshableBox
 import com.example.dice_app.ui.components.EventSummaryCard
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
@@ -72,13 +74,14 @@ fun EventsScreen(
 
     val pastCount = events.count { it.status == EventStatus.PAST }
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .background(DiceBackground),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+    DiceRefreshableBox(modifier = modifier) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(DiceBackground),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
         item {
             Column {
                 Text(
@@ -173,25 +176,20 @@ fun EventsScreen(
 
         if (filteredEvents.isEmpty()) {
             item {
-                DiceCard {
-                    Text(
-                        text = if (savedOnly) "No saved events yet" else "No events match this filter",
-                        color = DiceInk,
-                        fontSize = 15.sp,
-                        fontFamily = SpaceGroteskFamily,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = if (savedOnly) {
-                            "Tap ☆ on any event card to bookmark it here."
-                        } else {
-                            "Try selecting another category."
-                        },
-                        color = DiceMuted,
-                        fontSize = 13.sp
-                    )
-                }
+                DiceEmptyStateCard(
+                    title = if (savedOnly) "No saved events yet" else "No events match this filter",
+                    message = if (savedOnly) {
+                        "Tap ☆ on any event card to bookmark it here."
+                    } else {
+                        "Try selecting another category or reset your filters."
+                    },
+                    actionLabel = "Show All Events",
+                    onAction = {
+                        selectedCategory = EventCategory.ALL
+                        savedOnly = false
+                        showPastArchive = false
+                    }
+                )
             }
         } else {
             items(filteredEvents, key = { it.id }) { event ->
@@ -203,6 +201,7 @@ fun EventsScreen(
                 )
             }
         }
+    }
     }
 }
 

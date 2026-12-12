@@ -47,6 +47,7 @@ import com.example.dice_app.model.DiceOpportunity
 import com.example.dice_app.model.EventStatus
 import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceCard
+import com.example.dice_app.ui.components.DiceRefreshableBox
 import com.example.dice_app.ui.components.DiceTab
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.theme.DiceBackground
@@ -102,13 +103,14 @@ fun HomeScreen(
         } ?: active.firstOrNull()
     }
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .background(DiceBackground),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
+    DiceRefreshableBox(modifier = modifier) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(DiceBackground),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
         // 1. Clean Greeting Header
         item {
             Text(
@@ -222,6 +224,7 @@ fun HomeScreen(
                 }
             }
         }
+    }
     }
 }
 

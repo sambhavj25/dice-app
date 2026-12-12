@@ -57,10 +57,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dice_app.auth.AppPreferences
 import com.example.dice_app.model.ApplicationStatus
+import com.example.dice_app.model.DiceEvent
 import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceCard
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.components.DiceWordmarkLogo
+import com.example.dice_app.ui.components.EventPassDialog
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
@@ -98,6 +100,7 @@ fun ProfileScreen(
     profile: StudentProfile,
     applicationStatus: ApplicationStatus,
     registeredEventsCount: Int,
+    registeredEvents: List<DiceEvent> = emptyList(),
     savedEventsCount: Int,
     savedOpportunitiesCount: Int,
     ideaSubmissionsCount: Int,
@@ -105,6 +108,7 @@ fun ProfileScreen(
     onUpdateProfile: (fullName: String, department: String, academicYear: String, semester: String, club: String) -> Unit,
     onUpdateInterests: (List<String>) -> Unit,
     onUpdateAppPreferences: (AppPreferences) -> Unit,
+    onOpenEvents: () -> Unit = {},
     onOpenApplyDice: () -> Unit = {},
     onOpenAchievements: () -> Unit = {},
     onOpenCalendar: () -> Unit = {},
@@ -117,6 +121,8 @@ fun ProfileScreen(
     var showEditDialog by remember { mutableStateOf(false) }
     var showInterestsDialog by remember { mutableStateOf(false) }
     var showSavedDialog by remember { mutableStateOf(false) }
+    var showPassesDialog by remember { mutableStateOf(false) }
+    var activePassEvent by remember { mutableStateOf<DiceEvent?>(null) }
     var showAppPrefsDialog by remember { mutableStateOf(false) }
     var showAboutDiceDialog by remember { mutableStateOf(false) }
     var showSignOutDialog by remember { mutableStateOf(false) }
@@ -295,6 +301,14 @@ fun ProfileScreen(
                 border = BorderStroke(1.dp, DiceBorder)
             ) {
                 Column {
+                    ProfileMenuRow(
+                        icon = Icons.Outlined.DateRange,
+                        title = "My Event Passes",
+                        trailingText = "${registeredEvents.size} active",
+                        onClick = { showPassesDialog = true },
+                        showArrow = true
+                    )
+                    HorizontalDivider(thickness = 1.dp, color = DiceBorder)
                     ProfileMenuRow(
                         icon = Icons.Outlined.Star,
                         title = "Saved Events & Opportunities",
@@ -587,6 +601,81 @@ fun ProfileScreen(
                     Text("Close", color = DiceRed, fontWeight = FontWeight.SemiBold)
                 }
             }
+        )
+    }
+
+    // 3b. My Event Passes Dialog
+    if (showPassesDialog) {
+        AlertDialog(
+            onDismissRequest = { showPassesDialog = false },
+            containerColor = DiceSurfaceElevated,
+            title = {
+                Text(
+                    text = "My Event Passes",
+                    color = DiceInk,
+                    fontSize = 18.sp,
+                    fontFamily = SpaceGroteskFamily,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (registeredEvents.isEmpty()) {
+                        Text(
+                            text = "You haven't registered for any upcoming events yet. Register for an event to unlock your DICE Event Pass.",
+                            color = DiceMuted,
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                showPassesDialog = false
+                                onOpenEvents()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Browse Upcoming Events", color = DiceInk)
+                        }
+                    } else {
+                        registeredEvents.forEach { event ->
+                            OutlinedButton(
+                                onClick = {
+                                    showPassesDialog = false
+                                    activePassEvent = event
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Text(
+                                        text = event.title,
+                                        color = DiceInk,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = "${event.shortDateTime} · ${event.venue}",
+                                        color = DiceMuted,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPassesDialog = false }) {
+                    Text("Close", color = DiceRed, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        )
+    }
+
+    activePassEvent?.let { passEvent ->
+        EventPassDialog(
+            event = passEvent,
+            profile = profile,
+            onDismiss = { activePassEvent = null }
         )
     }
 

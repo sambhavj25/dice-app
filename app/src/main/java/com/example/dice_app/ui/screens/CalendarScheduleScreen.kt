@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.example.dice_app.model.DiceEvent
 import com.example.dice_app.model.EventStatus
 import com.example.dice_app.ui.components.DiceCard
+import com.example.dice_app.ui.components.DiceEmptyStateCard
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.components.HazardStripeBar
 import com.example.dice_app.ui.theme.DiceBackground
@@ -259,21 +260,15 @@ fun CalendarScheduleScreen(
 
             if (filteredList.isEmpty()) {
                 item {
-                    DiceCard {
-                        Text(
-                            text = if (selectedDate != null) "No events scheduled on this date" else "No saved events yet",
-                            color = DiceInk,
-                            fontSize = 15.sp,
-                            fontFamily = SpaceGroteskFamily,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Tap any highlighted date on the calendar or bookmark events to build your personal schedule.",
-                            color = DiceMuted,
-                            fontSize = 13.sp
-                        )
-                    }
+                    DiceEmptyStateCard(
+                        title = if (selectedDate != null) "No events scheduled on this date" else "No saved events yet",
+                        message = "Tap any highlighted date on the calendar or bookmark events to build your personal schedule.",
+                        actionLabel = if (selectedDate != null) "Show All Upcoming" else "View Upcoming Events",
+                        onAction = {
+                            selectedDate = null
+                            activeFilter = ScheduleFilter.UPCOMING
+                        }
+                    )
                 }
             } else {
                 items(filteredList, key = { "cal-${it.id}" }) { event ->

@@ -142,6 +142,54 @@ object LocalDiceRepository : DiceRepository {
 
     override fun loadEventFeedbacks(): Map<String, EventFeedback> {
         val raw = prefs?.getString(KEY_EVENT_FEEDBACKS, null) ?: return emptyMap()
+        return deserializeEventFeedbacks(raw)
+    }
+
+    override fun saveEventFeedbacks(feedbacks: Map<String, EventFeedback>) {
+        prefs?.edit()?.putString(KEY_EVENT_FEEDBACKS, serializeEventFeedbacks(feedbacks))?.apply()
+    }
+
+    override fun loadDiceApplication(): DiceApplication {
+        val raw = prefs?.getString(KEY_DICE_APPLICATION, null) ?: return DiceApplication()
+        return deserializeDiceApplication(raw)
+    }
+
+    override fun saveDiceApplication(application: DiceApplication) {
+        prefs?.edit()?.putString(KEY_DICE_APPLICATION, serializeDiceApplication(application))?.apply()
+    }
+
+    override fun loadIdeaSubmissions(): List<IdeaSubmission> {
+        val raw = prefs?.getString(KEY_IDEA_SUBMISSIONS, null) ?: return DiceSampleData.ideaSubmissions
+        return deserializeIdeaSubmissions(raw)
+    }
+
+    override fun saveIdeaSubmissions(submissions: List<IdeaSubmission>) {
+        prefs?.edit()?.putString(KEY_IDEA_SUBMISSIONS, serializeIdeaSubmissions(submissions))?.apply()
+    }
+
+    override fun loadNotificationPreferences(): NotificationPreferences {
+        val raw = prefs?.getString(KEY_NOTIFICATION_PREFS, null) ?: return NotificationPreferences()
+        return deserializeNotificationPreferences(raw)
+    }
+
+    override fun saveNotificationPreferences(preferences: NotificationPreferences) {
+        prefs?.edit()?.putString(KEY_NOTIFICATION_PREFS, serializeNotificationPreferences(preferences))?.apply()
+    }
+
+    internal fun serializeEventFeedbacks(feedbacks: Map<String, EventFeedback>): String {
+        val root = JSONObject()
+        feedbacks.forEach { (eventId, fb) ->
+            root.put(
+                eventId,
+                JSONObject()
+                    .put("rating", fb.rating)
+                    .put("comment", fb.comment)
+            )
+        }
+        return root.toString()
+    }
+
+    internal fun deserializeEventFeedbacks(raw: String): Map<String, EventFeedback> {
         return runCatching {
             val obj = JSONObject(raw)
             buildMap {
@@ -159,21 +207,19 @@ object LocalDiceRepository : DiceRepository {
         }.getOrDefault(emptyMap())
     }
 
-    override fun saveEventFeedbacks(feedbacks: Map<String, EventFeedback>) {
-        val root = JSONObject()
-        feedbacks.forEach { (eventId, fb) ->
-            root.put(
-                eventId,
-                JSONObject()
-                    .put("rating", fb.rating)
-                    .put("comment", fb.comment)
-            )
-        }
-        prefs?.edit()?.putString(KEY_EVENT_FEEDBACKS, root.toString())?.apply()
+    internal fun serializeDiceApplication(application: DiceApplication): String {
+        return JSONObject()
+            .put("fullName", application.fullName)
+            .put("rollNumber", application.rollNumber)
+            .put("branchSemester", application.branchSemester)
+            .put("track", application.track)
+            .put("pitch", application.pitch)
+            .put("status", application.status.name)
+            .put("whatsappInviteUrl", application.whatsappInviteUrl)
+            .toString()
     }
 
-    override fun loadDiceApplication(): DiceApplication {
-        val raw = prefs?.getString(KEY_DICE_APPLICATION, null) ?: return DiceApplication()
+    internal fun deserializeDiceApplication(raw: String): DiceApplication {
         return runCatching {
             val obj = JSONObject(raw)
             val statusName = obj.optString("status", ApplicationStatus.NOT_APPLIED.name)
@@ -191,20 +237,24 @@ object LocalDiceRepository : DiceRepository {
         }.getOrDefault(DiceApplication())
     }
 
-    override fun saveDiceApplication(application: DiceApplication) {
-        val obj = JSONObject()
-            .put("fullName", application.fullName)
-            .put("rollNumber", application.rollNumber)
-            .put("branchSemester", application.branchSemester)
-            .put("track", application.track)
-            .put("pitch", application.pitch)
-            .put("status", application.status.name)
-            .put("whatsappInviteUrl", application.whatsappInviteUrl)
-        prefs?.edit()?.putString(KEY_DICE_APPLICATION, obj.toString())?.apply()
+    internal fun serializeIdeaSubmissions(submissions: List<IdeaSubmission>): String {
+        val arr = JSONArray()
+        submissions.forEach { item ->
+            arr.put(
+                JSONObject()
+                    .put("id", item.id)
+                    .put("title", item.title)
+                    .put("description", item.description)
+                    .put("category", item.category.name)
+                    .put("status", item.status.name)
+                    .put("submittedAt", item.submittedAt)
+                    .put("reviewerNote", item.reviewerNote ?: "")
+            )
+        }
+        return arr.toString()
     }
 
-    override fun loadIdeaSubmissions(): List<IdeaSubmission> {
-        val raw = prefs?.getString(KEY_IDEA_SUBMISSIONS, null) ?: return DiceSampleData.ideaSubmissions
+    internal fun deserializeIdeaSubmissions(raw: String): List<IdeaSubmission> {
         return runCatching {
             val arr = JSONArray(raw)
             buildList {
@@ -231,25 +281,18 @@ object LocalDiceRepository : DiceRepository {
         }.getOrDefault(DiceSampleData.ideaSubmissions)
     }
 
-    override fun saveIdeaSubmissions(submissions: List<IdeaSubmission>) {
-        val arr = JSONArray()
-        submissions.forEach { item ->
-            arr.put(
-                JSONObject()
-                    .put("id", item.id)
-                    .put("title", item.title)
-                    .put("description", item.description)
-                    .put("category", item.category.name)
-                    .put("status", item.status.name)
-                    .put("submittedAt", item.submittedAt)
-                    .put("reviewerNote", item.reviewerNote ?: "")
-            )
-        }
-        prefs?.edit()?.putString(KEY_IDEA_SUBMISSIONS, arr.toString())?.apply()
+    internal fun serializeNotificationPreferences(preferences: NotificationPreferences): String {
+        return JSONObject()
+            .put("pushEnabled", preferences.pushEnabled)
+            .put("newAnnouncements", preferences.newAnnouncements)
+            .put("newEvents", preferences.newEvents)
+            .put("opportunityDeadlines", preferences.opportunityDeadlines)
+            .put("eventReminders", preferences.eventReminders)
+            .put("cancellationAndVenueAlerts", preferences.cancellationAndVenueAlerts)
+            .toString()
     }
 
-    override fun loadNotificationPreferences(): NotificationPreferences {
-        val raw = prefs?.getString(KEY_NOTIFICATION_PREFS, null) ?: return NotificationPreferences()
+    internal fun deserializeNotificationPreferences(raw: String): NotificationPreferences {
         return runCatching {
             val obj = JSONObject(raw)
             NotificationPreferences(
@@ -261,17 +304,6 @@ object LocalDiceRepository : DiceRepository {
                 cancellationAndVenueAlerts = obj.optBoolean("cancellationAndVenueAlerts", true)
             )
         }.getOrDefault(NotificationPreferences())
-    }
-
-    override fun saveNotificationPreferences(preferences: NotificationPreferences) {
-        val obj = JSONObject()
-            .put("pushEnabled", preferences.pushEnabled)
-            .put("newAnnouncements", preferences.newAnnouncements)
-            .put("newEvents", preferences.newEvents)
-            .put("opportunityDeadlines", preferences.opportunityDeadlines)
-            .put("eventReminders", preferences.eventReminders)
-            .put("cancellationAndVenueAlerts", preferences.cancellationAndVenueAlerts)
-        prefs?.edit()?.putString(KEY_NOTIFICATION_PREFS, obj.toString())?.apply()
     }
 
     override fun clearUserSessionData() {

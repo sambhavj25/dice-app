@@ -50,6 +50,7 @@ import com.example.dice_app.model.Announcement
 import com.example.dice_app.model.AnnouncementCategory
 import com.example.dice_app.model.AnnouncementPriority
 import com.example.dice_app.ui.components.DiceCard
+import com.example.dice_app.ui.components.DiceRefreshableBox
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.components.DiceWordmarkLogo
 import com.example.dice_app.ui.components.HazardBorderCard
@@ -146,11 +147,12 @@ fun AnnouncementsScreen(
             }
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
+        DiceRefreshableBox(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
             item {
                 Column {
                     Text(
@@ -261,6 +263,7 @@ fun AnnouncementsScreen(
                     )
                 }
             }
+        }
         }
     }
 }

@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.sp
 import com.example.dice_app.model.DiceOpportunity
 import com.example.dice_app.model.OpportunityCategory
 import com.example.dice_app.ui.components.DiceCard
+import com.example.dice_app.ui.components.DiceEmptyStateCard
+import com.example.dice_app.ui.components.DiceRefreshableBox
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.components.HazardStripeBar
 import com.example.dice_app.ui.theme.DiceBackground
@@ -137,11 +139,12 @@ fun OpportunitiesScreen(
             }
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
+        DiceRefreshableBox(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
             item {
                 Column {
                     Text(
@@ -214,25 +217,19 @@ fun OpportunitiesScreen(
 
             if (filtered.isEmpty()) {
                 item {
-                    DiceCard {
-                        Text(
-                            text = if (savedOnly) "No saved opportunities" else "No active opportunities here",
-                            color = DiceInk,
-                            fontSize = 15.sp,
-                            fontFamily = SpaceGroteskFamily,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = if (savedOnly) {
-                                "Tap ☆ on any opportunity card to save it for later."
-                            } else {
-                                "Try selecting another category."
-                            },
-                            color = DiceMuted,
-                            fontSize = 13.sp
-                        )
-                    }
+                    DiceEmptyStateCard(
+                        title = if (savedOnly) "No saved opportunities" else "No active opportunities here",
+                        message = if (savedOnly) {
+                            "Tap ☆ on any opportunity card to save it for later."
+                        } else {
+                            "Try selecting another category or reset your filters."
+                        },
+                        actionLabel = "Show All Opportunities",
+                        onAction = {
+                            selectedCategory = OpportunityCategory.ALL
+                            savedOnly = false
+                        }
+                    )
                 }
             } else {
                 items(filtered, key = { it.id }) { opp ->
@@ -307,6 +304,7 @@ fun OpportunitiesScreen(
                     }
                 }
             }
+        }
         }
     }
 }

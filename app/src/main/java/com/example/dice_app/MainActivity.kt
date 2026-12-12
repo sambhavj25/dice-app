@@ -492,6 +492,7 @@ fun DiceApp(
                                     profile = profile,
                                     applicationStatus = diceApplication.status,
                                     registeredEventsCount = profile.eventsRegistered + registeredEventIds.size,
+                                    registeredEvents = events.filter { it.id in registeredEventIds },
                                     savedEventsCount = bookmarkedEventIds.size,
                                     savedOpportunitiesCount = savedOpportunityIds.size,
                                     ideaSubmissionsCount = ideaSubmissions.size,
@@ -524,6 +525,7 @@ fun DiceApp(
                                     onUpdateAppPreferences = { updatedPrefs ->
                                         onAppPreferencesChange(updatedPrefs)
                                     },
+                                    onOpenEvents = { switchTab(DiceTab.EVENTS) },
                                     onOpenApplyDice = { switchTab(DiceTab.APPLY) },
                                     onOpenAchievements = { push(DiceRoute.AchievementsList) },
                                     onOpenCalendar = { push(DiceRoute.Calendar) },
