@@ -158,7 +158,7 @@ async function loadAndVerifyAdminSession() {
   currentAdmin = adminRow;
   showAdminShell();
   try { await sb.rpc("run_content_maintenance"); } catch {}
-  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities(), fetchIdeaSubmissions(), fetchNotifications(), fetchDiceMemberSystem()]);
+  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities(), fetchIdeaSubmissions(), fetchNotifications(), fetchDiceMemberSystem(), fetchProjects()]);
   renderContentHub();
   fetchMediaBucket();
   initNotificationComposer();
@@ -199,6 +199,7 @@ function showAdminShell() {
   const pevtsTabBtn = document.getElementById("tab-btn-past-events");
   const achsTabBtn = document.getElementById("tab-btn-achievements");
   const oppsTabBtn = document.getElementById("tab-btn-opportunities");
+  const prjTabBtn = document.getElementById("tab-btn-projects");
   const ideasTabBtn = document.getElementById("tab-btn-ideabox");
   const cmTabBtn = document.getElementById("tab-btn-content");
   const notifTabBtn = document.getElementById("tab-btn-notifications");
@@ -210,6 +211,7 @@ function showAdminShell() {
     evtsTabBtn.classList.remove("hidden");
     pevtsTabBtn.classList.remove("hidden");
     oppsTabBtn.classList.remove("hidden");
+    prjTabBtn.classList.remove("hidden");
     cmTabBtn.classList.remove("hidden");
     notifTabBtn.classList.remove("hidden");
     membersTabBtn.classList.remove("hidden");
@@ -218,6 +220,7 @@ function showAdminShell() {
     evtsTabBtn.classList.add("hidden");
     pevtsTabBtn.classList.add("hidden");
     oppsTabBtn.classList.add("hidden");
+    prjTabBtn.classList.add("hidden");
     cmTabBtn.classList.add("hidden");
     notifTabBtn.classList.add("hidden");
     membersTabBtn.classList.add("hidden");
@@ -3242,6 +3245,165 @@ document.querySelectorAll("#dm-roster-filter-bar .filter-pill").forEach((pill) =
     renderDiceMembersRoster();
   });
 });
+
+// ============================================================================
+// OPEN PROJECTS MANAGEMENT
+// ============================================================================
+
+let allProjects = [];
+let projectAppCounts = {};
+
+const projectsAlertEl = document.getElementById("projects-alert");
+const prjListEl = document.getElementById("prj-list");
+const prjCountBadgeEl = document.getElementById("prj-count-badge");
+
+async function fetchProjects() {
+  const sb = window.diceSupabase;
+  if (!sb) return;
+  clearAlert(projectsAlertEl);
+
+  const [{ data: prjs, error }, { data: apps }] = await Promise.all([
+    sb.from("projects").select("*").order("id", { ascending: true }),
+    sb.from("project_applications").select("project_id"),
+  ]);
+
+  if (error) {
+    showAlert(projectsAlertEl, `Failed to load projects: ${error.message}`, true);
+    return;
+  }
+
+  projectAppCounts = {};
+  (apps || []).forEach((a) => {
+    projectAppCounts[a.project_id] = (projectAppCounts[a.project_id] || 0) + 1;
+  });
+
+  allProjects = prjs || [];
+  renderProjectsList();
+}
+
+function renderProjectsList() {
+  prjCountBadgeEl.textContent = `${allProjects.length} Project${allProjects.length === 1 ? "" : "s"}`;
+  if (allProjects.length === 0) {
+    prjListEl.innerHTML = `<div class="muted" style="font-size:13px;">No open projects yet. Add one on the left.</div>`;
+    return;
+  }
+
+  prjListEl.innerHTML = allProjects
+    .map((p) => {
+      const stack = Array.isArray(p.tech_stack) ? p.tech_stack : [];
+      const apps = projectAppCounts[p.id] || 0;
+      return `
+        <div class="list-item">
+          <div class="list-item-head">
+            <div>
+              <strong>${escapeHtml(p.title)}</strong>
+              <div class="btn-row" style="margin-top:4px;gap:6px;">
+                <span class="tag">${escapeHtml(p.domain || "Track")}</span>
+                <span class="tag ${p.is_open_for_applications ? "role-super" : "priority-low"}">${p.is_open_for_applications ? "OPEN" : "CLOSED"}</span>
+                <span class="mono muted" style="font-size:11px;">Lead: ${escapeHtml(p.lead_name || "DICE Lab")} · ${apps} applicant${apps === 1 ? "" : "s"}</span>
+              </div>
+            </div>
+            <div class="btn-row" style="gap:6px;">
+              <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="editProject('${escapeHtml(p.id)}')">Edit</button>
+              <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="toggleProjectOpen('${escapeHtml(p.id)}', ${!p.is_open_for_applications})">${p.is_open_for_applications ? "Close" : "Reopen"}</button>
+              <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="deleteProject('${escapeHtml(p.id)}')">Delete</button>
+            </div>
+          </div>
+          <p style="font-size:13px;color:var(--muted-foreground);margin:6px 0;">${escapeHtml(p.description || "")}</p>
+          ${stack.length ? `<div class="btn-row" style="gap:6px;margin-top:4px;">${stack.map((s) => `<span class="tag">${escapeHtml(s)}</span>`).join("")}</div>` : ""}
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function resetProjectForm() {
+  document.getElementById("prj-form").reset();
+  document.getElementById("prj-id").value = "";
+  document.getElementById("prj-open").checked = true;
+  document.getElementById("prj-form-eyebrow").textContent = "New Build Track";
+  document.getElementById("prj-edit-badge").textContent = "Create";
+  document.getElementById("prj-form-heading").textContent = "Add Open Project";
+}
+
+window.editProject = function (id) {
+  const p = allProjects.find((x) => x.id === id);
+  if (!p) return;
+  document.getElementById("prj-id").value = p.id;
+  document.getElementById("prj-domain").value = p.domain || "";
+  document.getElementById("prj-lead").value = p.lead_name || "";
+  document.getElementById("prj-title").value = p.title || "";
+  document.getElementById("prj-desc").value = p.description || "";
+  document.getElementById("prj-tech").value = Array.isArray(p.tech_stack) ? p.tech_stack.join(", ") : "";
+  document.getElementById("prj-apply-url").value = p.apply_url || "https://forms.gle/7LFZi1KhxaTjqkPX8";
+  document.getElementById("prj-open").checked = p.is_open_for_applications !== false;
+  document.getElementById("prj-form-eyebrow").textContent = "Editing Track";
+  document.getElementById("prj-edit-badge").textContent = p.id;
+  document.getElementById("prj-form-heading").textContent = "Edit Open Project";
+};
+
+window.toggleProjectOpen = async function (id, nextOpen) {
+  clearAlert(projectsAlertEl);
+  const { error } = await window.diceSupabase.from("projects").update({ is_open_for_applications: nextOpen }).eq("id", id);
+  if (error) {
+    showAlert(projectsAlertEl, `Status update failed: ${error.message}`, true);
+    return;
+  }
+  showAlert(projectsAlertEl, `Project ${nextOpen ? "reopened" : "closed"} for applications.`, false);
+  await fetchProjects();
+};
+
+window.deleteProject = async function (id) {
+  clearAlert(projectsAlertEl);
+  const { error } = await window.diceSupabase.from("projects").delete().eq("id", id);
+  if (error) {
+    showAlert(projectsAlertEl, `Delete failed: ${error.message}`, true);
+    return;
+  }
+  showAlert(projectsAlertEl, "Project deleted.", false);
+  resetProjectForm();
+  await fetchProjects();
+};
+
+document.getElementById("prj-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearAlert(projectsAlertEl);
+  const sb = window.diceSupabase;
+  if (!sb) return;
+
+  const existingId = document.getElementById("prj-id").value.trim();
+  const payload = {
+    domain: document.getElementById("prj-domain").value.trim(),
+    lead_name: document.getElementById("prj-lead").value.trim(),
+    title: document.getElementById("prj-title").value.trim(),
+    description: document.getElementById("prj-desc").value.trim(),
+    tech_stack: document.getElementById("prj-tech").value
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+    apply_url: document.getElementById("prj-apply-url").value.trim() || "https://forms.gle/7LFZi1KhxaTjqkPX8",
+    is_open_for_applications: document.getElementById("prj-open").checked,
+  };
+
+  let error;
+  if (existingId) {
+    ({ error } = await sb.from("projects").update(payload).eq("id", existingId));
+  } else {
+    ({ error } = await sb.from("projects").insert(payload));
+  }
+
+  if (error) {
+    showAlert(projectsAlertEl, `Save failed: ${error.message} (Ensure 017_projects_workflow.sql is applied)`, true);
+    return;
+  }
+
+  showAlert(projectsAlertEl, `Open Project "${payload.title}" saved.`, false);
+  resetProjectForm();
+  await fetchProjects();
+});
+
+document.getElementById("prj-reset-btn").addEventListener("click", resetProjectForm);
+document.getElementById("refresh-projects-btn").addEventListener("click", fetchProjects);
 
 // Boot
 loadAndVerifyAdminSession();

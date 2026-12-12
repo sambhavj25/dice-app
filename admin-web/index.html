@@ -91,6 +91,7 @@
           <button class="tab hidden" id="tab-btn-past-events" data-tab="past-events">Past Events</button>
           <button class="tab hidden" id="tab-btn-achievements" data-tab="achievements">Achievements</button>
           <button class="tab hidden" id="tab-btn-opportunities" data-tab="opportunities">Opportunities</button>
+          <button class="tab hidden" id="tab-btn-projects" data-tab="projects">Open Projects</button>
           <button class="tab hidden" id="tab-btn-ideabox" data-tab="ideabox">IdeaBox</button>
           <button class="tab hidden" id="tab-btn-content" data-tab="content">Content Hub</button>
           <button class="tab hidden" id="tab-btn-notifications" data-tab="notifications">Notifications</button>
@@ -1257,6 +1258,78 @@
               </div>
               <div id="dice-members-list" class="stack"></div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- OPEN PROJECTS MANAGEMENT TAB -->
+      <section id="tab-projects" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">12 · Student Build Tracks</span>
+            <h2>Open Projects Management</h2>
+          </div>
+          <button id="refresh-projects-btn" type="button" class="btn-secondary">Refresh Projects</button>
+        </div>
+
+        <div id="projects-alert" class="alert hidden"></div>
+
+        <div class="grid-2" style="align-items: start;">
+          <!-- Create / Edit Open Project -->
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow" id="prj-form-eyebrow">New Build Track</span>
+              <span class="mono muted" id="prj-edit-badge">Create</span>
+            </div>
+            <h3 id="prj-form-heading">Add Open Project</h3>
+
+            <form id="prj-form" class="form">
+              <input id="prj-id" type="hidden" />
+              <div class="row-2">
+                <label>
+                  Track / Domain Code
+                  <input id="prj-domain" type="text" required placeholder="e.g. Track 08" />
+                </label>
+                <label>
+                  Mentor / Lead Name
+                  <input id="prj-lead" type="text" required placeholder="e.g. DICE Lab" />
+                </label>
+              </div>
+              <label>
+                Project Title
+                <input id="prj-title" type="text" required placeholder="e.g. Autonomous Campus Rover" />
+              </label>
+              <label>
+                Description
+                <textarea id="prj-desc" rows="3" required placeholder="What students will build in this track..."></textarea>
+              </label>
+              <label>
+                Roles / Tech Stack (comma-separated)
+                <input id="prj-tech" type="text" placeholder="e.g. Robotics, Embedded Systems, ROS2" />
+              </label>
+              <label>
+                Application Form URL
+                <input id="prj-apply-url" type="url" placeholder="https://forms.gle/7LFZi1KhxaTjqkPX8" />
+              </label>
+              <label class="check-row">
+                <input id="prj-open" type="checkbox" checked />
+                <span>Open for Student Applications</span>
+              </label>
+              <div class="btn-row">
+                <button type="submit" class="btn-primary">Save Project</button>
+                <button id="prj-reset-btn" type="button" class="btn-secondary">Reset</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Existing Open Projects & Applicants -->
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">Active Tracks</span>
+              <span class="mono muted" id="prj-count-badge">0 Projects</span>
+            </div>
+            <h3>Open Student Build Tracks</h3>
+            <div id="prj-list" class="stack"></div>
           </div>
         </div>
       </section>
