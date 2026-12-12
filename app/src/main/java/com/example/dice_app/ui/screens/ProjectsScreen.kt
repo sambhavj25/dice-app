@@ -70,7 +70,6 @@ fun ProjectsScreen(
     var activeProjectForApply by remember { mutableStateOf<DiceProject?>(null) }
     var applyNote by remember { mutableStateOf("") }
     val uriHandler = LocalUriHandler.current
-    val defaultFormUrl = "https://forms.gle/7LFZi1KhxaTjqkPX8"
 
     val displayedProjects = if (openOnly) {
         projects.filter { it.isOpenForApplications }
@@ -147,24 +146,6 @@ fun ProjectsScreen(
                     fontSize = 13.sp
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = { uriHandler.openUri(defaultFormUrl) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = DiceRed,
-                        contentColor = DiceSurfaceElevated
-                    )
-                ) {
-                    Text(
-                        text = "Apply for Open Projects ↗",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChipButton(
                         label = "Open for Applications",
@@ -237,7 +218,7 @@ fun ProjectsScreen(
                                     shape = RoundedCornerShape(10.dp),
                                     border = BorderStroke(1.dp, DiceBorder)
                                 ) {
-                                    Text("Open Registration Form Again ↗", color = DiceInk, fontSize = 12.sp)
+                                    Text("Apply Again ↗", color = DiceInk, fontSize = 12.sp)
                                 }
                             }
                         }
@@ -263,7 +244,7 @@ fun ProjectsScreen(
                             )
                         ) {
                             Text(
-                                text = if (project.applyUrl.isNotBlank()) "Register (Google Form) ↗" else "Apply to Project",
+                                text = if (project.applyUrl.isNotBlank()) "Apply ↗" else "Apply to Project",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
