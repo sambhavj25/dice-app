@@ -9,6 +9,7 @@ import androidx.compose.runtime.Immutable
 import com.example.dice_app.BuildConfig
 import com.example.dice_app.model.DiceSampleData
 import com.example.dice_app.model.StudentProfile
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -116,9 +117,13 @@ object AuthRepository {
                 val userId = userObj?.optString("id", "").orEmpty()
                 val signedInEmail = userObj?.optString("email", email) ?: email
 
+                if (code in 200..299 && accessToken.isNotBlank()) {
+                    saveSession(accessToken, signedInEmail, userId)
+                    fetchAndCacheProfileFromSupabase(accessToken, userId, signedInEmail)
+                }
+
                 mainHandler.post {
                     if (code in 200..299 && accessToken.isNotBlank()) {
-                        saveSession(accessToken, signedInEmail, userId)
                         onComplete(AuthResult.Success(signedInEmail))
                     } else {
                         onComplete(AuthResult.Error(extractError(response, "Sign in failed (HTTP $code).")))
@@ -181,7 +186,21 @@ object AuthRepository {
     }
 
     fun signOut() {
-        prefs?.edit()?.clear()?.apply()
+        prefs?.edit()
+            ?.remove(KEY_ACCESS_TOKEN)
+            ?.remove(KEY_USER_ID)
+            ?.remove(KEY_USER_EMAIL)
+            ?.remove(KEY_ONBOARDED)
+            ?.remove(KEY_VERIFIED)
+            ?.remove(KEY_FULL_NAME)
+            ?.remove(KEY_ROLL_NUMBER)
+            ?.remove(KEY_DEPARTMENT)
+            ?.remove(KEY_ACADEMIC_YEAR)
+            ?.remove(KEY_SEMESTER)
+            ?.remove(KEY_CAMPUS)
+            ?.remove(KEY_INTERESTS)
+            ?.remove(KEY_CLUB)
+            ?.apply()
     }
 
     fun isOnboardingCompleted(): Boolean =
@@ -209,6 +228,17 @@ object AuthRepository {
             ?.putString(KEY_CAMPUS, campus)
             ?.putString(KEY_INTERESTS, interests.joinToString("|"))
             ?.apply()
+
+        upsertProfileToSupabase(
+            email = email,
+            fullName = fullName.trim(),
+            rollNumber = rollNumber.trim(),
+            department = department,
+            academicYear = academicYear,
+            semester = semester,
+            campus = campus,
+            interests = interests
+        )
     }
 
     fun loadStudentProfile(): StudentProfile {
@@ -260,12 +290,25 @@ object AuthRepository {
             ?.putString(KEY_SEMESTER, semester)
             ?.putString(KEY_CLUB, club.trim())
             ?.apply()
+
+        patchProfileInSupabase(
+            JSONObject()
+                .put("full_name", fullName.trim())
+                .put("department", department)
+                .put("academic_year", academicYear)
+                .put("semester", semester)
+                .put("club", club.trim())
+        )
     }
 
     fun updateInterests(interests: List<String>) {
         prefs?.edit()
             ?.putString(KEY_INTERESTS, interests.joinToString("|"))
             ?.apply()
+
+        patchProfileInSupabase(
+            JSONObject().put("interests", JSONArray(interests))
+        )
     }
 
     fun loadAppPreferences(): AppPreferences {
@@ -285,6 +328,123 @@ object AuthRepository {
             ?.putBoolean(KEY_PREF_DARK_MODE, appPrefs.darkMode)
             ?.putBoolean(KEY_PREF_PREVIEW_MEMBER, appPrefs.previewDiceMemberMode)
             ?.apply()
+    }
+
+    private fun fetchAndCacheProfileFromSupabase(accessToken: String, userId: String, email: String) {
+        if (!isConfigured() || userId.isBlank()) return
+        runCatching {
+            val connection = (URL("$SUPABASE_URL/rest/v1/profiles?id=eq.$userId&select=*").openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 10_000
+                readTimeout = 10_000
+                setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                setRequestProperty("Authorization", "Bearer $accessToken")
+            }
+            if (connection.responseCode in 200..299) {
+                val text = connection.inputStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                val arr = if (text.isBlank()) JSONArray() else JSONArray(text)
+                if (arr.length() > 0) {
+                    val obj = arr.getJSONObject(0)
+                    val fullName = obj.optString("full_name", "").trim()
+                    if (fullName.isNotBlank()) {
+                        val interestsArr = obj.optJSONArray("interests")
+                        val interests = buildList {
+                            if (interestsArr != null) {
+                                for (i in 0 until interestsArr.length()) {
+                                    val item = interestsArr.optString(i).trim()
+                                    if (item.isNotBlank()) add(item)
+                                }
+                            }
+                        }
+                        prefs?.edit()
+                            ?.putString(KEY_USER_EMAIL, obj.optString("email", email).ifBlank { email })
+                            ?.putBoolean(KEY_VERIFIED, obj.optBoolean("is_verified", true))
+                            ?.putBoolean(KEY_ONBOARDED, true)
+                            ?.putString(KEY_FULL_NAME, fullName)
+                            ?.putString(KEY_ROLL_NUMBER, obj.optString("roll_number", ""))
+                            ?.putString(KEY_DEPARTMENT, obj.optString("department", "CSE"))
+                            ?.putString(KEY_ACADEMIC_YEAR, obj.optString("academic_year", "2nd Year"))
+                            ?.putString(KEY_SEMESTER, obj.optString("semester", "Semester 4"))
+                            ?.putString(KEY_CAMPUS, obj.optString("campus", "Chitkara Rajpura Campus"))
+                            ?.putString(KEY_CLUB, obj.optString("club", "DICE"))
+                            ?.putString(KEY_INTERESTS, interests.joinToString("|"))
+                            ?.apply()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun upsertProfileToSupabase(
+        email: String,
+        fullName: String,
+        rollNumber: String,
+        department: String,
+        academicYear: String,
+        semester: String,
+        campus: String,
+        interests: List<String>
+    ) {
+        val token = currentAccessToken() ?: return
+        val userId = currentUserId() ?: return
+        if (!isConfigured()) return
+
+        executor.execute {
+            runCatching {
+                val payload = JSONObject()
+                    .put("id", userId)
+                    .put("email", email)
+                    .put("full_name", fullName)
+                    .put("roll_number", rollNumber)
+                    .put("department", department)
+                    .put("academic_year", academicYear)
+                    .put("semester", semester)
+                    .put("campus", campus)
+                    .put("club", "DICE")
+                    .put("interests", JSONArray(interests))
+                    .put("is_verified", true)
+
+                val connection = (URL("$SUPABASE_URL/rest/v1/profiles").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15_000
+                    readTimeout = 15_000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                    setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+                }
+                connection.outputStream.use { os ->
+                    os.write(payload.toString().toByteArray(Charsets.UTF_8))
+                }
+                connection.responseCode
+            }
+        }
+    }
+
+    private fun patchProfileInSupabase(fields: JSONObject) {
+        val token = currentAccessToken() ?: return
+        val userId = currentUserId() ?: return
+        if (!isConfigured()) return
+
+        executor.execute {
+            runCatching {
+                val connection = (URL("$SUPABASE_URL/rest/v1/profiles?id=eq.$userId").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "PATCH"
+                    connectTimeout = 15_000
+                    readTimeout = 15_000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json")
+                    setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                    setRequestProperty("Authorization", "Bearer $token")
+                    setRequestProperty("Prefer", "return=minimal")
+                }
+                connection.outputStream.use { os ->
+                    os.write(fields.toString().toByteArray(Charsets.UTF_8))
+                }
+                connection.responseCode
+            }
+        }
     }
 
     private fun saveSession(accessToken: String, email: String, userId: String = "") {
