@@ -103,8 +103,27 @@ class MainActivity : ComponentActivity() {
         AuthRepository.init(applicationContext)
         DiceRepositoryProvider.current.init(applicationContext)
         enableEdgeToEdge()
+        requestMaxRefreshRate()
         setContent {
             DiceAppRoot(viewModel = diceViewModel)
+        }
+    }
+
+    private fun requestMaxRefreshRate() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val activeDisplay = display ?: return
+            val currentMode = activeDisplay.mode
+            val highestMode = activeDisplay.supportedModes
+                .filter {
+                    it.physicalWidth == currentMode.physicalWidth &&
+                        it.physicalHeight == currentMode.physicalHeight
+                }
+                .maxByOrNull { it.refreshRate }
+            if (highestMode != null && highestMode.modeId != currentMode.modeId) {
+                window.attributes = window.attributes.apply {
+                    preferredDisplayModeId = highestMode.modeId
+                }
+            }
         }
     }
 }
