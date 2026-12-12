@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AddCircle
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocationOn
@@ -321,8 +322,8 @@ fun DiceBottomBar(
                             )
                             DiceTab.EXPLORE -> ProjectsNodeIcon(tint = tint)
                             DiceTab.APPLY -> Icon(
-                                imageVector = Icons.Outlined.AddCircle,
-                                contentDescription = tab.label,
+                                imageVector = if (isDiceMember) Icons.Outlined.Build else Icons.Outlined.AddCircle,
+                                contentDescription = tabLabel,
                                 tint = tint,
                                 modifier = Modifier.size(20.dp)
                             )

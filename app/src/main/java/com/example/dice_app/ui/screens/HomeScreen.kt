@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -158,7 +159,7 @@ fun HomeScreen(
                         modifier = Modifier.weight(1f)
                     )
                     QuickNavTile(
-                        icon = Icons.Outlined.AddCircle,
+                        icon = if (profile.isDiceMember) Icons.Outlined.Star else Icons.Outlined.AddCircle,
                         label = if (profile.isDiceMember) "Lab Hub" else "Apply",
                         onClick = { onNavigateToTab(DiceTab.APPLY) },
                         modifier = Modifier.weight(1f)
