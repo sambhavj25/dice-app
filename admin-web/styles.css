@@ -747,6 +747,50 @@ body {
   padding: 20px;
 }
 
+.interest-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.interest-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  cursor: pointer;
+  user-select: none;
+}
+
+.interest-chip.selected {
+  background: var(--lab-charcoal);
+  color: #ffffff;
+  border-color: var(--lab-charcoal);
+}
+
+.tag.priority-urgent {
+  background: rgba(200, 30, 30, 0.14);
+  color: var(--primary);
+  border-color: rgba(200, 30, 30, 0.35);
+}
+
+.tag.priority-high {
+  background: rgba(250, 204, 21, 0.22);
+  color: #854d0e;
+  border-color: rgba(250, 204, 21, 0.55);
+}
+
+.tag.priority-low {
+  background: var(--secondary);
+  color: var(--muted-foreground);
+}
+
 @media (max-width: 640px) {
   .row-2 {
     grid-template-columns: 1fr;

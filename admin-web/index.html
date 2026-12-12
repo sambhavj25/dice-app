@@ -93,6 +93,7 @@
           <button class="tab hidden" id="tab-btn-opportunities" data-tab="opportunities">Opportunities</button>
           <button class="tab hidden" id="tab-btn-ideabox" data-tab="ideabox">IdeaBox</button>
           <button class="tab hidden" id="tab-btn-content" data-tab="content">Content Hub</button>
+          <button class="tab hidden" id="tab-btn-notifications" data-tab="notifications">Notifications</button>
           <button class="tab hidden" id="tab-btn-admins" data-tab="admins">Admin Accounts</button>
         </div>
       </nav>
@@ -935,6 +936,123 @@
           </div>
           <h3>Manage Uploaded Media</h3>
           <div id="cm-media-grid" class="media-grid"></div>
+        </div>
+      </section>
+
+      <!-- NOTIFICATION MANAGEMENT TAB -->
+      <section id="tab-notifications" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">09 · Dispatch &amp; Logs</span>
+            <h2>Notification Management</h2>
+          </div>
+          <button id="refresh-notifs-btn" type="button" class="btn-secondary">Refresh Logs</button>
+        </div>
+
+        <div id="notif-alert" class="alert hidden"></div>
+
+        <div class="grid-2" style="align-items: start;">
+          <!-- Compose & Target Notification -->
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow">Push &amp; In-App Dispatch</span>
+              <span class="mono muted" id="notif-reach-badge">Est. Reach: —</span>
+            </div>
+            <h3>Send Notification</h3>
+
+            <form id="notif-form" class="form-stack">
+              <div class="row-2">
+                <label>
+                  Notification Type
+                  <select id="notif-type">
+                    <option value="ANNOUNCEMENT">Announcement Notification</option>
+                    <option value="EVENT">Event Notification</option>
+                    <option value="OPPORTUNITY">Opportunity Alert</option>
+                    <option value="GENERAL">General Lab Notice</option>
+                  </select>
+                </label>
+                <label>
+                  Priority
+                  <select id="notif-priority">
+                    <option value="NORMAL">Normal</option>
+                    <option value="HIGH">High</option>
+                    <option value="URGENT">Urgent (Critical)</option>
+                    <option value="LOW">Low</option>
+                  </select>
+                </label>
+              </div>
+
+              <label id="notif-linked-item-wrap">
+                Link Existing Content (Optional — auto-fills title &amp; target)
+                <select id="notif-linked-item">
+                  <option value="">— Custom / No linked item —</option>
+                </select>
+              </label>
+
+              <label>
+                Notification Title
+                <input id="notif-title" type="text" required placeholder="e.g. DICE Hackathon Registration Closing Tonight" />
+              </label>
+
+              <label>
+                Message Body
+                <textarea id="notif-body" rows="3" required placeholder="Short, actionable alert shown in student notification feed..."></textarea>
+              </label>
+
+              <div class="row-2">
+                <label>
+                  Target Student Group
+                  <select id="notif-audience">
+                    <option value="ALL">All Students</option>
+                    <option value="DICE_MEMBERS">DICE Members Only</option>
+                    <option value="NON_MEMBERS">Non-Members (General Students)</option>
+                    <option value="HOSTELLER">Hostellers Only</option>
+                    <option value="DAY_SCHOLAR">Day Scholars Only</option>
+                    <option value="INTERESTS">By Student Interests Only</option>
+                  </select>
+                </label>
+                <label style="justify-content:flex-end;">
+                  <span style="font-size:11px;color:var(--muted-foreground);">Members-Only Gate</span>
+                  <span class="check-row" style="padding:8px 0;">
+                    <input id="notif-members-only" type="checkbox" />
+                    <span>Restrict visibility to DICE Members</span>
+                  </span>
+                </label>
+              </div>
+
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                  <span style="font-size:12px;font-weight:600;">Target Student Interests (optional filter)</span>
+                  <button id="notif-clear-interests-btn" type="button" class="btn-secondary" style="padding:2px 8px;font-size:10px;">Clear</button>
+                </div>
+                <div id="notif-interests-grid" class="interest-chip-grid"></div>
+              </div>
+
+              <div class="btn-row" style="margin-top:6px;">
+                <button type="submit" class="btn-primary">Dispatch Notification</button>
+                <button id="notif-reset-btn" type="button" class="btn-secondary">Reset</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Delivery Logs & Analytics -->
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">Delivery Logs</span>
+              <span class="mono muted" id="notif-logs-badge">0 Sent</span>
+            </div>
+            <h3>Notification Delivery Logs</h3>
+
+            <div class="filter-bar" id="notif-filter-bar">
+              <button type="button" class="filter-pill active" data-filter="ALL">All</button>
+              <button type="button" class="filter-pill" data-filter="ANNOUNCEMENT">Announcements</button>
+              <button type="button" class="filter-pill" data-filter="EVENT">Events</button>
+              <button type="button" class="filter-pill" data-filter="OPPORTUNITY">Opportunities</button>
+              <button type="button" class="filter-pill" data-filter="URGENT">Urgent</button>
+            </div>
+
+            <div id="notif-logs-list" class="stack"></div>
+          </div>
         </div>
       </section>
     </main>

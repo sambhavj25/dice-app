@@ -158,9 +158,10 @@ async function loadAndVerifyAdminSession() {
   currentAdmin = adminRow;
   showAdminShell();
   try { await sb.rpc("run_content_maintenance"); } catch {}
-  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities(), fetchIdeaSubmissions()]);
+  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities(), fetchIdeaSubmissions(), fetchNotifications()]);
   renderContentHub();
   fetchMediaBucket();
+  initNotificationComposer();
 }
 
 function showAuthGate(errorMessage = null) {
@@ -199,6 +200,7 @@ function showAdminShell() {
   const oppsTabBtn = document.getElementById("tab-btn-opportunities");
   const ideasTabBtn = document.getElementById("tab-btn-ideabox");
   const cmTabBtn = document.getElementById("tab-btn-content");
+  const notifTabBtn = document.getElementById("tab-btn-notifications");
   achsTabBtn.classList.remove("hidden");
   ideasTabBtn.classList.remove("hidden");
   if (currentAdmin.role === "SUPER_ADMIN" || currentAdmin.role === "CONTENT_ADMIN") {
@@ -207,12 +209,14 @@ function showAdminShell() {
     pevtsTabBtn.classList.remove("hidden");
     oppsTabBtn.classList.remove("hidden");
     cmTabBtn.classList.remove("hidden");
+    notifTabBtn.classList.remove("hidden");
   } else {
     annsTabBtn.classList.add("hidden");
     evtsTabBtn.classList.add("hidden");
     pevtsTabBtn.classList.add("hidden");
     oppsTabBtn.classList.add("hidden");
     cmTabBtn.classList.add("hidden");
+    notifTabBtn.classList.add("hidden");
   }
   if (currentAdmin.role === "SUPER_ADMIN") {
     adminsTabBtn.classList.remove("hidden");
@@ -2265,6 +2269,312 @@ document.querySelectorAll("#cm-filter-bar .filter-pill").forEach((pill) => {
     pill.classList.add("active");
     cmFilter = pill.dataset.filter;
     renderContentHub();
+  });
+});
+
+// ============================================================================
+// NOTIFICATION MANAGEMENT
+// ============================================================================
+
+const NOTIF_INTERESTS = [
+  "Embedded Systems",
+  "Robotics & Drones",
+  "Edge AI & Vision",
+  "IoT & LoRaWAN",
+  "EV & Power Systems",
+  "VLSI & FPGA",
+  "3D Printing & CAD",
+  "Assistive Tech",
+  "Hackathons",
+  "Patent & Grants",
+];
+
+let allNotifications = [];
+let notifReadCounts = {};
+let notifFilter = "ALL";
+let selectedNotifInterests = new Set();
+let lastEstimatedReach = 0;
+
+const notifAlertEl = document.getElementById("notif-alert");
+const notifTypeEl = document.getElementById("notif-type");
+const notifPriorityEl = document.getElementById("notif-priority");
+const notifLinkedEl = document.getElementById("notif-linked-item");
+const notifTitleEl = document.getElementById("notif-title");
+const notifBodyEl = document.getElementById("notif-body");
+const notifAudienceEl = document.getElementById("notif-audience");
+const notifMembersOnlyEl = document.getElementById("notif-members-only");
+const notifReachBadgeEl = document.getElementById("notif-reach-badge");
+const notifInterestsGridEl = document.getElementById("notif-interests-grid");
+const notifLogsListEl = document.getElementById("notif-logs-list");
+const notifLogsBadgeEl = document.getElementById("notif-logs-badge");
+
+function initNotificationComposer() {
+  renderNotificationInterests();
+  populateLinkedNotificationItems();
+  updateNotificationReach();
+}
+
+function renderNotificationInterests() {
+  notifInterestsGridEl.innerHTML = NOTIF_INTERESTS.map((interest) => {
+    const active = selectedNotifInterests.has(interest);
+    return `<button type="button" class="interest-chip ${active ? "selected" : ""}" data-interest="${escapeHtml(interest)}">${escapeHtml(interest)}</button>`;
+  }).join("");
+
+  notifInterestsGridEl.querySelectorAll(".interest-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const val = btn.dataset.interest;
+      if (selectedNotifInterests.has(val)) {
+        selectedNotifInterests.delete(val);
+      } else {
+        selectedNotifInterests.add(val);
+      }
+      renderNotificationInterests();
+      updateNotificationReach();
+    });
+  });
+}
+
+function populateLinkedNotificationItems() {
+  const type = notifTypeEl.value;
+  let items = [];
+  if (type === "ANNOUNCEMENT") {
+    items = allAnnouncements.map((a) => ({
+      id: a.id,
+      title: a.title,
+      body: (a.summary || a.body || "").slice(0, 180),
+      membersOnly: !!a.is_members_only,
+    }));
+  } else if (type === "EVENT") {
+    items = allEvents.map((ev) => ({
+      id: ev.id,
+      title: ev.title,
+      body: `${ev.date_label || ""} · ${ev.venue || "DICE Lab"} — ${(ev.summary || ev.description || "").slice(0, 120)}`.trim(),
+      membersOnly: false,
+    }));
+  } else if (type === "OPPORTUNITY") {
+    items = allOpportunities.map((o) => ({
+      id: o.id,
+      title: o.title,
+      body: `${o.category || "Opportunity"} · Deadline: ${o.deadline_label || "Open"} — ${(o.summary || "").slice(0, 120)}`,
+      membersOnly: false,
+    }));
+  }
+
+  if (items.length === 0) {
+    notifLinkedEl.innerHTML = `<option value="">— Custom / No linked item —</option>`;
+    return;
+  }
+
+  notifLinkedEl.innerHTML =
+    `<option value="">— Custom / No linked item —</option>` +
+    items
+      .map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.title)}</option>`)
+      .join("");
+  notifLinkedEl._itemsMap = Object.fromEntries(items.map((i) => [i.id, i]));
+}
+
+async function updateNotificationReach() {
+  const sb = window.diceSupabase;
+  if (!sb) return;
+  const audience = notifAudienceEl.value;
+  const interests = Array.from(selectedNotifInterests);
+  const { data, error } = await sb.rpc("estimate_notification_reach", {
+    p_audience: audience,
+    p_interests: interests,
+  });
+  if (error) {
+    notifReachBadgeEl.textContent = "Est. Reach: —";
+    return;
+  }
+  lastEstimatedReach = Number(data || 0);
+  notifReachBadgeEl.textContent = `Est. Reach: ${lastEstimatedReach} student${lastEstimatedReach === 1 ? "" : "s"}`;
+}
+
+async function fetchNotifications() {
+  const sb = window.diceSupabase;
+  if (!sb) return;
+  const [{ data: notifs, error }, { data: reads }] = await Promise.all([
+    sb.from("notifications").select("*").order("created_at", { ascending: false }).limit(100),
+    sb.from("read_notifications").select("notification_id"),
+  ]);
+
+  if (error) {
+    showAlert(notifAlertEl, `Failed to load notification logs: ${error.message}`, true);
+    return;
+  }
+
+  notifReadCounts = {};
+  (reads || []).forEach((r) => {
+    notifReadCounts[r.notification_id] = (notifReadCounts[r.notification_id] || 0) + 1;
+  });
+
+  allNotifications = notifs || [];
+  renderNotificationLogs();
+}
+
+function renderNotificationLogs() {
+  const filtered = allNotifications.filter((n) => {
+    if (notifFilter === "ALL") return true;
+    if (notifFilter === "URGENT") return (n.priority || "NORMAL").toUpperCase() === "URGENT";
+    return (n.type || "ANNOUNCEMENT").toUpperCase() === notifFilter;
+  });
+
+  notifLogsBadgeEl.textContent = `${filtered.length} Sent`;
+  if (filtered.length === 0) {
+    notifLogsListEl.innerHTML = `<div class="muted" style="font-size:13px;">No notification logs match this filter.</div>`;
+    return;
+  }
+
+  notifLogsListEl.innerHTML = filtered
+    .map((n) => {
+      const priority = (n.priority || "NORMAL").toUpperCase();
+      const prioClass =
+        priority === "URGENT"
+          ? "priority-urgent"
+          : priority === "HIGH"
+          ? "priority-high"
+          : priority === "LOW"
+          ? "priority-low"
+          : "";
+      const reads = notifReadCounts[n.id] || n.read_count || 0;
+      const reach = n.recipient_count || 0;
+      const interests = Array.isArray(n.target_interests) && n.target_interests.length > 0
+        ? n.target_interests.join(", ")
+        : "All Interests";
+      const sentAt = n.delivered_at || n.created_at;
+      const dateStr = sentAt ? new Date(sentAt).toLocaleString() : n.timestamp_label || "Just now";
+
+      return `
+        <div class="list-item">
+          <div class="list-item-head">
+            <div>
+              <strong>${escapeHtml(n.title)}</strong>
+              <div class="btn-row" style="margin-top:4px;gap:6px;">
+                <span class="tag">${escapeHtml(n.type || "ANNOUNCEMENT")}</span>
+                <span class="tag ${prioClass}">${escapeHtml(priority)}</span>
+                <span class="tag">${escapeHtml(n.target_audience || "ALL")}</span>
+                ${n.is_members_only ? `<span class="tag role-super">MEMBERS ONLY</span>` : ""}
+              </div>
+            </div>
+            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="deleteNotificationLog('${escapeHtml(n.id)}')">Delete</button>
+          </div>
+          <p style="font-size:13px;color:var(--muted-foreground);margin:6px 0;">${escapeHtml(n.body || "")}</p>
+          <div class="mono muted" style="font-size:11px;display:flex;flex-wrap:wrap;gap:12px;">
+            <span>Status: ${escapeHtml(n.delivery_status || "DELIVERED")}</span>
+            <span>Reach: ${reach}</span>
+            <span>Reads: ${reads}</span>
+            <span>Interests: ${escapeHtml(interests)}</span>
+            <span>Sent: ${escapeHtml(dateStr)}</span>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+window.deleteNotificationLog = async function (id) {
+  clearAlert(notifAlertEl);
+  const { error } = await window.diceSupabase.from("notifications").delete().eq("id", id);
+  if (error) {
+    showAlert(notifAlertEl, `Delete failed: ${error.message}`, true);
+    return;
+  }
+  showAlert(notifAlertEl, "Notification log entry deleted.", false);
+  await fetchNotifications();
+};
+
+notifTypeEl.addEventListener("change", () => {
+  populateLinkedNotificationItems();
+});
+
+notifLinkedEl.addEventListener("change", () => {
+  const map = notifLinkedEl._itemsMap || {};
+  const item = map[notifLinkedEl.value];
+  if (!item) return;
+  notifTitleEl.value = item.title;
+  notifBodyEl.value = item.body;
+  if (item.membersOnly) {
+    notifMembersOnlyEl.checked = true;
+    notifAudienceEl.value = "DICE_MEMBERS";
+    updateNotificationReach();
+  }
+});
+
+notifAudienceEl.addEventListener("change", () => {
+  if (notifAudienceEl.value === "DICE_MEMBERS") {
+    notifMembersOnlyEl.checked = true;
+  }
+  updateNotificationReach();
+});
+
+document.getElementById("notif-clear-interests-btn").addEventListener("click", () => {
+  selectedNotifInterests.clear();
+  renderNotificationInterests();
+  updateNotificationReach();
+});
+
+document.getElementById("notif-reset-btn").addEventListener("click", () => {
+  document.getElementById("notif-form").reset();
+  selectedNotifInterests.clear();
+  renderNotificationInterests();
+  populateLinkedNotificationItems();
+  updateNotificationReach();
+});
+
+document.getElementById("notif-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearAlert(notifAlertEl);
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+
+  const title = notifTitleEl.value.trim();
+  const body = notifBodyEl.value.trim();
+  if (!title || !body) return;
+
+  const audience = notifAudienceEl.value;
+  const membersOnly = notifMembersOnlyEl.checked || audience === "DICE_MEMBERS";
+  const interests = Array.from(selectedNotifInterests);
+
+  const payload = {
+    title,
+    body,
+    type: notifTypeEl.value,
+    target_id: notifLinkedEl.value || "",
+    priority: notifPriorityEl.value,
+    target_audience: audience,
+    target_interests: interests,
+    is_members_only: membersOnly,
+    delivery_status: "DELIVERED",
+    recipient_count: lastEstimatedReach,
+    sent_by: currentAdmin.id || null,
+    sent_by_email: currentAdmin.email || "",
+    timestamp_label: "Just now",
+    delivered_at: new Date().toISOString(),
+  };
+
+  const { error } = await sb.from("notifications").insert(payload);
+  if (error) {
+    showAlert(notifAlertEl, `Dispatch failed: ${error.message} (Ensure 013_notifications_workflow.sql is applied)`, true);
+    return;
+  }
+
+  showAlert(notifAlertEl, `Notification "${title}" dispatched to ~${lastEstimatedReach} student(s).`, false);
+  document.getElementById("notif-form").reset();
+  selectedNotifInterests.clear();
+  renderNotificationInterests();
+  populateLinkedNotificationItems();
+  updateNotificationReach();
+  await fetchNotifications();
+});
+
+document.getElementById("refresh-notifs-btn").addEventListener("click", fetchNotifications);
+
+document.querySelectorAll("#notif-filter-bar .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#notif-filter-bar .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    notifFilter = pill.dataset.filter;
+    renderNotificationLogs();
   });
 });
 
