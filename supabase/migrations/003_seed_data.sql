@@ -14,7 +14,7 @@ delete from public.announcements where id in ('ann-m1', 'ann-m2', 'ann-0', 'ann-
 -- 1. DICE Members Allowlist (grants exclusive Lab Hub member mode)
 insert into public.dice_members (email, role, track, added_by)
 values
-    ('sehjalsaxena@chitkara.edu.in', 'Team Lead', 'Robotics & Embedded', 'Admin Seed'),
+    ('sehjal0090.becse26@chitkara.edu.in', 'Team Lead', 'Robotics & Embedded', 'Admin Seed'),
     ('sambhav@chitkara.edu.in', 'Member', 'IoT & Edge AI', 'Admin Seed'),
     ('deepak@chitkara.edu.in', 'Member', 'Hardware & VLSI', 'Admin Seed')
 on conflict (email) do nothing;

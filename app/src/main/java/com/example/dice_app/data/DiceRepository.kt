@@ -106,7 +106,7 @@ object LocalDiceRepository : DiceRepository {
     }
 
     private val demoMemberAllowlist = setOf(
-        "sehjalsaxena@chitkara.edu.in",
+        "sehjal0090.becse26@chitkara.edu.in",
         "sambhav@chitkara.edu.in",
         "deepak@chitkara.edu.in"
     )

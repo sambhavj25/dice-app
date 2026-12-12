@@ -145,5 +145,5 @@ create policy "Admins view project_applications" on public.project_applications
 
 -- 5. Seed Initial Super Admin
 insert into public.admin_users (email, full_name, role, is_active, added_by)
-values ('sehjalsaxena@chitkara.edu.in', 'Sehjal Saxena', 'SUPER_ADMIN', true, 'Initial Seed')
+values ('sehjal0090.becse26@chitkara.edu.in', 'Sehjal Saxena', 'SUPER_ADMIN', true, 'Initial Seed')
 on conflict (email) do nothing;
