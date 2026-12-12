@@ -16,13 +16,22 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
@@ -87,7 +96,15 @@ import com.example.dice_app.ui.screens.RollAndEmailStep
 import com.example.dice_app.ui.screens.SavedItemsScreen
 import com.example.dice_app.ui.screens.SearchDiscoveryScreen
 import com.example.dice_app.ui.screens.WhatsAppQrScreen
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.dice_app.ui.theme.DiceBackground
+import com.example.dice_app.ui.theme.DiceInk
+import com.example.dice_app.ui.theme.DiceMuted
+import com.example.dice_app.ui.theme.DiceRed
+import com.example.dice_app.ui.theme.DiceYellow
 import com.example.dice_app.ui.theme.DiceappTheme
 import kotlinx.coroutines.launch
 
@@ -309,6 +326,54 @@ fun DiceApp(
     val isTopLevelTab = currentRoute is DiceRoute.Tab
     val activeTab = (backStack.firstOrNull() as? DiceRoute.Tab)?.tab ?: DiceTab.HOME
 
+    if (uiState.appConfig.maintenanceMode) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(DiceBackground)
+                .padding(24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "MAINTENANCE MODE",
+                    color = DiceRed,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "DICE Lab App Paused",
+                    color = DiceInk,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = uiState.appConfig.maintenanceMessage,
+                    color = DiceMuted,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Support: ${uiState.appConfig.contactEmail}",
+                    color = DiceMuted,
+                    fontSize = 12.sp
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Button(
+                    onClick = { viewModel?.refresh() },
+                    colors = ButtonDefaults.buttonColors(containerColor = DiceRed)
+                ) {
+                    Text("Check Status", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        return
+    }
+
     val haptic = LocalHapticFeedback.current
 
     fun push(route: DiceRoute) {
@@ -414,11 +479,28 @@ fun DiceApp(
                         modifier = Modifier.fillMaxSize(),
                         containerColor = DiceBackground,
                         topBar = {
-                            DiceTopBar(
-                                hasUnreadNotifications = notifications.any { it.isUnread },
-                                onSearchClick = { push(DiceRoute.Search) },
-                                onNotificationClick = { push(DiceRoute.Notifications(openPrefs = false)) }
-                            )
+                            Column {
+                                DiceTopBar(
+                                    hasUnreadNotifications = notifications.any { it.isUnread },
+                                    onSearchClick = { push(DiceRoute.Search) },
+                                    onNotificationClick = { push(DiceRoute.Notifications(openPrefs = false)) }
+                                )
+                                if (uiState.appConfig.bannerEnabled && uiState.appConfig.bannerText.isNotBlank()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(DiceYellow)
+                                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    ) {
+                                        Text(
+                                            text = uiState.appConfig.bannerText,
+                                            color = androidx.compose.ui.graphics.Color(0xFF111113),
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
                         },
                         bottomBar = {
                             DiceBottomBar(

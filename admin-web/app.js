@@ -158,7 +158,7 @@ async function loadAndVerifyAdminSession() {
   currentAdmin = adminRow;
   showAdminShell();
   try { await sb.rpc("run_content_maintenance"); } catch {}
-  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities(), fetchIdeaSubmissions(), fetchNotifications(), fetchDiceMemberSystem(), fetchProjects()]);
+  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities(), fetchIdeaSubmissions(), fetchNotifications(), fetchDiceMemberSystem(), fetchProjects(), fetchAppConfig(), fetchAuditLogs()]);
   renderContentHub();
   fetchMediaBucket();
   initNotificationComposer();
@@ -204,6 +204,8 @@ function showAdminShell() {
   const cmTabBtn = document.getElementById("tab-btn-content");
   const notifTabBtn = document.getElementById("tab-btn-notifications");
   const membersTabBtn = document.getElementById("tab-btn-members");
+  const configTabBtn = document.getElementById("tab-btn-config");
+  const auditTabBtn = document.getElementById("tab-btn-audit");
   achsTabBtn.classList.remove("hidden");
   ideasTabBtn.classList.remove("hidden");
   if (currentAdmin.role === "SUPER_ADMIN" || currentAdmin.role === "CONTENT_ADMIN") {
@@ -215,6 +217,7 @@ function showAdminShell() {
     cmTabBtn.classList.remove("hidden");
     notifTabBtn.classList.remove("hidden");
     membersTabBtn.classList.remove("hidden");
+    configTabBtn.classList.remove("hidden");
   } else {
     annsTabBtn.classList.add("hidden");
     evtsTabBtn.classList.add("hidden");
@@ -224,11 +227,14 @@ function showAdminShell() {
     cmTabBtn.classList.add("hidden");
     notifTabBtn.classList.add("hidden");
     membersTabBtn.classList.add("hidden");
+    configTabBtn.classList.add("hidden");
   }
   if (currentAdmin.role === "SUPER_ADMIN") {
     adminsTabBtn.classList.remove("hidden");
+    auditTabBtn.classList.remove("hidden");
   } else {
     adminsTabBtn.classList.add("hidden");
+    auditTabBtn.classList.add("hidden");
     document.querySelector('[data-tab="overview"]').click();
   }
   renderAnnouncementPreview();
@@ -3183,6 +3189,7 @@ window.toggleStudentVerified = async function (userId, nextVerified) {
     return;
   }
   showAlert(membersAlertEl, `Student marked as ${nextVerified ? "Verified" : "Unverified"}.`, false);
+  logAdminAction(nextVerified ? "VERIFY_STUDENT" : "UNVERIFY_STUDENT", "STUDENT", userId, `Set verified = ${nextVerified}`);
   await fetchDiceMemberSystem();
 };
 
@@ -3204,6 +3211,7 @@ window.toggleStudentSuspension = async function (userId, nextSuspended) {
     return;
   }
   showAlert(membersAlertEl, nextSuspended ? "Student account suspended." : "Student account reactivated.", false);
+  logAdminAction(nextSuspended ? "SUSPEND_STUDENT" : "REACTIVATE_STUDENT", "STUDENT", userId, reason || (nextSuspended ? "Suspended" : "Reactivated"));
   await fetchDiceMemberSystem();
 };
 
@@ -3218,6 +3226,7 @@ window.deleteStudentAccount = async function (userId, email) {
     return;
   }
   showAlert(membersAlertEl, `User account ${email} permanently deleted.`, false);
+  logAdminAction("DELETE_STUDENT", "STUDENT", userId, `Deleted user account ${email}`);
   await fetchDiceMemberSystem();
 };
 
@@ -3351,6 +3360,7 @@ window.assignStudentDiceRole = async function (email, safeKey) {
   }
 
   showAlert(membersAlertEl, `Assigned "${role}" (${track}) & DICE Member tag to ${email}.`, false);
+  logAdminAction("GRANT_MEMBER_ROLE", "MEMBER", email, `Assigned ${role} (${track})`);
   await fetchDiceMemberSystem();
 };
 
@@ -3362,6 +3372,7 @@ window.revokeDiceMember = async function (email) {
     return;
   }
   showAlert(membersAlertEl, `Revoked DICE Member access for ${email}.`, false);
+  logAdminAction("REVOKE_MEMBER", "MEMBER", email, "Revoked DICE Member tag");
   await fetchDiceMemberSystem();
 };
 
@@ -3567,6 +3578,7 @@ document.getElementById("prj-form").addEventListener("submit", async (e) => {
   }
 
   showAlert(projectsAlertEl, `Open Project "${payload.title}" saved.`, false);
+  logAdminAction(existingId ? "UPDATE_PROJECT" : "CREATE_PROJECT", "PROJECT", existingId || payload.domain, payload.title);
   resetProjectForm();
   await fetchProjects();
 });
@@ -3625,6 +3637,7 @@ document.getElementById("student-edit-form").addEventListener("submit", async (e
     return;
   }
   showAlert(membersAlertEl, "Student profile updated.", false);
+  logAdminAction("EDIT_STUDENT_PROFILE", "STUDENT", document.getElementById("se-user-id").value, `Updated ${document.getElementById("se-full-name").value.trim()}`);
   await fetchDiceMemberSystem();
 });
 
@@ -3651,8 +3664,184 @@ document.getElementById("student-dm-form").addEventListener("submit", async (e) 
     showAlert(membersAlertEl, `Direct message failed: ${error.message} (Run 018_user_controls.sql)`, true);
     return;
   }
-  showAlert(membersAlertEl, "Direct notification sent to student.", false);
+  showAlert(membersAlertEl, `Notification sent to student.`, false);
+  logAdminAction("DIRECT_MESSAGE", "NOTIFICATION", document.getElementById("sdm-user-id").value, `Sent direct alert: ${document.getElementById("sdm-title").value.trim()}`);
   await fetchNotifications();
+});
+
+// ============================================================================
+// ADMIN AUDIT LOG & APP REMOTE CONFIG
+// ============================================================================
+
+let allAuditLogs = [];
+let auditFilter = "ALL";
+
+const configAlertEl = document.getElementById("config-alert");
+const auditAlertEl = document.getElementById("audit-alert");
+const auditListEl = document.getElementById("audit-log-list");
+const auditCountBadgeEl = document.getElementById("audit-count-badge");
+
+async function logAdminAction(action, entityType, entityId = "", summary = "") {
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+  try {
+    await sb.from("admin_audit_logs").insert({
+      admin_email: currentAdmin.email || "",
+      admin_role: currentAdmin.role || "",
+      action,
+      entity_type: entityType,
+      entity_id: String(entityId || ""),
+      summary: String(summary || ""),
+    });
+    if (currentAdmin.role === "SUPER_ADMIN") {
+      fetchAuditLogs();
+    }
+  } catch {
+    // Non-blocking audit logging
+  }
+}
+
+async function fetchAppConfig() {
+  const sb = window.diceSupabase;
+  if (!sb) return;
+  clearAlert(configAlertEl);
+  const { data, error } = await sb.from("app_config").select("*").eq("id", "default").maybeSingle();
+  if (error) {
+    showAlert(configAlertEl, `Failed to load App Config: ${error.message} (Run 020_audit_log_and_remote_config.sql)`, true);
+    return;
+  }
+  if (!data) return;
+
+  document.getElementById("cfg-maintenance-mode").checked = !!data.maintenance_mode;
+  document.getElementById("cfg-maintenance-msg").value = data.maintenance_message || "";
+  document.getElementById("cfg-banner-enabled").checked = !!data.banner_enabled;
+  document.getElementById("cfg-banner-text").value = data.banner_text || "";
+  document.getElementById("cfg-min-version").value = data.min_app_version_code || 1;
+  document.getElementById("cfg-lab-timings").value = data.lab_timings || "";
+  document.getElementById("cfg-lab-location").value = data.lab_location || "";
+  document.getElementById("cfg-contact-email").value = data.contact_email || "";
+  document.getElementById("cfg-community-url").value = data.community_url || "";
+  document.getElementById("cfg-enable-ideabox").checked = data.enable_ideabox !== false;
+  document.getElementById("cfg-enable-apply").checked = data.enable_apply_dice !== false;
+  document.getElementById("cfg-enable-projects").checked = data.enable_open_projects !== false;
+  document.getElementById("cfg-updated-label").textContent = data.updated_by
+    ? `Updated by ${data.updated_by}`
+    : "Synced";
+}
+
+document.getElementById("app-config-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearAlert(configAlertEl);
+  const sb = window.diceSupabase;
+  if (!sb) return;
+
+  const payload = {
+    id: "default",
+    maintenance_mode: document.getElementById("cfg-maintenance-mode").checked,
+    maintenance_message: document.getElementById("cfg-maintenance-msg").value.trim(),
+    banner_enabled: document.getElementById("cfg-banner-enabled").checked,
+    banner_text: document.getElementById("cfg-banner-text").value.trim(),
+    min_app_version_code: Math.max(1, Number(document.getElementById("cfg-min-version").value || 1)),
+    lab_timings: document.getElementById("cfg-lab-timings").value.trim(),
+    lab_location: document.getElementById("cfg-lab-location").value.trim(),
+    contact_email: document.getElementById("cfg-contact-email").value.trim(),
+    community_url: document.getElementById("cfg-community-url").value.trim(),
+    enable_ideabox: document.getElementById("cfg-enable-ideabox").checked,
+    enable_apply_dice: document.getElementById("cfg-enable-apply").checked,
+    enable_open_projects: document.getElementById("cfg-enable-projects").checked,
+    updated_by: currentAdmin?.email || "",
+    updated_at: new Date().toISOString(),
+  };
+
+  const { error } = await sb.from("app_config").upsert(payload, { onConflict: "id" });
+  if (error) {
+    showAlert(configAlertEl, `Failed to save App Config: ${error.message}`, true);
+    return;
+  }
+
+  showAlert(configAlertEl, "App Remote Config saved & live for all student devices.", false);
+  await logAdminAction(
+    "UPDATE_CONFIG",
+    "CONFIG",
+    "default",
+    `Maintenance: ${payload.maintenance_mode ? "ON" : "OFF"} · Banner: ${payload.banner_enabled ? "ON" : "OFF"}`
+  );
+  await fetchAppConfig();
+});
+
+document.getElementById("refresh-config-btn").addEventListener("click", fetchAppConfig);
+
+async function fetchAuditLogs() {
+  const sb = window.diceSupabase;
+  if (!sb || currentAdmin?.role !== "SUPER_ADMIN") return;
+  clearAlert(auditAlertEl);
+
+  const { data, error } = await sb
+    .from("admin_audit_logs")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(150);
+
+  if (error) {
+    showAlert(auditAlertEl, `Failed to load audit logs: ${error.message} (Run 020_audit_log_and_remote_config.sql)`, true);
+    return;
+  }
+
+  allAuditLogs = data || [];
+  renderAuditLogs();
+}
+
+function renderAuditLogs() {
+  const filtered = allAuditLogs.filter((l) => auditFilter === "ALL" || (l.entity_type || "").toUpperCase() === auditFilter);
+  auditCountBadgeEl.textContent = `${filtered.length} Event${filtered.length === 1 ? "" : "s"}`;
+
+  if (filtered.length === 0) {
+    auditListEl.innerHTML = `<div class="muted" style="font-size:13px;">No audit log entries match this filter.</div>`;
+    return;
+  }
+
+  auditListEl.innerHTML = filtered
+    .map((l) => `
+      <div class="list-item">
+        <div class="list-item-head">
+          <div>
+            <strong>${escapeHtml(l.action)}</strong>
+            <span class="tag" style="margin-left:6px;">${escapeHtml(l.entity_type)}</span>
+            ${l.entity_id ? `<span class="mono muted" style="font-size:11px;margin-left:6px;">${escapeHtml(l.entity_id)}</span>` : ""}
+          </div>
+          <span class="mono muted" style="font-size:11px;">${l.created_at ? new Date(l.created_at).toLocaleString() : "—"}</span>
+        </div>
+        ${l.summary ? `<p style="font-size:13px;margin:5px 0;">${escapeHtml(l.summary)}</p>` : ""}
+        <div class="mono muted" style="font-size:11px;">
+          Actor: ${escapeHtml(l.admin_email)} (${escapeHtml(l.admin_role || "ADMIN")})
+        </div>
+      </div>
+    `)
+    .join("");
+}
+
+document.getElementById("refresh-audit-btn").addEventListener("click", fetchAuditLogs);
+
+document.getElementById("export-audit-csv-btn").addEventListener("click", () => {
+  const rows = allAuditLogs.map((l) => [
+    l.created_at ? new Date(l.created_at).toISOString() : "",
+    l.admin_email || "",
+    l.admin_role || "",
+    l.action || "",
+    l.entity_type || "",
+    l.entity_id || "",
+    l.summary || "",
+  ]);
+  downloadCsv("dice-admin-audit-log.csv", ["Timestamp", "Admin Email", "Role", "Action", "Entity Type", "Entity ID", "Summary"], rows);
+});
+
+document.querySelectorAll("#audit-filter-bar .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#audit-filter-bar .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    auditFilter = pill.dataset.filter;
+    renderAuditLogs();
+  });
 });
 
 // Boot

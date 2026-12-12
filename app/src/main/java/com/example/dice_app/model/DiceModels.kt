@@ -265,6 +265,22 @@ data class StudentProfile(
     val residenceType: String = ""
 )
 
+@Immutable
+data class AppRemoteConfig(
+    val maintenanceMode: Boolean = false,
+    val maintenanceMessage: String = "DICE App is currently undergoing scheduled lab maintenance. Please check back shortly.",
+    val bannerEnabled: Boolean = false,
+    val bannerText: String = "",
+    val minAppVersionCode: Int = 1,
+    val labTimings: String = "Mon–Fri · 9:00 AM – 5:00 PM",
+    val labLocation: String = "DICE Innovation Lab, Chitkara University",
+    val contactEmail: String = "dice@chitkara.edu.in",
+    val communityUrl: String = "https://sehjalsaxena.github.io/dice-website/",
+    val enableIdeaBox: Boolean = true,
+    val enableApplyDice: Boolean = true,
+    val enableOpenProjects: Boolean = true
+)
+
 object DiceSampleData {
     val profile = StudentProfile(
         initials = "ST",

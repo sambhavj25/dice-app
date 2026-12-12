@@ -6,6 +6,7 @@ import com.example.dice_app.model.AchievementCategory
 import com.example.dice_app.model.Announcement
 import com.example.dice_app.model.AnnouncementCategory
 import com.example.dice_app.model.AnnouncementPriority
+import com.example.dice_app.model.AppRemoteConfig
 import com.example.dice_app.model.ApplicationStatus
 import com.example.dice_app.model.DiceAchievement
 import com.example.dice_app.model.DiceApplication
@@ -61,6 +62,30 @@ object SupabaseDiceRepository : DiceRepository {
         val encoded = URLEncoder.encode(normalized, "UTF-8")
         val arr = getJsonArray("dice_members?email=eq.$encoded&select=email")
         arr.length() > 0
+    }
+
+    override suspend fun getAppConfig(): AppRemoteConfig = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext AppRemoteConfig()
+        runCatching {
+            val arr = getJsonArray("app_config?id=eq.default&select=*")
+            if (arr.length() == 0) return@runCatching AppRemoteConfig()
+            val obj = arr.getJSONObject(0)
+            AppRemoteConfig(
+                maintenanceMode = obj.optBoolean("maintenance_mode", false),
+                maintenanceMessage = obj.optString("maintenance_message")
+                    .ifBlank { "DICE App is currently undergoing scheduled lab maintenance. Please check back shortly." },
+                bannerEnabled = obj.optBoolean("banner_enabled", false),
+                bannerText = obj.optString("banner_text", ""),
+                minAppVersionCode = obj.optInt("min_app_version_code", 1),
+                labTimings = obj.optString("lab_timings").ifBlank { "Mon–Fri · 9:00 AM – 5:00 PM" },
+                labLocation = obj.optString("lab_location").ifBlank { "DICE Innovation Lab, Chitkara University" },
+                contactEmail = obj.optString("contact_email").ifBlank { "dice@chitkara.edu.in" },
+                communityUrl = obj.optString("community_url").ifBlank { "https://sehjalsaxena.github.io/dice-website/" },
+                enableIdeaBox = obj.optBoolean("enable_ideabox", true),
+                enableApplyDice = obj.optBoolean("enable_apply_dice", true),
+                enableOpenProjects = obj.optBoolean("enable_open_projects", true)
+            )
+        }.getOrDefault(AppRemoteConfig())
     }
 
     override suspend fun getAnnouncements(isDiceMember: Boolean): List<Announcement> = withContext(Dispatchers.IO) {

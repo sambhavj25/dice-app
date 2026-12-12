@@ -97,6 +97,8 @@
           <button class="tab hidden" id="tab-btn-notifications" data-tab="notifications">Notifications</button>
           <button class="tab" id="tab-btn-analytics" data-tab="analytics">Analytics</button>
           <button class="tab hidden" id="tab-btn-members" data-tab="members">DICE Members</button>
+          <button class="tab hidden" id="tab-btn-config" data-tab="config">App Config</button>
+          <button class="tab hidden" id="tab-btn-audit" data-tab="audit">Audit Log</button>
           <button class="tab hidden" id="tab-btn-admins" data-tab="admins">Admin Accounts</button>
         </div>
       </nav>
@@ -1334,6 +1336,132 @@
             <h3>Open Student Build Tracks</h3>
             <div id="prj-list" class="stack"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- APP REMOTE CONFIG & MAINTENANCE MODE TAB -->
+      <section id="tab-config" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">13 · Remote Control</span>
+            <h2>App Remote Config &amp; Maintenance Mode</h2>
+          </div>
+          <button id="refresh-config-btn" type="button" class="btn-secondary">Reload Config</button>
+        </div>
+
+        <div id="config-alert" class="alert hidden"></div>
+
+        <form id="app-config-form" class="grid-2" style="align-items: start;">
+          <div class="card lab-reticle form">
+            <div class="card-header">
+              <span class="eyebrow-yellow">Maintenance &amp; Banner</span>
+              <span class="mono muted" id="cfg-updated-label">Synced</span>
+            </div>
+            <h3>App Availability &amp; Live Banner</h3>
+
+            <label class="check-row">
+              <input id="cfg-maintenance-mode" type="checkbox" />
+              <span>Enable Maintenance Mode (locks student app with maintenance screen)</span>
+            </label>
+
+            <label>
+              Maintenance Message
+              <textarea id="cfg-maintenance-msg" rows="3" placeholder="DICE App is currently undergoing scheduled lab maintenance..."></textarea>
+            </label>
+
+            <label class="check-row">
+              <input id="cfg-banner-enabled" type="checkbox" />
+              <span>Show Global Announcement Banner at Top of App</span>
+            </label>
+
+            <label>
+              Global Banner Text
+              <input id="cfg-banner-text" type="text" placeholder="e.g. SIH Internal Hackathon registrations close tonight at 11:59 PM!" />
+            </label>
+
+            <label>
+              Minimum Supported App Version Code
+              <input id="cfg-min-version" type="number" min="1" value="1" />
+            </label>
+          </div>
+
+          <div class="card form">
+            <div class="card-header">
+              <span class="eyebrow-dark">Lab Metadata &amp; Flags</span>
+              <span class="mono muted">app_config</span>
+            </div>
+            <h3>DICE Lab Info &amp; Feature Flags</h3>
+
+            <label>
+              Lab Timings
+              <input id="cfg-lab-timings" type="text" placeholder="Mon–Fri · 9:00 AM – 5:00 PM" />
+            </label>
+            <label>
+              Lab Location
+              <input id="cfg-lab-location" type="text" placeholder="DICE Innovation Lab, Chitkara University" />
+            </label>
+            <div class="row-2">
+              <label>
+                Contact Email
+                <input id="cfg-contact-email" type="email" placeholder="dice@chitkara.edu.in" />
+              </label>
+              <label>
+                Official Website / Community URL
+                <input id="cfg-community-url" type="url" placeholder="https://sehjalsaxena.github.io/dice-website/" />
+              </label>
+            </div>
+
+            <label class="check-row">
+              <input id="cfg-enable-ideabox" type="checkbox" checked />
+              <span>Enable IdeaBox Submissions</span>
+            </label>
+            <label class="check-row">
+              <input id="cfg-enable-apply" type="checkbox" checked />
+              <span>Enable Apply to DICE</span>
+            </label>
+            <label class="check-row">
+              <input id="cfg-enable-projects" type="checkbox" checked />
+              <span>Enable Open Projects</span>
+            </label>
+
+            <div class="btn-row" style="margin-top:8px;">
+              <button type="submit" class="btn-primary">Save Remote Config</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- SUPER ADMIN: AUDIT LOG TAB -->
+      <section id="tab-audit" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">Super Admin Only · Accountability</span>
+            <h2>Admin Audit Log</h2>
+          </div>
+          <div class="btn-row">
+            <button id="export-audit-csv-btn" type="button" class="btn-secondary">Export Audit CSV</button>
+            <button id="refresh-audit-btn" type="button" class="btn-secondary">Refresh Logs</button>
+          </div>
+        </div>
+
+        <div id="audit-alert" class="alert hidden"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="eyebrow-yellow">Activity Trail</span>
+            <span class="mono muted" id="audit-count-badge">0 Events</span>
+          </div>
+
+          <div class="filter-bar" id="audit-filter-bar">
+            <button type="button" class="filter-pill active" data-filter="ALL">All</button>
+            <button type="button" class="filter-pill" data-filter="STUDENT">Students</button>
+            <button type="button" class="filter-pill" data-filter="MEMBER">DICE Members</button>
+            <button type="button" class="filter-pill" data-filter="PROJECT">Projects</button>
+            <button type="button" class="filter-pill" data-filter="CONFIG">App Config</button>
+            <button type="button" class="filter-pill" data-filter="NOTIFICATION">Notifications</button>
+          </div>
+
+          <div id="audit-log-list" class="stack"></div>
         </div>
       </section>
     </main>

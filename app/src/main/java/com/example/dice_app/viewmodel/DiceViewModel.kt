@@ -8,6 +8,7 @@ import com.example.dice_app.auth.AuthRepository
 import com.example.dice_app.data.DiceRepository
 import com.example.dice_app.data.DiceRepositoryProvider
 import com.example.dice_app.model.Announcement
+import com.example.dice_app.model.AppRemoteConfig
 import com.example.dice_app.model.ApplicationStatus
 import com.example.dice_app.model.DiceAchievement
 import com.example.dice_app.model.DiceApplication
@@ -42,6 +43,7 @@ data class DiceUiState(
     val isOnboarded: Boolean = false,
     val studentProfile: StudentProfile = DiceSampleData.profile,
     val effectiveIsDiceMember: Boolean = false,
+    val appConfig: AppRemoteConfig = AppRemoteConfig(),
     val announcements: List<Announcement> = emptyList(),
     val events: List<DiceEvent> = emptyList(),
     val projects: List<DiceProject> = emptyList(),
@@ -132,6 +134,7 @@ class DiceViewModel(
                 }
                 val snapshot = coroutineScope {
                     val profile = _uiState.value.studentProfile
+                    val configDeferred = async { repo.getAppConfig() }
                     val memberCheckDeferred = async { repo.isDiceMemberEmail(profile.email) }
                     val isMember = memberCheckDeferred.await()
 
@@ -156,6 +159,7 @@ class DiceViewModel(
                         isRefreshing = false,
                         errorMessage = null,
                         effectiveIsDiceMember = isMember,
+                        appConfig = configDeferred.await(),
                         announcements = announcementsDeferred.await(),
                         events = eventsDeferred.await(),
                         projects = projectsDeferred.await(),

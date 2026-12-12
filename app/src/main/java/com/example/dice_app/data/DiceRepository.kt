@@ -3,6 +3,7 @@ package com.example.dice_app.data
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.dice_app.model.Announcement
+import com.example.dice_app.model.AppRemoteConfig
 import com.example.dice_app.model.ApplicationStatus
 import com.example.dice_app.model.DiceAchievement
 import com.example.dice_app.model.DiceApplication
@@ -35,6 +36,7 @@ interface DiceRepository {
     suspend fun isDiceMemberEmail(email: String): Boolean
 
     // Content feeds (replace with Supabase queries in production)
+    suspend fun getAppConfig(): AppRemoteConfig = AppRemoteConfig()
     suspend fun getAnnouncements(isDiceMember: Boolean = false): List<Announcement>
     suspend fun getEvents(isDiceMember: Boolean = false): List<DiceEvent>
     suspend fun getProjects(): List<DiceProject>
