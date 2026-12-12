@@ -579,6 +579,55 @@ body {
   color: var(--foreground);
 }
 
+.kpi-sub {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.52);
+  margin-top: 2px;
+}
+
+.metric-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.metric-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.metric-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.metric-track {
+  height: 7px;
+  width: 100%;
+  background: var(--secondary);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.metric-fill {
+  height: 100%;
+  background: var(--primary);
+  transition: width 0.25s ease;
+}
+
+.metric-fill.gold {
+  background: var(--lab-yellow);
+}
+
+.metric-fill.charcoal {
+  background: var(--lab-charcoal);
+}
+
 @media (max-width: 640px) {
   .row-2 {
     grid-template-columns: 1fr;

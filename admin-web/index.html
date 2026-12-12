@@ -94,65 +94,83 @@
     <main class="container">
       <!-- OVERVIEW TAB -->
       <section id="tab-overview" class="tab-panel active">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">01 · Telemetry &amp; Pulse</span>
+            <h2>Dashboard Overview</h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="overview-last-sync" class="mono muted" style="font-size:11px;"></span>
+            <button id="refresh-overview-btn" type="button" class="btn-secondary">Refresh Overview</button>
+          </div>
+        </div>
+
         <div class="kpi-strip">
           <div>
-            <div class="kpi-value" id="kpi-role">—</div>
-            <div class="kpi-label">Active Role</div>
+            <div class="kpi-value" id="kpi-announcements">—</div>
+            <div class="kpi-label">Published Announcements</div>
           </div>
           <div>
-            <div class="kpi-value" id="kpi-total-admins">—</div>
-            <div class="kpi-label">Admin Accounts</div>
+            <div class="kpi-value" id="kpi-events">—</div>
+            <div class="kpi-label">Published Events</div>
+            <div class="kpi-sub" id="kpi-events-sub"></div>
           </div>
           <div>
-            <div class="kpi-value" id="kpi-super-admins">—</div>
-            <div class="kpi-label">Super Admins</div>
+            <div class="kpi-value" id="kpi-opportunities">—</div>
+            <div class="kpi-label">Opportunities</div>
           </div>
           <div>
-            <div class="kpi-value">LIVE</div>
-            <div class="kpi-label">Supabase RLS Status</div>
+            <div class="kpi-value" id="kpi-pending-ideas">—</div>
+            <div class="kpi-label">Pending IdeaBox</div>
+          </div>
+          <div>
+            <div class="kpi-value" id="kpi-students">—</div>
+            <div class="kpi-label">Registered Students</div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 20px;">
+          <!-- Upcoming Events Overview -->
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow">Schedule</span>
+              <span class="mono muted" id="overview-upcoming-count">0 Upcoming</span>
+            </div>
+            <h3>Upcoming Events Overview</h3>
+            <ul id="overview-upcoming-events" class="item-list"></ul>
+          </div>
+
+          <!-- Recent Content Activity -->
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">Live Feed</span>
+              <span class="mono muted">Latest Updates</span>
+            </div>
+            <h3>Recent Content Activity</h3>
+            <ul id="overview-recent-activity" class="item-list"></ul>
           </div>
         </div>
 
         <div class="grid-2">
-          <div class="card lab-reticle">
-            <div class="card-header">
-              <span class="eyebrow-yellow">Session &amp; Access</span>
-              <span class="mono muted" id="overview-status-label">Authenticated</span>
-            </div>
-            <h3>Your Role Permissions</h3>
-            <p id="overview-role-summary" class="muted" style="font-size: 14px; margin-bottom: 14px;"></p>
-            <ul id="overview-permissions-list" class="item-list"></ul>
-          </div>
-
+          <!-- Basic Engagement Analytics -->
           <div class="card">
             <div class="card-header">
-              <span class="eyebrow-dark">RBAC Matrix</span>
-              <span class="mono muted">005_admin_auth_rbac.sql</span>
+              <span class="eyebrow-dark">Engagement Analytics</span>
+              <span class="mono muted">Student Activity</span>
             </div>
-            <h3>Admin Roles Overview</h3>
-            <ul class="item-list">
-              <li>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                  <strong>Super Admin</strong>
-                  <span class="tag role-super">SUPER_ADMIN</span>
-                </div>
-                <div class="muted" style="font-size:13px;">Full control: manage admin accounts, assign/revoke roles, publish all content, and review applications.</div>
-              </li>
-              <li>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                  <strong>Content Admin</strong>
-                  <span class="tag role-content">CONTENT_ADMIN</span>
-                </div>
-                <div class="muted" style="font-size:13px;">Publish &amp; edit announcements, events, projects, opportunities, achievements, and notifications.</div>
-              </li>
-              <li>
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                  <strong>Reviewer</strong>
-                  <span class="tag role-reviewer">REVIEWER</span>
-                </div>
-                <div class="muted" style="font-size:13px;">Review DICE membership applications, project applications, and IdeaBox student submissions.</div>
-              </li>
-            </ul>
+            <h3>App Engagement &amp; IdeaBox</h3>
+            <div id="overview-engagement"></div>
+          </div>
+
+          <!-- Session & Role Permissions -->
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-yellow">Session &amp; Access</span>
+              <span class="mono muted" id="overview-role-label">Authenticated</span>
+            </div>
+            <h3>Your Role Permissions</h3>
+            <p id="overview-role-summary" class="muted" style="font-size: 13px; margin-bottom: 12px;"></p>
+            <ul id="overview-permissions-list" class="item-list"></ul>
           </div>
         </div>
       </section>

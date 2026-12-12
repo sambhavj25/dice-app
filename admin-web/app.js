@@ -141,7 +141,7 @@ async function loadAndVerifyAdminSession() {
 
   currentAdmin = adminRow;
   showAdminShell();
-  await fetchAdminDirectory();
+  await Promise.all([fetchOverviewData(), fetchAdminDirectory()]);
 }
 
 function showAuthGate(errorMessage = null) {
@@ -165,7 +165,7 @@ function showAdminShell() {
   roleBadge.textContent = meta.label;
   roleBadge.className = `tag ${meta.badgeClass}`;
 
-  document.getElementById("kpi-role").textContent = meta.label.toUpperCase();
+  document.getElementById("overview-role-label").textContent = meta.label;
   document.getElementById("overview-role-summary").textContent = meta.summary;
   document.getElementById("overview-permissions-list").innerHTML = meta.permissions
     .map((p) => `<li><strong>${escapeHtml(p)}</strong></li>`)
@@ -233,10 +233,187 @@ async function fetchAdminDirectory() {
     return;
   }
   adminDirectory = data || [];
-  document.getElementById("kpi-total-admins").textContent = adminDirectory.length;
-  document.getElementById("kpi-super-admins").textContent = adminDirectory.filter((a) => a.role === "SUPER_ADMIN" && a.is_active).length;
   document.getElementById("admin-count-badge").textContent = `${adminDirectory.length} Admin${adminDirectory.length === 1 ? "" : "s"}`;
   renderAdminDirectory();
+}
+
+// Fetch Dashboard Overview Metrics, Upcoming Events, Recent Activity & Engagement Analytics
+async function fetchOverviewData() {
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+
+  const safeQuery = async (promise) => {
+    try {
+      const { data, error } = await promise;
+      return error ? [] : (data || []);
+    } catch {
+      return [];
+    }
+  };
+
+  const [
+    announcements,
+    events,
+    opportunities,
+    ideas,
+    projects,
+    achievements,
+    diceMembers,
+    profiles,
+    eventRegs,
+    eventBookmarks,
+    savedOpps
+  ] = await Promise.all([
+    safeQuery(sb.from("announcements").select("id,title,category,is_pinned,is_archived,is_members_only,published_at,created_at").order("created_at", { ascending: false })),
+    safeQuery(sb.from("events").select("id,title,category,status,date_label,time_label,venue,organizer,is_featured,is_members_only,created_at").order("created_at", { ascending: false })),
+    safeQuery(sb.from("opportunities").select("id,title,category,expires_at_millis,created_at").order("created_at", { ascending: false })),
+    safeQuery(sb.from("idea_submissions").select("id,title,category,status,submitted_at").order("submitted_at", { ascending: false })),
+    safeQuery(sb.from("projects").select("id,title,domain,is_open_for_applications,created_at").order("created_at", { ascending: false })),
+    safeQuery(sb.from("achievements").select("id,title,category,date_label,created_at").order("created_at", { ascending: false })),
+    safeQuery(sb.from("dice_members").select("email")),
+    safeQuery(sb.from("profiles").select("id")),
+    safeQuery(sb.from("event_registrations").select("event_id")),
+    safeQuery(sb.from("event_bookmarks").select("event_id")),
+    safeQuery(sb.from("saved_opportunities").select("opportunity_id"))
+  ]);
+
+  const publishedAnnouncements = announcements.filter((a) => !a.is_archived);
+  const upcomingEvents = events.filter((e) => e.status === "UPCOMING" || e.status === "POSTPONED");
+  const nowMillis = Date.now();
+  const activeOpportunities = opportunities.filter((o) => !o.expires_at_millis || Number(o.expires_at_millis) > nowMillis);
+  const pendingIdeas = ideas.filter((i) => i.status === "RECEIVED" || i.status === "UNDER_REVIEW");
+
+  document.getElementById("kpi-announcements").textContent = publishedAnnouncements.length;
+  document.getElementById("kpi-events").textContent = events.length;
+  document.getElementById("kpi-events-sub").textContent = `${upcomingEvents.length} upcoming · ${events.length - upcomingEvents.length} past`;
+  document.getElementById("kpi-opportunities").textContent = activeOpportunities.length;
+  document.getElementById("kpi-pending-ideas").textContent = pendingIdeas.length;
+  document.getElementById("kpi-students").textContent = profiles.length;
+  document.getElementById("overview-last-sync").textContent = `Synced ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+
+  renderUpcomingEventsOverview(upcomingEvents, eventRegs);
+  renderRecentContentActivity({ announcements, events, opportunities, projects, achievements, ideas });
+  renderEngagementAnalytics({
+    studentsCount: profiles.length,
+    membersCount: diceMembers.length,
+    registrationsCount: eventRegs.length,
+    bookmarksCount: eventBookmarks.length,
+    savedOppsCount: savedOpps.length,
+    ideas
+  });
+}
+
+function renderUpcomingEventsOverview(upcomingEvents, eventRegs) {
+  const listEl = document.getElementById("overview-upcoming-events");
+  document.getElementById("overview-upcoming-count").textContent = `${upcomingEvents.length} Upcoming`;
+  if (!upcomingEvents.length) {
+    listEl.innerHTML = `<li class="muted" style="font-size:13px;">No upcoming events scheduled yet.</li>`;
+    return;
+  }
+  const regCounts = {};
+  eventRegs.forEach((r) => {
+    regCounts[r.event_id] = (regCounts[r.event_id] || 0) + 1;
+  });
+  listEl.innerHTML = upcomingEvents.slice(0, 5).map((e) => {
+    const count = regCounts[e.id] || 0;
+    const membersTag = e.is_members_only ? `<span class="tag role-content">Members Only</span>` : "";
+    const statusTag = e.status === "POSTPONED" ? `<span class="tag rejected">Postponed</span>` : `<span class="tag">${escapeHtml(e.category)}</span>`;
+    return `
+      <li>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;">
+          <div style="display:flex;gap:6px;align-items:center;">${statusTag}${membersTag}</div>
+          <span class="mono muted" style="font-size:11px;">${escapeHtml(e.date_label)}${e.time_label ? " · " + escapeHtml(e.time_label) : ""}</span>
+        </div>
+        <strong style="font-size:14px;">${escapeHtml(e.title)}</strong>
+        <div class="muted" style="font-size:12px;margin-top:2px;">${escapeHtml(e.venue)} · <span class="mono">${count} registered</span></div>
+      </li>
+    `;
+  }).join("");
+}
+
+function renderRecentContentActivity({ announcements, events, opportunities, projects, achievements, ideas }) {
+  const items = [
+    ...announcements.slice(0, 4).map((a) => ({
+      type: "Announcement",
+      title: a.title,
+      meta: a.published_at || "Announcement",
+      ts: new Date(a.created_at || 0).getTime()
+    })),
+    ...events.slice(0, 4).map((e) => ({
+      type: e.status === "PAST" ? "Past Event" : "Event",
+      title: e.title,
+      meta: e.date_label || e.venue || "Event",
+      ts: new Date(e.created_at || 0).getTime()
+    })),
+    ...opportunities.slice(0, 3).map((o) => ({
+      type: "Opportunity",
+      title: o.title,
+      meta: o.category,
+      ts: new Date(o.created_at || 0).getTime()
+    })),
+    ...projects.slice(0, 3).map((p) => ({
+      type: "Open Project",
+      title: p.title,
+      meta: p.domain || "DICE Lab",
+      ts: new Date(p.created_at || 0).getTime()
+    })),
+    ...achievements.slice(0, 3).map((a) => ({
+      type: "Achievement",
+      title: a.title,
+      meta: a.date_label || "Hall of Fame",
+      ts: new Date(a.created_at || 0).getTime()
+    })),
+    ...ideas.slice(0, 3).map((i) => ({
+      type: "IdeaBox",
+      title: i.title,
+      meta: i.status,
+      ts: new Date(i.submitted_at || 0).getTime()
+    }))
+  ]
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, 6);
+
+  const listEl = document.getElementById("overview-recent-activity");
+  if (!items.length) {
+    listEl.innerHTML = `<li class="muted" style="font-size:13px;">No content activity recorded yet.</li>`;
+    return;
+  }
+  listEl.innerHTML = items.map((item) => `
+    <li>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:3px;">
+        <span class="tag">${escapeHtml(item.type)}</span>
+        <span class="mono muted" style="font-size:11px;">${escapeHtml(item.meta)}</span>
+      </div>
+      <strong style="font-size:13px;">${escapeHtml(item.title)}</strong>
+    </li>
+  `).join("");
+}
+
+function renderEngagementAnalytics({ studentsCount, membersCount, registrationsCount, bookmarksCount, savedOppsCount, ideas }) {
+  const maxVal = Math.max(studentsCount, membersCount, registrationsCount, bookmarksCount, savedOppsCount, ideas.length, 1);
+  const pct = (v) => Math.max(v > 0 ? 6 : 0, Math.round((v / maxVal) * 100));
+  const acceptedIdeas = ideas.filter((i) => i.status === "ACCEPTED").length;
+  const pendingIdeas = ideas.filter((i) => i.status === "RECEIVED" || i.status === "UNDER_REVIEW").length;
+
+  const rows = [
+    { label: "Event Registrations", value: registrationsCount, cls: "" },
+    { label: "Bookmarked Events", value: bookmarksCount, cls: "gold" },
+    { label: "Saved Opportunities", value: savedOppsCount, cls: "charcoal" },
+    { label: "DICE Lab Members", value: membersCount, cls: "gold" },
+    { label: `IdeaBox (${pendingIdeas} pending · ${acceptedIdeas} accepted)`, value: ideas.length, cls: "" }
+  ];
+
+  document.getElementById("overview-engagement").innerHTML = rows.map((r) => `
+    <div class="metric-row">
+      <div class="metric-head">
+        <span>${escapeHtml(r.label)}</span>
+        <strong class="mono">${r.value}</strong>
+      </div>
+      <div class="metric-track">
+        <div class="metric-fill ${r.cls}" style="width:${pct(r.value)}%;"></div>
+      </div>
+    </div>
+  `).join("");
 }
 
 function renderAdminDirectory() {
@@ -358,6 +535,7 @@ window.removeAdmin = async (email) => {
 };
 
 document.getElementById("refresh-admins-btn").addEventListener("click", fetchAdminDirectory);
+document.getElementById("refresh-overview-btn").addEventListener("click", fetchOverviewData);
 
 // Boot
 loadAndVerifyAdminSession();
