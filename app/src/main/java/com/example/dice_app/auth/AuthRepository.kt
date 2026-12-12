@@ -13,6 +13,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.util.concurrent.Executors
 
 sealed class AuthResult {
@@ -360,45 +361,52 @@ object AuthRepository {
     }
 
     private fun fetchAndCacheProfileFromSupabase(accessToken: String, userId: String, email: String) {
-        if (!isConfigured() || userId.isBlank()) return
+        if (!isConfigured()) return
         runCatching {
-            val connection = (URL("$SUPABASE_URL/rest/v1/profiles?id=eq.$userId&select=*").openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 10_000
-                readTimeout = 10_000
-                setRequestProperty("apikey", SUPABASE_ANON_KEY)
-                setRequestProperty("Authorization", "Bearer $accessToken")
+            val queries = buildList {
+                if (userId.isNotBlank()) add("profiles?id=eq.$userId&select=*")
+                if (email.isNotBlank()) add("profiles?email=eq.${URLEncoder.encode(email.trim().lowercase(), "UTF-8")}&select=*")
             }
-            if (connection.responseCode in 200..299) {
-                val text = connection.inputStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-                val arr = if (text.isBlank()) JSONArray() else JSONArray(text)
-                if (arr.length() > 0) {
-                    val obj = arr.getJSONObject(0)
-                    val fullName = obj.optString("full_name", "").trim()
-                    if (fullName.isNotBlank()) {
-                        val interestsArr = obj.optJSONArray("interests")
-                        val interests = buildList {
-                            if (interestsArr != null) {
-                                for (i in 0 until interestsArr.length()) {
-                                    val item = interestsArr.optString(i).trim()
-                                    if (item.isNotBlank()) add(item)
+            for (query in queries) {
+                val connection = (URL("$SUPABASE_URL/rest/v1/$query").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 10_000
+                    readTimeout = 10_000
+                    setRequestProperty("apikey", SUPABASE_ANON_KEY)
+                    setRequestProperty("Authorization", "Bearer $accessToken")
+                }
+                if (connection.responseCode in 200..299) {
+                    val text = connection.inputStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    val arr = if (text.isBlank()) JSONArray() else JSONArray(text)
+                    if (arr.length() > 0) {
+                        val obj = arr.getJSONObject(0)
+                        val fullName = obj.optString("full_name", "").trim()
+                        if (fullName.isNotBlank()) {
+                            val interestsArr = obj.optJSONArray("interests")
+                            val interests = buildList {
+                                if (interestsArr != null) {
+                                    for (i in 0 until interestsArr.length()) {
+                                        val item = interestsArr.optString(i).trim()
+                                        if (item.isNotBlank()) add(item)
+                                    }
                                 }
                             }
+                            prefs?.edit()
+                                ?.putString(KEY_USER_EMAIL, obj.optString("email", email).ifBlank { email })
+                                ?.putBoolean(KEY_VERIFIED, obj.optBoolean("is_verified", true))
+                                ?.putBoolean(KEY_ONBOARDED, true)
+                                ?.putString(KEY_FULL_NAME, fullName)
+                                ?.putString(KEY_ROLL_NUMBER, obj.optString("roll_number", ""))
+                                ?.putString(KEY_DEPARTMENT, obj.optString("department", "CSE"))
+                                ?.putString(KEY_ACADEMIC_YEAR, obj.optString("academic_year", "2nd Year"))
+                                ?.putString(KEY_SEMESTER, obj.optString("semester", "Semester 4"))
+                                ?.putString(KEY_CAMPUS, obj.optString("campus", "Chitkara Rajpura Campus"))
+                                ?.putString(KEY_CLUB, obj.optString("club", "DICE"))
+                                ?.putString(KEY_RESIDENCE_TYPE, obj.optString("residence_type", ""))
+                                ?.putString(KEY_INTERESTS, interests.joinToString("|"))
+                                ?.apply()
+                            return@runCatching
                         }
-                        prefs?.edit()
-                            ?.putString(KEY_USER_EMAIL, obj.optString("email", email).ifBlank { email })
-                            ?.putBoolean(KEY_VERIFIED, obj.optBoolean("is_verified", true))
-                            ?.putBoolean(KEY_ONBOARDED, true)
-                            ?.putString(KEY_FULL_NAME, fullName)
-                            ?.putString(KEY_ROLL_NUMBER, obj.optString("roll_number", ""))
-                            ?.putString(KEY_DEPARTMENT, obj.optString("department", "CSE"))
-                            ?.putString(KEY_ACADEMIC_YEAR, obj.optString("academic_year", "2nd Year"))
-                            ?.putString(KEY_SEMESTER, obj.optString("semester", "Semester 4"))
-                            ?.putString(KEY_CAMPUS, obj.optString("campus", "Chitkara Rajpura Campus"))
-                            ?.putString(KEY_CLUB, obj.optString("club", "DICE"))
-                            ?.putString(KEY_RESIDENCE_TYPE, obj.optString("residence_type", ""))
-                            ?.putString(KEY_INTERESTS, interests.joinToString("|"))
-                            ?.apply()
                     }
                 }
             }
@@ -436,22 +444,31 @@ object AuthRepository {
                     .put("interests", JSONArray(interests))
                     .put("is_verified", true)
 
-                val connection = (URL("$SUPABASE_URL/rest/v1/profiles").openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    connectTimeout = 15_000
-                    readTimeout = 15_000
-                    doOutput = true
-                    setRequestProperty("Content-Type", "application/json")
-                    setRequestProperty("apikey", SUPABASE_ANON_KEY)
-                    setRequestProperty("Authorization", "Bearer $token")
-                    setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+                val code = postProfileUpsert(token, payload)
+                if (code !in 200..299) {
+                    // Retry without residence_type in case 004_add_residence_type.sql hasn't been applied yet
+                    payload.remove("residence_type")
+                    postProfileUpsert(token, payload)
                 }
-                connection.outputStream.use { os ->
-                    os.write(payload.toString().toByteArray(Charsets.UTF_8))
-                }
-                connection.responseCode
             }
         }
+    }
+
+    private fun postProfileUpsert(token: String, payload: JSONObject): Int {
+        val connection = (URL("$SUPABASE_URL/rest/v1/profiles").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 15_000
+            readTimeout = 15_000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("apikey", SUPABASE_ANON_KEY)
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Prefer", "resolution=merge-duplicates,return=minimal")
+        }
+        connection.outputStream.use { os ->
+            os.write(payload.toString().toByteArray(Charsets.UTF_8))
+        }
+        return connection.responseCode
     }
 
     private fun patchProfileInSupabase(fields: JSONObject) {
