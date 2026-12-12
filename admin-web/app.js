@@ -42,6 +42,7 @@ let annPreviewObjectUrl = null;
 let allEvents = [];
 let allEventFeedbacks = [];
 let evtFilter = "UPCOMING";
+let pevtFilter = "ALL";
 
 const authGate = document.getElementById("auth-gate");
 const adminShell = document.getElementById("admin-shell");
@@ -73,7 +74,7 @@ document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
   const target = btn.dataset.tab;
   if (target === "admins" && currentAdmin?.role !== "SUPER_ADMIN") return;
-  if ((target === "announcements" || target === "events") && currentAdmin?.role === "REVIEWER") return;
+  if ((target === "announcements" || target === "events" || target === "past-events") && currentAdmin?.role === "REVIEWER") return;
   document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
@@ -182,12 +183,15 @@ function showAdminShell() {
   const adminsTabBtn = document.getElementById("tab-btn-admins");
   const annsTabBtn = document.getElementById("tab-btn-announcements");
   const evtsTabBtn = document.getElementById("tab-btn-events");
+  const pevtsTabBtn = document.getElementById("tab-btn-past-events");
   if (currentAdmin.role === "SUPER_ADMIN" || currentAdmin.role === "CONTENT_ADMIN") {
     annsTabBtn.classList.remove("hidden");
     evtsTabBtn.classList.remove("hidden");
+    pevtsTabBtn.classList.remove("hidden");
   } else {
     annsTabBtn.classList.add("hidden");
     evtsTabBtn.classList.add("hidden");
+    pevtsTabBtn.classList.add("hidden");
   }
   if (currentAdmin.role === "SUPER_ADMIN") {
     adminsTabBtn.classList.remove("hidden");
@@ -918,6 +922,7 @@ async function fetchEvents() {
   allEventFeedbacks = feedbackData || [];
   renderEventsList();
   renderEventFeedbacks();
+  renderPastEventsList();
 }
 
 function renderEventsList() {
@@ -1191,6 +1196,212 @@ document.querySelectorAll("#evt-filter-bar .filter-pill").forEach((pill) => {
     pill.classList.add("active");
     evtFilter = pill.dataset.filter;
     renderEventsList();
+  });
+});
+
+// =============================================================================
+// PAST EVENTS MANAGEMENT
+// =============================================================================
+const pevtAlertEl = document.getElementById("pevt-alert");
+
+function renderPastEventsList() {
+  const pastEvents = allEvents.filter((e) => e.status === "PAST");
+  const filtered = pastEvents.filter((e) => {
+    const visible = e.is_archive_visible !== false;
+    if (pevtFilter === "HIDDEN") return !visible;
+    if (pevtFilter === "ALL") return true;
+    return e.category === pevtFilter;
+  });
+
+  document.getElementById("pevt-count-badge").textContent = `${filtered.length} Shown · ${pastEvents.length} Past`;
+  const container = document.getElementById("pevt-list");
+  if (!filtered.length) {
+    container.innerHTML = `<div class="muted" style="font-size:13px;">No past events match this filter.</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.slice(0, 60).map((e) => {
+    const visible = e.is_archive_visible !== false;
+    const visBadge = visible
+      ? `<span class="tag accepted">Visible</span>`
+      : `<span class="tag rejected">Hidden</span>`;
+    const galleryCount = Array.isArray(e.gallery_urls) ? e.gallery_urls.length : 0;
+    const hlCount = Array.isArray(e.highlights) ? e.highlights.length : 0;
+
+    return `
+      <div class="admin-row" style="flex-direction:column;align-items:stretch;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span class="tag">${escapeHtml(e.time_label || e.category)}</span>
+            ${visBadge}
+            ${galleryCount ? `<span class="tag role-content">${galleryCount} Photo${galleryCount === 1 ? "" : "s"}</span>` : ""}
+            ${hlCount ? `<span class="tag">${hlCount} Highlights</span>` : ""}
+          </div>
+          <span class="mono muted" style="font-size:11px;">${escapeHtml(e.date_label)}</span>
+        </div>
+        <div>
+          <strong style="font-size:14px;">${escapeHtml(e.title)}</strong>
+          <div class="muted" style="font-size:12px;margin-top:2px;">${escapeHtml(e.venue)} · ${escapeHtml(e.organizer)}</div>
+        </div>
+        <div class="admin-actions">
+          <button type="button" class="btn-secondary" onclick="window.editPastEvent('${escapeHtml(e.id)}')">Edit</button>
+          <button type="button" class="btn-secondary" onclick="window.togglePastArchiveVisibility('${escapeHtml(e.id)}', ${!visible})">
+            ${visible ? "Hide from Archive" : "Show in Archive"}
+          </button>
+          <button type="button" class="btn-danger" onclick="window.deletePastEvent('${escapeHtml(e.id)}')">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function resetPastEventForm() {
+  document.getElementById("pevt-form").reset();
+  document.getElementById("pevt-id").value = "";
+  document.getElementById("pevt-organizer").value = "DICE · Chitkara University";
+  document.getElementById("pevt-visible").checked = true;
+  document.getElementById("pevt-editor-mode").textContent = "Create";
+  document.getElementById("pevt-editor-title").textContent = "Create Past Event Entry";
+  document.getElementById("pevt-editing-id").textContent = "New Archive Entry";
+  document.getElementById("pevt-reset-btn").classList.add("hidden");
+}
+
+async function uploadMultipleGalleryPhotos(fileInputId, bucketName, existingUrls) {
+  const fileInput = document.getElementById(fileInputId);
+  const files = Array.from(fileInput?.files || []);
+  const urls = [...existingUrls];
+  const sb = window.diceSupabase;
+
+  for (const file of files) {
+    const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "");
+    const path = `gallery/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await sb.storage.from(bucketName).upload(path, file, { upsert: true });
+    if (error) throw new Error(`Gallery upload failed (${file.name}): ${error.message}`);
+    const { data } = sb.storage.from(bucketName).getPublicUrl(path);
+    if (data?.publicUrl) urls.push(data.publicUrl);
+  }
+  return urls;
+}
+
+document.getElementById("pevt-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearAlert(pevtAlertEl);
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+
+  try {
+    const existingId = document.getElementById("pevt-id").value.trim();
+    const id = existingId || `past-evt-${Date.now()}`;
+    const title = document.getElementById("pevt-title").value.trim();
+    const category = document.getElementById("pevt-category").value;
+    const tag = document.getElementById("pevt-tag").value;
+    const dateLabel = document.getElementById("pevt-date").value.trim();
+    const venue = document.getElementById("pevt-venue").value.trim();
+    const organizer = document.getElementById("pevt-organizer").value.trim() || "DICE · Chitkara University";
+    const description = document.getElementById("pevt-recap").value.trim();
+
+    const highlights = document.getElementById("pevt-highlights").value
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const outcomes = document.getElementById("pevt-outcomes").value
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const manualUrls = document.getElementById("pevt-gallery-urls").value
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const galleryUrls = await uploadMultipleGalleryPhotos("pevt-gallery-files", "event-media", manualUrls);
+    const isVisible = document.getElementById("pevt-visible").checked;
+
+    const payload = {
+      id,
+      title,
+      description,
+      category,
+      status: "PAST",
+      publish_status: "PUBLISHED",
+      date_label: dateLabel,
+      time_label: tag,
+      venue,
+      organizer,
+      registration_deadline: "Completed",
+      registration_url: "",
+      highlights,
+      outcomes,
+      gallery_urls: galleryUrls,
+      poster_url: galleryUrls[0] || null,
+      is_archive_visible: isVisible
+    };
+
+    const { error } = await sb.from("events").upsert(payload);
+    if (error) {
+      showAlert(pevtAlertEl, `Save failed: ${error.message}`, true);
+      return;
+    }
+
+    showAlert(pevtAlertEl, "Past event saved to archive!", false);
+    resetPastEventForm();
+    await Promise.all([fetchEvents(), fetchOverviewData()]);
+  } catch (err) {
+    showAlert(pevtAlertEl, err.message || "Unexpected error saving past event.", true);
+  }
+});
+
+window.editPastEvent = (id) => {
+  const e = allEvents.find((item) => item.id === id);
+  if (!e) return;
+  document.getElementById("pevt-id").value = e.id;
+  document.getElementById("pevt-title").value = e.title || "";
+  document.getElementById("pevt-category").value = e.category || "WORKSHOP";
+  document.getElementById("pevt-tag").value = e.time_label || "Event";
+  document.getElementById("pevt-date").value = e.date_label || "";
+  document.getElementById("pevt-venue").value = e.venue || "";
+  document.getElementById("pevt-organizer").value = e.organizer || "DICE · Chitkara University";
+  document.getElementById("pevt-recap").value = e.description || "";
+  document.getElementById("pevt-highlights").value = Array.isArray(e.highlights) ? e.highlights.join("\n") : "";
+  document.getElementById("pevt-outcomes").value = Array.isArray(e.outcomes) ? e.outcomes.join(", ") : "";
+  document.getElementById("pevt-gallery-urls").value = Array.isArray(e.gallery_urls) ? e.gallery_urls.join("\n") : "";
+  document.getElementById("pevt-visible").checked = e.is_archive_visible !== false;
+  document.getElementById("pevt-editor-mode").textContent = "Edit";
+  document.getElementById("pevt-editor-title").textContent = "Edit Past Event Entry";
+  document.getElementById("pevt-editing-id").textContent = e.id;
+  document.getElementById("pevt-reset-btn").classList.remove("hidden");
+  document.getElementById("tab-past-events").scrollIntoView({ behavior: "smooth" });
+};
+
+window.togglePastArchiveVisibility = async (id, nextVisible) => {
+  const { error } = await window.diceSupabase
+    .from("events")
+    .update({ is_archive_visible: nextVisible })
+    .eq("id", id);
+  if (error) showAlert(pevtAlertEl, error.message, true);
+  else {
+    showAlert(pevtAlertEl, nextVisible ? "Event is now visible in Past Events Archive." : "Event hidden from Past Events Archive.", false);
+    await fetchEvents();
+  }
+};
+
+window.deletePastEvent = async (id) => {
+  const { error } = await window.diceSupabase.from("events").delete().eq("id", id);
+  if (error) showAlert(pevtAlertEl, error.message, true);
+  else {
+    showAlert(pevtAlertEl, "Past event deleted.", false);
+    await Promise.all([fetchEvents(), fetchOverviewData()]);
+  }
+};
+
+document.getElementById("pevt-reset-btn").addEventListener("click", resetPastEventForm);
+document.getElementById("pevt-new-btn").addEventListener("click", resetPastEventForm);
+document.getElementById("refresh-pevts-btn").addEventListener("click", fetchEvents);
+
+document.querySelectorAll("#pevt-filter-bar .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#pevt-filter-bar .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    pevtFilter = pill.dataset.filter;
+    renderPastEventsList();
   });
 });
 

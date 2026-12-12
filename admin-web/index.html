@@ -88,6 +88,7 @@
           <button class="tab active" data-tab="overview">Overview</button>
           <button class="tab hidden" id="tab-btn-announcements" data-tab="announcements">Announcements</button>
           <button class="tab hidden" id="tab-btn-events" data-tab="events">Events</button>
+          <button class="tab hidden" id="tab-btn-past-events" data-tab="past-events">Past Events</button>
           <button class="tab hidden" id="tab-btn-admins" data-tab="admins">Admin Accounts</button>
         </div>
       </nav>
@@ -492,6 +493,120 @@
               <h3>Event Feedback Review</h3>
               <div id="evt-feedback-list" class="stack"></div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAST EVENTS MANAGEMENT TAB -->
+      <section id="tab-past-events" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">04 · Chronicle Archive</span>
+            <h2>Past Events Management</h2>
+          </div>
+          <div class="btn-row">
+            <button id="pevt-new-btn" type="button" class="btn-secondary">New Past Entry</button>
+            <button id="refresh-pevts-btn" type="button" class="btn-secondary">Refresh</button>
+          </div>
+        </div>
+
+        <div id="pevt-alert" class="alert hidden"></div>
+
+        <div class="grid-2" style="align-items: start;">
+          <!-- Create / Edit Past Event Form -->
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow" id="pevt-editor-mode">Create</span>
+              <span class="mono muted" id="pevt-editing-id">New Archive Entry</span>
+            </div>
+            <h3 id="pevt-editor-title">Create Past Event Entry</h3>
+
+            <form id="pevt-form" class="form">
+              <input type="hidden" id="pevt-id" />
+              <label>Event Title
+                <input type="text" id="pevt-title" placeholder="Event or competition title" required />
+              </label>
+
+              <div class="row-2">
+                <label>App Category
+                  <select id="pevt-category">
+                    <option value="WORKSHOP">Workshops / Events</option>
+                    <option value="HACKATHON">Hackathons / Competitions</option>
+                    <option value="SEMINAR">Seminars / Visits / FDPs</option>
+                  </select>
+                </label>
+                <label>Archive Tag
+                  <select id="pevt-tag">
+                    <option value="Event">Event</option>
+                    <option value="Hackathon">Hackathon</option>
+                    <option value="Competition">Competition</option>
+                    <option value="Industrial Visit">Industrial Visit</option>
+                    <option value="FDP">FDP</option>
+                    <option value="Workshop">Workshop</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="row-2">
+                <label>Date / Period
+                  <input type="text" id="pevt-date" placeholder="14 Nov 2026" required />
+                </label>
+                <label>Venue
+                  <input type="text" id="pevt-venue" placeholder="Exploretorium Hall" required />
+                </label>
+              </div>
+
+              <label>Organizer / Host
+                <input type="text" id="pevt-organizer" placeholder="DICE · Chitkara University" value="DICE · Chitkara University" required />
+              </label>
+
+              <label>Recap Summary
+                <textarea id="pevt-recap" rows="4" placeholder="Detailed recap of the conducted event..." required></textarea>
+              </label>
+
+              <label>Highlights &amp; Key Moments (one per line)
+                <textarea id="pevt-highlights" rows="3" placeholder="Keynote by industry mentors&#10;Live hardware demo"></textarea>
+              </label>
+
+              <label>Outcomes / Badges (comma-separated)
+                <input type="text" id="pevt-outcomes" placeholder="120 Attendees, 1st Position, Completed" />
+              </label>
+
+              <label>Upload Gallery Photos (multi-select to Supabase Storage)
+                <input type="file" id="pevt-gallery-files" accept="image/*" multiple />
+              </label>
+              <label>Gallery Image URLs (one per line)
+                <textarea id="pevt-gallery-urls" rows="2" placeholder="https://.../event-media/..."></textarea>
+              </label>
+
+              <div class="stack" style="gap: 8px; padding: 10px 12px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius);">
+                <label class="check-row">
+                  <input type="checkbox" id="pevt-visible" checked />
+                  <span>Visible in Past Events Archive on Student App</span>
+                </label>
+              </div>
+
+              <div class="btn-row" style="margin-top: 4px;">
+                <button type="submit" class="btn-primary">Save Past Event</button>
+                <button type="button" id="pevt-reset-btn" class="btn-secondary hidden">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Past Events Archive List -->
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">Archive Directory</span>
+              <span class="mono muted" id="pevt-count-badge">0 Entries</span>
+            </div>
+            <div class="filter-bar" id="pevt-filter-bar">
+              <button type="button" class="filter-pill active" data-filter="ALL">All</button>
+              <button type="button" class="filter-pill" data-filter="WORKSHOP">Workshops</button>
+              <button type="button" class="filter-pill" data-filter="HACKATHON">Hackathons</button>
+              <button type="button" class="filter-pill" data-filter="SEMINAR">Seminars</button>
+              <button type="button" class="filter-pill" data-filter="HIDDEN">Hidden</button>
+            </div>
+            <div id="pevt-list" class="stack"></div>
           </div>
         </div>
       </section>
