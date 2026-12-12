@@ -42,6 +42,7 @@ private val ALL_SEMESTERS = listOf(
     "Semester 1", "Semester 2", "Semester 3", "Semester 4",
     "Semester 5", "Semester 6", "Semester 7", "Semester 8"
 )
+private val RESIDENCE_TYPES = listOf("Day Scholar", "Hosteller")
 
 @Composable
 fun NameInputStep(
@@ -84,7 +85,7 @@ fun NameInputStep(
                 fullName = it
                 errorMessage = null
             },
-            placeholder = { Text("e.g. Aarav Sharma", fontSize = 15.sp) },
+            placeholder = { Text("Enter your full name", fontSize = 15.sp) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
@@ -104,13 +105,15 @@ fun AcademicDetailsStep(
     initialDepartment: String?,
     initialYear: String?,
     initialSemester: String? = null,
+    initialResidenceType: String? = null,
     onBack: () -> Unit,
-    onContinue: (department: String, academicYear: String, semester: String) -> Unit,
+    onContinue: (department: String, academicYear: String, semester: String, residenceType: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var department by rememberSaveable { mutableStateOf(initialDepartment) }
     var academicYear by rememberSaveable { mutableStateOf(initialYear) }
     var semester by rememberSaveable { mutableStateOf(initialSemester) }
+    var residenceType by rememberSaveable { mutableStateOf(initialResidenceType) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
 
     val availableSemesters = ACADEMIC_YEAR_SEMESTERS[academicYear] ?: ALL_SEMESTERS
@@ -118,7 +121,7 @@ fun AcademicDetailsStep(
     OnboardingScaffold(
         step = 4,
         totalSteps = 5,
-        title = "Department, year & semester",
+        title = "Academic & campus details",
         subtitle = "Help us match you with peer cohorts, lab mentors, and open projects.",
         primaryButtonText = "Continue",
         onPrimaryClick = {
@@ -129,8 +132,10 @@ fun AcademicDetailsStep(
                     errorMessage = "Please select your academic year."
                 semester == null ->
                     errorMessage = "Please select your semester."
+                residenceType == null ->
+                    errorMessage = "Please select Day Scholar or Hosteller."
                 else ->
-                    onContinue(department!!, academicYear!!, semester!!)
+                    onContinue(department!!, academicYear!!, semester!!, residenceType!!)
             }
         },
         onBackClick = onBack,
@@ -205,6 +210,30 @@ fun AcademicDetailsStep(
                     selected = sem == semester,
                     onClick = {
                         semester = sem
+                        errorMessage = null
+                    }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = "Accommodation",
+            color = DiceInk,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            RESIDENCE_TYPES.forEach { res ->
+                OnboardingChip(
+                    label = res,
+                    selected = res == residenceType,
+                    onClick = {
+                        residenceType = res
                         errorMessage = null
                     }
                 )

@@ -142,6 +142,7 @@ fun DiceAppRoot(viewModel: DiceViewModel) {
     var draftDepartment by rememberSaveable { mutableStateOf<String?>(null) }
     var draftYear by rememberSaveable { mutableStateOf<String?>(null) }
     var draftSemester by rememberSaveable { mutableStateOf<String?>(null) }
+    var draftResidenceType by rememberSaveable { mutableStateOf<String?>(null) }
 
     DiceappTheme(darkTheme = uiState.appPreferences.darkMode) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -210,11 +211,13 @@ fun DiceAppRoot(viewModel: DiceViewModel) {
                             initialDepartment = draftDepartment,
                             initialYear = draftYear,
                             initialSemester = draftSemester,
+                            initialResidenceType = draftResidenceType,
                             onBack = { onboardingStep = 2 },
-                            onContinue = { dept, year, sem ->
+                            onContinue = { dept, year, sem, residence ->
                                 draftDepartment = dept
                                 draftYear = year
                                 draftSemester = sem
+                                draftResidenceType = residence
                                 onboardingStep = 4
                             }
                         )
@@ -229,6 +232,7 @@ fun DiceAppRoot(viewModel: DiceViewModel) {
                                     department = draftDepartment ?: "CSE",
                                     academicYear = draftYear ?: "2nd Year",
                                     semester = draftSemester ?: "Semester 1",
+                                    residenceType = draftResidenceType ?: "Day Scholar",
                                     interests = interests
                                 )
                             }

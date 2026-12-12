@@ -80,7 +80,7 @@ fun RollAndEmailStep(
                 rollNumber = it.filter { ch -> ch.isDigit() }
                 errorMessage = null
             },
-            placeholder = { Text("e.g. 2310990142", fontSize = 14.sp) },
+            placeholder = { Text("Enter your university roll number", fontSize = 14.sp) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth(),
@@ -107,7 +107,7 @@ fun RollAndEmailStep(
                 email = it
                 errorMessage = null
             },
-            placeholder = { Text("e.g. aarav2310990142@chitkara.edu.in", fontSize = 14.sp) },
+            placeholder = { Text("Enter your @chitkara.edu.in email", fontSize = 14.sp) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             modifier = Modifier.fillMaxWidth(),

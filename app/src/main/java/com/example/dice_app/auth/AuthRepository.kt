@@ -50,6 +50,7 @@ object AuthRepository {
     private const val KEY_CAMPUS = "profile_campus"
     private const val KEY_INTERESTS = "profile_interests"
     private const val KEY_CLUB = "profile_club"
+    private const val KEY_RESIDENCE_TYPE = "profile_residence_type"
     private const val KEY_PREF_INTRO = "app_pref_intro"
     private const val KEY_PREF_QUICKNAV = "app_pref_quicknav"
     private const val KEY_PREF_DARK_MODE = "app_pref_dark_mode"
@@ -222,6 +223,7 @@ object AuthRepository {
             ?.remove(KEY_CAMPUS)
             ?.remove(KEY_INTERESTS)
             ?.remove(KEY_CLUB)
+            ?.remove(KEY_RESIDENCE_TYPE)
             ?.apply()
     }
 
@@ -236,6 +238,7 @@ object AuthRepository {
         academicYear: String,
         semester: String,
         campus: String,
+        residenceType: String = "Day Scholar",
         interests: List<String>
     ) {
         prefs?.edit()
@@ -248,6 +251,7 @@ object AuthRepository {
             ?.putString(KEY_ACADEMIC_YEAR, academicYear)
             ?.putString(KEY_SEMESTER, semester)
             ?.putString(KEY_CAMPUS, campus)
+            ?.putString(KEY_RESIDENCE_TYPE, residenceType)
             ?.putString(KEY_INTERESTS, interests.joinToString("|"))
             ?.apply()
 
@@ -259,6 +263,7 @@ object AuthRepository {
             academicYear = academicYear,
             semester = semester,
             campus = campus,
+            residenceType = residenceType,
             interests = interests
         )
     }
@@ -276,6 +281,7 @@ object AuthRepository {
         val rawInterests = p.getString(KEY_INTERESTS, null).orEmpty()
         val interests = if (rawInterests.isBlank()) base.interests else rawInterests.split("|").filter { it.isNotBlank() }
         val club = p.getString(KEY_CLUB, null)?.takeIf { it.isNotBlank() } ?: base.club
+        val residenceType = p.getString(KEY_RESIDENCE_TYPE, null).orEmpty()
         val parts = savedName.trim().split(Regex("\\s+"))
         val initials = parts.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "ST" }
         val firstName = parts.firstOrNull() ?: savedName
@@ -294,7 +300,8 @@ object AuthRepository {
             badgeLabel = "$dept · $year",
             interests = interests,
             isIdentityVerified = p.getBoolean(KEY_VERIFIED, true),
-            campus = campus
+            campus = campus,
+            residenceType = residenceType
         )
     }
 
@@ -389,6 +396,7 @@ object AuthRepository {
                             ?.putString(KEY_SEMESTER, obj.optString("semester", "Semester 4"))
                             ?.putString(KEY_CAMPUS, obj.optString("campus", "Chitkara Rajpura Campus"))
                             ?.putString(KEY_CLUB, obj.optString("club", "DICE"))
+                            ?.putString(KEY_RESIDENCE_TYPE, obj.optString("residence_type", ""))
                             ?.putString(KEY_INTERESTS, interests.joinToString("|"))
                             ?.apply()
                     }
@@ -405,6 +413,7 @@ object AuthRepository {
         academicYear: String,
         semester: String,
         campus: String,
+        residenceType: String,
         interests: List<String>
     ) {
         val token = currentAccessToken() ?: return
@@ -423,6 +432,7 @@ object AuthRepository {
                     .put("semester", semester)
                     .put("campus", campus)
                     .put("club", "DICE")
+                    .put("residence_type", residenceType)
                     .put("interests", JSONArray(interests))
                     .put("is_verified", true)
 

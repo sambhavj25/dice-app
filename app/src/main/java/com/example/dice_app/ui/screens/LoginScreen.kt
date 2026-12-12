@@ -143,7 +143,7 @@ fun LoginScreen(
                             infoMessage = null
                         },
                         placeholder = {
-                            Text("e.g. aarav2310990142@chitkara.edu.in", fontSize = 13.sp)
+                            Text("Enter your @chitkara.edu.in email", fontSize = 13.sp)
                         },
                         singleLine = true,
                         enabled = !isLoading,

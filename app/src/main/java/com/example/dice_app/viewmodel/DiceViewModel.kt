@@ -217,6 +217,7 @@ class DiceViewModel(
         department: String,
         academicYear: String,
         semester: String,
+        residenceType: String = "Day Scholar",
         interests: List<String>
     ) {
         AuthRepository.saveOnboardingProfile(
@@ -227,6 +228,7 @@ class DiceViewModel(
             academicYear = academicYear,
             semester = semester,
             campus = "Chitkara Rajpura Campus",
+            residenceType = residenceType,
             interests = interests
         )
         val loadedProfile = AuthRepository.loadStudentProfile()

@@ -35,6 +35,7 @@ create table if not exists public.profiles (
     semester text not null default '4th Semester',
     campus text not null default 'Rajpura (Punjab)',
     club text not null default 'DICE · CUIET',
+    residence_type text not null default '',
     interests text[] not null default '{}',
     is_verified boolean not null default false,
     created_at timestamptz not null default now(),

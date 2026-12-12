@@ -261,7 +261,8 @@ data class StudentProfile(
     val campus: String,
     val curriculumTag: String,
     val isDiceMember: Boolean = false,
-    val memberTrack: String = "Robotics & Embedded"
+    val memberTrack: String = "Robotics & Embedded",
+    val residenceType: String = ""
 )
 
 object DiceSampleData {
