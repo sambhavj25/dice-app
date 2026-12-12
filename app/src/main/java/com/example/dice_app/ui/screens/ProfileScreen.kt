@@ -60,10 +60,12 @@ import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
 import com.example.dice_app.ui.theme.DiceMuted
 import com.example.dice_app.ui.theme.DiceRed
+import com.example.dice_app.ui.theme.DiceStripeGold
 import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.DiceYellow
 import com.example.dice_app.ui.theme.SpaceGroteskFamily
+import com.example.dice_app.ui.theme.isDiceDarkTheme
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -127,7 +129,7 @@ fun ProfileScreen(
                         Box(contentAlignment = Alignment.Center) {
                             Text(
                                 text = profile.initials,
-                                color = Color(0xFF111113),
+                                color = if (isDiceDarkTheme) DiceStripeGold else Color(0xFF111113),
                                 fontSize = 20.sp,
                                 fontFamily = SpaceGroteskFamily,
                                 fontWeight = FontWeight.Bold
@@ -182,7 +184,11 @@ fun ProfileScreen(
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = DiceYellow,
-                            border = BorderStroke(1.dp, Color(0xFF111113).copy(alpha = 0.15f))
+                            border = BorderStroke(
+                                1.dp,
+                                if (isDiceDarkTheme) DiceStripeGold.copy(alpha = 0.35f)
+                                else Color(0xFF111113).copy(alpha = 0.15f)
+                            )
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
@@ -191,11 +197,11 @@ fun ProfileScreen(
                             ) {
                                 DiceWordmarkLogo(
                                     modifier = Modifier.height(15.dp),
-                                    onDarkSurface = false
+                                    onDarkSurface = isDiceDarkTheme
                                 )
                                 Text(
                                     text = "Member",
-                                    color = Color(0xFF111113),
+                                    color = if (isDiceDarkTheme) DiceStripeGold else Color(0xFF111113),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.2.sp
