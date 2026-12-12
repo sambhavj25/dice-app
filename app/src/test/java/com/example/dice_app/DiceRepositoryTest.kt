@@ -99,7 +99,7 @@ class DiceRepositoryTest {
         assertEquals(achievementIds.size, achievementIds.toSet().size)
         assertTrue(DiceSampleData.achievements.any { it.media.isNotEmpty() })
 
-        val announcements = runBlocking { LocalDiceRepository.getAnnouncements() }
-        assertFalse(announcements.isEmpty())
+        val achievements = runBlocking { LocalDiceRepository.getAchievements() }
+        assertFalse(achievements.isEmpty())
     }
 }
