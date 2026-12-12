@@ -92,6 +92,7 @@
           <button class="tab hidden" id="tab-btn-achievements" data-tab="achievements">Achievements</button>
           <button class="tab hidden" id="tab-btn-opportunities" data-tab="opportunities">Opportunities</button>
           <button class="tab hidden" id="tab-btn-ideabox" data-tab="ideabox">IdeaBox</button>
+          <button class="tab hidden" id="tab-btn-content" data-tab="content">Content Hub</button>
           <button class="tab hidden" id="tab-btn-admins" data-tab="admins">Admin Accounts</button>
         </div>
       </nav>
@@ -872,7 +873,82 @@
           <div id="idea-list" class="stack"></div>
         </div>
       </section>
+
+      <!-- CONTENT MANAGEMENT HUB TAB -->
+      <section id="tab-content" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">08 · Central Publishing</span>
+            <h2>Content Management</h2>
+          </div>
+          <div class="btn-row">
+            <button id="cm-run-maintenance-btn" type="button" class="btn-primary">Auto-Archive Expired &amp; Publish Due</button>
+            <button id="refresh-cm-btn" type="button" class="btn-secondary">Refresh All</button>
+          </div>
+        </div>
+
+        <div id="cm-alert" class="alert hidden"></div>
+
+        <!-- Featured Content & Publication Control -->
+        <div class="grid-2" style="margin-bottom: 20px; align-items: start;">
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow">Home &amp; Highlights</span>
+              <span class="mono muted" id="cm-featured-badge">0 Featured</span>
+            </div>
+            <h3>Featured Content Control</h3>
+            <p class="muted" style="font-size: 13px; margin-bottom: 12px;">
+              Pin announcements or feature events, opportunities, and achievements on the student app Home Dashboard.
+            </p>
+            <div id="cm-featured-list" class="stack"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">Categories &amp; Status</span>
+              <span class="mono muted" id="cm-all-badge">0 Items</span>
+            </div>
+            <h3>Publication, Categories &amp; Scheduling</h3>
+            <div class="filter-bar" id="cm-filter-bar">
+              <button type="button" class="filter-pill active" data-filter="ALL">All</button>
+              <button type="button" class="filter-pill" data-filter="ANNOUNCEMENT">Announcements</button>
+              <button type="button" class="filter-pill" data-filter="EVENT">Events</button>
+              <button type="button" class="filter-pill" data-filter="OPPORTUNITY">Opportunities</button>
+              <button type="button" class="filter-pill" data-filter="ACHIEVEMENT">Achievements</button>
+            </div>
+            <div id="cm-unified-list" class="stack"></div>
+          </div>
+        </div>
+
+        <!-- Uploaded Media Browser -->
+        <div class="card">
+          <div class="card-header">
+            <span class="eyebrow-dark">Supabase Storage</span>
+            <div class="btn-row">
+              <select id="cm-media-bucket" style="font-family:'IBM Plex Mono',monospace;font-size:12px;padding:5px 10px;border:1px solid var(--input);border-radius:var(--radius);background:var(--background);">
+                <option value="announcement-posters">announcement-posters</option>
+                <option value="event-media">event-media</option>
+                <option value="achievements-media">achievements-media</option>
+              </select>
+              <button id="refresh-media-btn" type="button" class="btn-secondary">Reload Media</button>
+            </div>
+          </div>
+          <h3>Manage Uploaded Media</h3>
+          <div id="cm-media-grid" class="media-grid"></div>
+        </div>
+      </section>
     </main>
+  </div>
+
+  <!-- UNIVERSAL CONTENT PREVIEW MODAL -->
+  <div id="content-preview-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel lab-reticle">
+      <div class="card-header">
+        <span class="eyebrow-yellow" id="cm-preview-type">Preview</span>
+        <button id="cm-preview-close" type="button" class="btn-secondary">Close</button>
+      </div>
+      <div id="cm-preview-body" class="preview-card"></div>
+    </div>
   </div>
 
   <script src="supabase-client.js"></script>

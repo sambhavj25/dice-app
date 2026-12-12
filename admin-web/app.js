@@ -50,6 +50,7 @@ let oppFilter = "ACTIVE";
 let allIdeas = [];
 let ideaProfileMap = {};
 let ideaFilter = "PENDING";
+let cmFilter = "ALL";
 
 const authGate = document.getElementById("auth-gate");
 const adminShell = document.getElementById("admin-shell");
@@ -81,7 +82,7 @@ document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
   const target = btn.dataset.tab;
   if (target === "admins" && currentAdmin?.role !== "SUPER_ADMIN") return;
-  if ((target === "announcements" || target === "events" || target === "past-events" || target === "opportunities") && currentAdmin?.role === "REVIEWER") return;
+  if ((target === "announcements" || target === "events" || target === "past-events" || target === "opportunities" || target === "content") && currentAdmin?.role === "REVIEWER") return;
   document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
@@ -156,7 +157,10 @@ async function loadAndVerifyAdminSession() {
 
   currentAdmin = adminRow;
   showAdminShell();
+  try { await sb.rpc("run_content_maintenance"); } catch {}
   await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities(), fetchIdeaSubmissions()]);
+  renderContentHub();
+  fetchMediaBucket();
 }
 
 function showAuthGate(errorMessage = null) {
@@ -194,6 +198,7 @@ function showAdminShell() {
   const achsTabBtn = document.getElementById("tab-btn-achievements");
   const oppsTabBtn = document.getElementById("tab-btn-opportunities");
   const ideasTabBtn = document.getElementById("tab-btn-ideabox");
+  const cmTabBtn = document.getElementById("tab-btn-content");
   achsTabBtn.classList.remove("hidden");
   ideasTabBtn.classList.remove("hidden");
   if (currentAdmin.role === "SUPER_ADMIN" || currentAdmin.role === "CONTENT_ADMIN") {
@@ -201,11 +206,13 @@ function showAdminShell() {
     evtsTabBtn.classList.remove("hidden");
     pevtsTabBtn.classList.remove("hidden");
     oppsTabBtn.classList.remove("hidden");
+    cmTabBtn.classList.remove("hidden");
   } else {
     annsTabBtn.classList.add("hidden");
     evtsTabBtn.classList.add("hidden");
     pevtsTabBtn.classList.add("hidden");
     oppsTabBtn.classList.add("hidden");
+    cmTabBtn.classList.add("hidden");
   }
   if (currentAdmin.role === "SUPER_ADMIN") {
     adminsTabBtn.classList.remove("hidden");
@@ -1962,6 +1969,302 @@ document.querySelectorAll("#idea-filter-bar .filter-pill").forEach((pill) => {
     pill.classList.add("active");
     ideaFilter = pill.dataset.filter;
     renderIdeaSubmissions();
+  });
+});
+
+// =============================================================================
+// CONTENT MANAGEMENT HUB (FEATURED, CATEGORIES, STATUS, PREVIEW, MEDIA, AUTO-ARCHIVE)
+// =============================================================================
+const cmAlertEl = document.getElementById("cm-alert");
+
+const CM_CATEGORIES = {
+  ANNOUNCEMENT: ["GENERAL", "IMPORTANT", "DEADLINES", "UPDATES"],
+  EVENT: ["WORKSHOP", "HACKATHON", "SEMINAR"],
+  OPPORTUNITY: ["HACKATHONS", "INTERNSHIPS", "COMPETITIONS", "WORKSHOPS", "FELLOWSHIPS", "RESEARCH"],
+  ACHIEVEMENT: ["COMPETITIONS", "HACKATHONS", "AWARDS", "MILESTONES", "COLLABORATIONS"]
+};
+
+function buildUnifiedContentItems() {
+  return [
+    ...allAnnouncements.map((a) => ({
+      kind: "ANNOUNCEMENT",
+      table: "announcements",
+      id: a.id,
+      title: a.title,
+      category: a.category,
+      featured: Boolean(a.is_pinned),
+      featuredField: "is_pinned",
+      status: a.is_archived ? "ARCHIVED" : (a.status || "PUBLISHED"),
+      meta: a.published_at || "",
+      body: a.body || a.summary || "",
+      imageUrl: a.poster_url || "",
+      raw: a
+    })),
+    ...allEvents.map((e) => ({
+      kind: "EVENT",
+      table: "events",
+      id: e.id,
+      title: e.title,
+      category: e.category,
+      featured: Boolean(e.is_featured),
+      featuredField: "is_featured",
+      status: e.status === "PAST" ? "ARCHIVED" : (e.publish_status || "PUBLISHED"),
+      meta: `${e.date_label || ""} · ${e.venue || ""}`,
+      body: e.description || "",
+      imageUrl: e.poster_url || (Array.isArray(e.gallery_urls) && e.gallery_urls[0]) || "",
+      raw: e
+    })),
+    ...allOpportunities.map((o) => ({
+      kind: "OPPORTUNITY",
+      table: "opportunities",
+      id: o.id,
+      title: o.title,
+      category: o.category,
+      featured: Boolean(o.is_featured),
+      featuredField: "is_featured",
+      status: o.is_archived || isOppExpired(o) ? "ARCHIVED" : "PUBLISHED",
+      meta: `${o.organization || ""} · ${o.deadline_label || ""}`,
+      body: o.description || "",
+      imageUrl: "",
+      raw: o
+    })),
+    ...allAchievements.map((a) => ({
+      kind: "ACHIEVEMENT",
+      table: "achievements",
+      id: a.id,
+      title: a.title,
+      category: a.category,
+      featured: Boolean(a.is_featured),
+      featuredField: "is_featured",
+      status: a.verification_status === "PENDING_VERIFICATION" ? "DRAFT" : "PUBLISHED",
+      meta: `${a.date_label || ""} · ${a.team_or_winner || ""}`,
+      body: a.description || "",
+      imageUrl: (Array.isArray(a.media_urls) && a.media_urls[0]) || "",
+      raw: a
+    }))
+  ];
+}
+
+function renderContentHub() {
+  const items = buildUnifiedContentItems();
+  const featuredItems = items.filter((it) => it.featured);
+
+  document.getElementById("cm-featured-badge").textContent = `${featuredItems.length} Featured / Pinned`;
+  const featEl = document.getElementById("cm-featured-list");
+  featEl.innerHTML = featuredItems.length
+    ? featuredItems.map((it) => `
+      <div class="admin-row">
+        <div>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:4px;">
+            <span class="tag role-content">${escapeHtml(it.kind)}</span>
+            <span class="tag">${escapeHtml(it.category)}</span>
+          </div>
+          <strong style="font-size:13px;">${escapeHtml(it.title)}</strong>
+        </div>
+        <div class="admin-actions">
+          <button type="button" class="btn-secondary" onclick="window.openContentPreview('${escapeHtml(it.kind)}', '${escapeHtml(it.id)}')">Preview</button>
+          <button type="button" class="btn-secondary" onclick="window.cmToggleFeatured('${escapeHtml(it.table)}', '${escapeHtml(it.id)}', '${escapeHtml(it.featuredField)}', false)">Remove</button>
+        </div>
+      </div>
+    `).join("")
+    : `<div class="muted" style="font-size:13px;">No featured or pinned items right now.</div>`;
+
+  const filtered = cmFilter === "ALL" ? items : items.filter((it) => it.kind === cmFilter);
+  document.getElementById("cm-all-badge").textContent = `${filtered.length} Shown`;
+  const listEl = document.getElementById("cm-unified-list");
+  listEl.innerHTML = filtered.slice(0, 35).map((it) => {
+    const cats = CM_CATEGORIES[it.kind] || [];
+    const catOpts = cats.map((c) => `<option value="${c}" ${c === it.category ? "selected" : ""}>${c}</option>`).join("");
+    const statusTag = it.status === "PUBLISHED"
+      ? `<span class="tag accepted">Published</span>`
+      : it.status === "SCHEDULED"
+      ? `<span class="tag role-content">Scheduled</span>`
+      : it.status === "ARCHIVED"
+      ? `<span class="tag rejected">Archived</span>`
+      : `<span class="tag">Draft</span>`;
+
+    return `
+      <div class="admin-row" style="flex-direction:column;align-items:stretch;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span class="tag">${escapeHtml(it.kind)}</span>
+            ${statusTag}
+          </div>
+          <span class="mono muted" style="font-size:11px;">${escapeHtml(it.meta)}</span>
+        </div>
+        <strong style="font-size:14px;">${escapeHtml(it.title)}</strong>
+        <div class="admin-actions">
+          <select aria-label="Category" onchange="window.cmChangeCategory('${escapeHtml(it.table)}', '${escapeHtml(it.id)}', this.value)">
+            ${catOpts}
+          </select>
+          <button type="button" class="btn-secondary" onclick="window.cmToggleFeatured('${escapeHtml(it.table)}', '${escapeHtml(it.id)}', '${escapeHtml(it.featuredField)}', ${!it.featured})">${it.featured ? "Unfeature" : "Feature"}</button>
+          <button type="button" class="btn-secondary" onclick="window.openContentPreview('${escapeHtml(it.kind)}', '${escapeHtml(it.id)}')">Preview</button>
+          ${it.status !== "PUBLISHED" ? `<button type="button" class="btn-primary" style="padding:6px 10px;" onclick="window.cmPublishNow('${escapeHtml(it.kind)}', '${escapeHtml(it.id)}')">Publish</button>` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+window.cmToggleFeatured = async (table, id, field, nextVal) => {
+  const { error } = await window.diceSupabase.from(table).update({ [field]: nextVal }).eq("id", id);
+  if (error) showAlert(cmAlertEl, error.message, true);
+  else await refreshAllContentModules();
+};
+
+window.cmChangeCategory = async (table, id, newCat) => {
+  const { error } = await window.diceSupabase.from(table).update({ category: newCat }).eq("id", id);
+  if (error) showAlert(cmAlertEl, error.message, true);
+  else {
+    showAlert(cmAlertEl, `Updated category to ${newCat}.`, false);
+    await refreshAllContentModules();
+  }
+};
+
+window.cmPublishNow = async (kind, id) => {
+  let err = null;
+  if (kind === "ANNOUNCEMENT") {
+    ({ error: err } = await window.diceSupabase.from("announcements").update({ status: "PUBLISHED", is_archived: false, scheduled_at: null }).eq("id", id));
+  } else if (kind === "EVENT") {
+    ({ error: err } = await window.diceSupabase.from("events").update({ publish_status: "PUBLISHED", status: "UPCOMING", scheduled_at: null }).eq("id", id));
+  } else if (kind === "OPPORTUNITY") {
+    ({ error: err } = await window.diceSupabase.from("opportunities").update({ is_archived: false }).eq("id", id));
+  } else if (kind === "ACHIEVEMENT") {
+    ({ error: err } = await window.diceSupabase.from("achievements").update({ verification_status: "VERIFIED", verified_by: currentAdmin.email, verified_at: new Date().toISOString() }).eq("id", id));
+  }
+  if (err) showAlert(cmAlertEl, err.message, true);
+  else {
+    showAlert(cmAlertEl, "Content published!", false);
+    await refreshAllContentModules();
+  }
+};
+
+window.openContentPreview = (kind, id) => {
+  const item = buildUnifiedContentItems().find((it) => it.kind === kind && it.id === id);
+  if (!item) return;
+  document.getElementById("cm-preview-type").textContent = `${kind} · ${item.category}`;
+  const imgHtml = item.imageUrl ? `<img src="${escapeHtml(item.imageUrl)}" alt="Media preview" class="preview-poster" />` : "";
+  document.getElementById("cm-preview-body").innerHTML = `
+    <div class="hazard-stripe-tight"></div>
+    ${imgHtml}
+    <div class="preview-body">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <span class="tag">${escapeHtml(item.category)}</span>
+        <span class="tag">${escapeHtml(item.status)}</span>
+        ${item.featured ? `<span class="tag role-content">Featured</span>` : ""}
+      </div>
+      <h4 style="font-size:17px;font-weight:700;margin-bottom:6px;">${escapeHtml(item.title)}</h4>
+      <div class="mono muted" style="font-size:11px;margin-bottom:10px;">${escapeHtml(item.meta)}</div>
+      <div style="font-size:13px;white-space:pre-line;">${escapeHtml(item.body)}</div>
+    </div>
+  `;
+  document.getElementById("content-preview-modal").classList.remove("hidden");
+};
+
+document.getElementById("cm-preview-close").addEventListener("click", () => {
+  document.getElementById("content-preview-modal").classList.add("hidden");
+});
+document.getElementById("content-preview-modal").addEventListener("click", (e) => {
+  if (e.target.id === "content-preview-modal") {
+    e.currentTarget.classList.add("hidden");
+  }
+});
+
+async function refreshAllContentModules() {
+  await Promise.all([fetchOverviewData(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities()]);
+  renderContentHub();
+}
+
+async function fetchMediaBucket() {
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+  const bucket = document.getElementById("cm-media-bucket").value;
+  const grid = document.getElementById("cm-media-grid");
+  grid.innerHTML = `<div class="muted" style="font-size:13px;">Loading files from ${escapeHtml(bucket)}...</div>`;
+
+  const folders = ["", "posters", "gallery"];
+  const allFiles = [];
+  for (const folder of folders) {
+    const { data, error } = await sb.storage.from(bucket).list(folder, { limit: 50, sortBy: { column: "created_at", order: "desc" } });
+    if (!error && Array.isArray(data)) {
+      data.forEach((entry) => {
+        if (entry.id && entry.name && !entry.name.startsWith(".")) {
+          const fullPath = folder ? `${folder}/${entry.name}` : entry.name;
+          const { data: pub } = sb.storage.from(bucket).getPublicUrl(fullPath);
+          allFiles.push({
+            name: entry.name,
+            path: fullPath,
+            sizeKb: entry.metadata?.size ? Math.round(entry.metadata.size / 1024) : null,
+            url: pub?.publicUrl || ""
+          });
+        }
+      });
+    }
+  }
+
+  if (!allFiles.length) {
+    grid.innerHTML = `<div class="muted" style="font-size:13px;">No uploaded files found in ${escapeHtml(bucket)}.</div>`;
+    return;
+  }
+
+  grid.innerHTML = allFiles.map((f) => `
+    <div class="media-tile">
+      <img src="${escapeHtml(f.url)}" alt="${escapeHtml(f.name)}" class="media-thumb" />
+      <div class="media-meta">
+        <div class="mono" style="font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(f.path)}">${escapeHtml(f.name)}</div>
+        <div class="mono muted" style="font-size:10px;">${f.sizeKb !== null ? `${f.sizeKb} KB` : "Storage Object"}</div>
+        <div class="btn-row">
+          <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="window.copyMediaUrl('${escapeHtml(f.url)}')">Copy URL</button>
+          <button type="button" class="btn-danger" style="padding:4px 8px;font-size:11px;" onclick="window.deleteMediaFile('${escapeHtml(bucket)}', '${escapeHtml(f.path)}')">Delete</button>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+window.copyMediaUrl = async (url) => {
+  try {
+    await navigator.clipboard.writeText(url);
+    showAlert(cmAlertEl, "Copied public media URL to clipboard.", false);
+  } catch {
+    showAlert(cmAlertEl, url, false);
+  }
+};
+
+window.deleteMediaFile = async (bucket, path) => {
+  const { error } = await window.diceSupabase.storage.from(bucket).remove([path]);
+  if (error) showAlert(cmAlertEl, `Delete failed: ${error.message}`, true);
+  else {
+    showAlert(cmAlertEl, `Deleted ${path} from ${bucket}.`, false);
+    await fetchMediaBucket();
+  }
+};
+
+document.getElementById("cm-run-maintenance-btn").addEventListener("click", async () => {
+  clearAlert(cmAlertEl);
+  const { data, error } = await window.diceSupabase.rpc("run_content_maintenance");
+  if (error) {
+    showAlert(cmAlertEl, `Maintenance failed: ${error.message} (Run 012_content_management_helpers.sql first)`, true);
+    return;
+  }
+  showAlert(
+    cmAlertEl,
+    `Maintenance complete: ${data.published_announcements} announcements & ${data.published_events} events published; ${data.archived_opportunities} expired opportunities archived.`,
+    false
+  );
+  await refreshAllContentModules();
+});
+
+document.getElementById("refresh-cm-btn").addEventListener("click", refreshAllContentModules);
+document.getElementById("refresh-media-btn").addEventListener("click", fetchMediaBucket);
+document.getElementById("cm-media-bucket").addEventListener("change", fetchMediaBucket);
+
+document.querySelectorAll("#cm-filter-bar .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#cm-filter-bar .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    cmFilter = pill.dataset.filter;
+    renderContentHub();
   });
 });
 
