@@ -15,8 +15,8 @@ delete from public.announcements where id in ('ann-m1', 'ann-m2', 'ann-0', 'ann-
 insert into public.dice_members (email, role, track, added_by)
 values
     ('sehjal0090.becse26@chitkara.edu.in', 'Team Lead', 'Robotics & Embedded', 'Admin Seed'),
-    ('sambhav@chitkara.edu.in', 'Member', 'IoT & Edge AI', 'Admin Seed'),
-    ('deepak@chitkara.edu.in', 'Member', 'Hardware & VLSI', 'Admin Seed')
+    ('sambhav0093.becse26@chitkara.edu.in', 'Member', 'IoT & Edge AI', 'Admin Seed'),
+    ('deepak0544.becse26@chitkara.edu.in', 'Member', 'Hardware & VLSI', 'Admin Seed')
 on conflict (email) do nothing;
 
 -- 2. Open Student Build Tracks (7 Active Tracks)

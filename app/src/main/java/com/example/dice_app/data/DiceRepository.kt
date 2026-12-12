@@ -107,8 +107,8 @@ object LocalDiceRepository : DiceRepository {
 
     private val demoMemberAllowlist = setOf(
         "sehjal0090.becse26@chitkara.edu.in",
-        "sambhav@chitkara.edu.in",
-        "deepak@chitkara.edu.in"
+        "sambhav0093.becse26@chitkara.edu.in",
+        "deepak0544.becse26@chitkara.edu.in"
     )
 
     override suspend fun isDiceMemberEmail(email: String): Boolean = withContext(Dispatchers.IO) {
