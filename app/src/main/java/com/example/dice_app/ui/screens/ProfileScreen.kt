@@ -53,8 +53,8 @@ import androidx.compose.ui.unit.sp
 import com.example.dice_app.model.ApplicationStatus
 import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceCard
-import com.example.dice_app.ui.components.DiceLogoMark
 import com.example.dice_app.ui.components.DiceTagChip
+import com.example.dice_app.ui.components.DiceWordmarkLogo
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
@@ -189,7 +189,10 @@ fun ProfileScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                DiceLogoMark(modifier = Modifier.size(15.dp))
+                                DiceWordmarkLogo(
+                                    modifier = Modifier.height(15.dp),
+                                    onDarkSurface = false
+                                )
                                 Text(
                                     text = "Member",
                                     color = Color(0xFF111113),
