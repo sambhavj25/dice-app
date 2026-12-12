@@ -47,6 +47,9 @@ let allAchievements = [];
 let achFilter = "ALL";
 let allOpportunities = [];
 let oppFilter = "ACTIVE";
+let allIdeas = [];
+let ideaProfileMap = {};
+let ideaFilter = "PENDING";
 
 const authGate = document.getElementById("auth-gate");
 const adminShell = document.getElementById("admin-shell");
@@ -153,7 +156,7 @@ async function loadAndVerifyAdminSession() {
 
   currentAdmin = adminRow;
   showAdminShell();
-  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities()]);
+  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities(), fetchIdeaSubmissions()]);
 }
 
 function showAuthGate(errorMessage = null) {
@@ -190,7 +193,9 @@ function showAdminShell() {
   const pevtsTabBtn = document.getElementById("tab-btn-past-events");
   const achsTabBtn = document.getElementById("tab-btn-achievements");
   const oppsTabBtn = document.getElementById("tab-btn-opportunities");
+  const ideasTabBtn = document.getElementById("tab-btn-ideabox");
   achsTabBtn.classList.remove("hidden");
+  ideasTabBtn.classList.remove("hidden");
   if (currentAdmin.role === "SUPER_ADMIN" || currentAdmin.role === "CONTENT_ADMIN") {
     annsTabBtn.classList.remove("hidden");
     evtsTabBtn.classList.remove("hidden");
@@ -1827,6 +1832,136 @@ document.querySelectorAll("#opp-filter-bar .filter-pill").forEach((pill) => {
     pill.classList.add("active");
     oppFilter = pill.dataset.filter;
     renderOpportunitiesList();
+  });
+});
+
+// =============================================================================
+// IDEABOX MANAGEMENT
+// =============================================================================
+const ideaAlertEl = document.getElementById("idea-alert");
+
+async function fetchIdeaSubmissions() {
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+  const [{ data: ideasData, error: ideaErr }, { data: profilesData }] = await Promise.all([
+    sb.from("idea_submissions").select("*").order("submitted_at", { ascending: false }),
+    sb.from("profiles").select("id,full_name,roll_number,email,department")
+  ]);
+
+  if (ideaErr) {
+    showAlert(ideaAlertEl, `Failed to load IdeaBox submissions: ${ideaErr.message}`, true);
+    return;
+  }
+  allIdeas = ideasData || [];
+  ideaProfileMap = {};
+  (profilesData || []).forEach((p) => { ideaProfileMap[p.id] = p; });
+  renderIdeaSubmissions();
+}
+
+function renderIdeaSubmissions() {
+  const total = allIdeas.length;
+  const pending = allIdeas.filter((i) => i.status === "RECEIVED" || i.status === "UNDER_REVIEW").length;
+  const reviewed = total - pending;
+  const accepted = allIdeas.filter((i) => i.status === "ACCEPTED").length;
+
+  document.getElementById("idea-kpi-total").textContent = total;
+  document.getElementById("idea-kpi-pending").textContent = pending;
+  document.getElementById("idea-kpi-reviewed").textContent = reviewed;
+  document.getElementById("idea-kpi-accepted").textContent = accepted;
+
+  const catFilter = document.getElementById("idea-category-filter").value;
+  const q = document.getElementById("idea-search").value.trim().toLowerCase();
+
+  const filtered = allIdeas.filter((i) => {
+    if (ideaFilter === "PENDING" && i.status !== "RECEIVED" && i.status !== "UNDER_REVIEW") return false;
+    if (ideaFilter !== "ALL" && ideaFilter !== "PENDING" && i.status !== ideaFilter) return false;
+    if (catFilter !== "ALL" && i.category !== catFilter) return false;
+    if (q) {
+      const stu = ideaProfileMap[i.user_id];
+      const hay = `${i.title} ${i.description} ${stu?.full_name || ""} ${stu?.roll_number || ""} ${stu?.email || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById("idea-count-badge").textContent = `${filtered.length} Shown · ${total} Total`;
+  const container = document.getElementById("idea-list");
+  if (!filtered.length) {
+    container.innerHTML = `<div class="muted" style="font-size:13px;">No IdeaBox submissions match these filters.</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map((i) => {
+    const stu = ideaProfileMap[i.user_id];
+    const studentLabel = stu
+      ? `${escapeHtml(stu.full_name)} (${escapeHtml(stu.roll_number || stu.email)}) · ${escapeHtml(stu.department || "")}`
+      : `Student ID: ${escapeHtml(String(i.user_id).slice(0, 8))}`;
+    const statusBadge = i.status === "ACCEPTED"
+      ? `<span class="tag accepted">Accepted</span>`
+      : i.status === "DECLINED"
+      ? `<span class="tag rejected">Declined</span>`
+      : i.status === "UNDER_REVIEW"
+      ? `<span class="tag role-content">Under Review</span>`
+      : `<span class="tag">Received</span>`;
+    const dateText = i.submitted_at ? new Date(i.submitted_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "";
+
+    return `
+      <div class="admin-row" style="flex-direction:column;align-items:stretch;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span class="tag">${escapeHtml(i.category)}</span>
+            ${statusBadge}
+          </div>
+          <span class="mono muted" style="font-size:11px;">${escapeHtml(dateText)}</span>
+        </div>
+        <div>
+          <strong style="font-size:15px;">${escapeHtml(i.title)}</strong>
+          <div class="mono muted" style="font-size:11px;margin-top:2px;">Submitted by: ${studentLabel}</div>
+          <p class="muted" style="font-size:13px;margin-top:6px;">${escapeHtml(i.description)}</p>
+        </div>
+        <div class="admin-actions" style="width:100%;">
+          <select id="idea-status-${escapeHtml(i.id)}" aria-label="Status">
+            <option value="RECEIVED" ${i.status === "RECEIVED" ? "selected" : ""}>Received</option>
+            <option value="UNDER_REVIEW" ${i.status === "UNDER_REVIEW" ? "selected" : ""}>Under Review</option>
+            <option value="ACCEPTED" ${i.status === "ACCEPTED" ? "selected" : ""}>Accepted</option>
+            <option value="DECLINED" ${i.status === "DECLINED" ? "selected" : ""}>Declined</option>
+          </select>
+          <input type="text" id="idea-note-${escapeHtml(i.id)}" value="${escapeHtml(i.reviewer_note || "")}" placeholder="Internal / student review note..." style="flex:1;min-width:200px;font-size:13px;padding:7px 10px;border:1px solid var(--input);border-radius:var(--radius);background:var(--card);" />
+          <button type="button" class="btn-primary" style="padding:7px 14px;" onclick="window.saveIdeaReview('${escapeHtml(i.id)}')">Save Review</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+window.saveIdeaReview = async (id) => {
+  clearAlert(ideaAlertEl);
+  const status = document.getElementById(`idea-status-${id}`).value;
+  const note = document.getElementById(`idea-note-${id}`).value.trim();
+
+  const { error } = await window.diceSupabase
+    .from("idea_submissions")
+    .update({ status, reviewer_note: note })
+    .eq("id", id);
+
+  if (error) {
+    showAlert(ideaAlertEl, `Review update failed: ${error.message}`, true);
+    return;
+  }
+  showAlert(ideaAlertEl, `Updated submission to ${status}.`, false);
+  await Promise.all([fetchIdeaSubmissions(), fetchOverviewData()]);
+};
+
+document.getElementById("refresh-ideas-btn").addEventListener("click", fetchIdeaSubmissions);
+document.getElementById("idea-category-filter").addEventListener("change", renderIdeaSubmissions);
+document.getElementById("idea-search").addEventListener("input", renderIdeaSubmissions);
+
+document.querySelectorAll("#idea-filter-bar .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#idea-filter-bar .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    ideaFilter = pill.dataset.filter;
+    renderIdeaSubmissions();
   });
 });
 
