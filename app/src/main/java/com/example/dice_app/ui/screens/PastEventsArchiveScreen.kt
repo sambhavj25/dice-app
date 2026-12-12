@@ -480,7 +480,12 @@ fun PastEventDetailScreen(
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = DiceBorder)
                 ArchiveMetaLine(icon = Icons.Outlined.LocationOn, text = "${event.venue}, ${event.campus}")
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 1.dp, color = DiceBorder)
-                ArchiveMetaLine(icon = Icons.Outlined.Person, text = "${event.organizer} · ${recap?.attendanceCount ?: 0} participants")
+                val participantSuffix = if ((recap?.attendanceCount ?: 0) > 0) {
+                    " · ${recap!!.attendanceCount} participants"
+                } else {
+                    ""
+                }
+                ArchiveMetaLine(icon = Icons.Outlined.Person, text = "${event.organizer}$participantSuffix")
             }
 
             // Event Photographs & Galleries
@@ -508,6 +513,15 @@ fun PastEventDetailScreen(
 
             // Event Recaps & Outcomes
             if (recap != null) {
+                val paragraphs = remember(recap.recapSummary) {
+                    formatRecapParagraphs(recap.recapSummary)
+                }
+                val shortOutcomes = remember(recap.outcomes) {
+                    recap.outcomes.filter { it.length <= 32 }
+                }
+                val longOutcomes = remember(recap.outcomes) {
+                    recap.outcomes.filter { it.length > 32 }
+                }
                 DiceCard {
                     Text(
                         text = "Recap & Outcomes",
@@ -516,20 +530,53 @@ fun PastEventDetailScreen(
                         fontFamily = SpaceGroteskFamily,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = recap.recapSummary,
-                        color = DiceMuted,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        recap.outcomes.forEach { outcome ->
-                            DiceTagChip(text = outcome)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    paragraphs.forEachIndexed { pIdx, paragraph ->
+                        Text(
+                            text = paragraph,
+                            color = DiceMuted,
+                            fontSize = 13.5.sp,
+                            lineHeight = 20.sp
+                        )
+                        if (pIdx < paragraphs.lastIndex) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                    }
+                    if (shortOutcomes.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            shortOutcomes.forEach { outcome ->
+                                DiceTagChip(text = outcome)
+                            }
+                        }
+                    }
+                    if (longOutcomes.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        longOutcomes.forEachIndexed { oIdx, outcome ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Text(
+                                    text = "•",
+                                    color = DiceRed,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = outcome,
+                                    color = DiceInk,
+                                    fontSize = 13.sp,
+                                    lineHeight = 19.sp
+                                )
+                            }
+                            if (oIdx < longOutcomes.lastIndex) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                            }
                         }
                     }
                 }
@@ -757,4 +804,26 @@ private fun ArchiveFeedbackSection(
             }
         }
     }
+}
+
+private fun formatRecapParagraphs(raw: String): List<String> {
+    val normalized = raw.replace("\r\n", "\n").trim()
+    if (normalized.isBlank()) return emptyList()
+    val explicit = normalized.split(Regex("\\n+")).map { it.trim() }.filter { it.isNotBlank() }
+    val result = mutableListOf<String>()
+    for (block in explicit) {
+        if (block.length <= 210) {
+            result.add(block)
+        } else {
+            val sentences = block.split(Regex("(?<=[.!?])\\s+")).filter { it.isNotBlank() }
+            if (sentences.size <= 2) {
+                result.add(block)
+            } else {
+                sentences.chunked(2).forEach { chunk ->
+                    result.add(chunk.joinToString(" "))
+                }
+            }
+        }
+    }
+    return result
 }
