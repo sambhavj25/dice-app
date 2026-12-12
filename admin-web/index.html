@@ -95,6 +95,7 @@
           <button class="tab hidden" id="tab-btn-content" data-tab="content">Content Hub</button>
           <button class="tab hidden" id="tab-btn-notifications" data-tab="notifications">Notifications</button>
           <button class="tab" id="tab-btn-analytics" data-tab="analytics">Analytics</button>
+          <button class="tab hidden" id="tab-btn-members" data-tab="members">DICE Members</button>
           <button class="tab hidden" id="tab-btn-admins" data-tab="admins">Admin Accounts</button>
         </div>
       </nav>
@@ -1156,6 +1157,98 @@
             </div>
             <h3>Notification Delivery Statistics</h3>
             <div id="an-notif-stats"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DICE MEMBERS & APPROVAL SYSTEM TAB -->
+      <section id="tab-members" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">11 · Membership &amp; Access</span>
+            <h2>DICE Member Approving System</h2>
+          </div>
+          <button id="refresh-members-btn" type="button" class="btn-secondary">Refresh Applications &amp; Roster</button>
+        </div>
+
+        <div id="members-alert" class="alert hidden"></div>
+
+        <div class="grid-2" style="align-items: start;">
+          <!-- Student Applications Queue -->
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow">Student Applications</span>
+              <span class="mono muted" id="member-apps-badge">0 Pending</span>
+            </div>
+            <h3>Review Membership Applications</h3>
+            <p class="muted" style="font-size: 13px; margin-bottom: 12px;">
+              Approving an application marks it <strong>ACCEPTED</strong> and automatically adds the student's email to <code>dice_members</code> so their app unlocks DICE Member Mode.
+            </p>
+
+            <div class="filter-bar" id="member-app-filter-bar">
+              <button type="button" class="filter-pill active" data-filter="PENDING">Pending</button>
+              <button type="button" class="filter-pill" data-filter="ALL">All</button>
+              <button type="button" class="filter-pill" data-filter="ACCEPTED">Accepted</button>
+              <button type="button" class="filter-pill" data-filter="REJECTED">Needs Revision</button>
+            </div>
+
+            <div id="member-apps-list" class="stack"></div>
+          </div>
+
+          <!-- Active DICE Members Allowlist & Direct Add -->
+          <div class="stack">
+            <div class="card">
+              <div class="card-header">
+                <span class="eyebrow-dark">Direct Allowlist</span>
+                <span class="mono muted">Instant Access</span>
+              </div>
+              <h3>Add DICE Member Directly</h3>
+
+              <form id="add-dice-member-form" class="form">
+                <label>
+                  Chitkara Email
+                  <input id="dm-email" type="email" required placeholder="student@chitkara.edu.in" />
+                </label>
+                <div class="row-2">
+                  <label>
+                    Role
+                    <select id="dm-role">
+                      <option value="Member">Member</option>
+                      <option value="Lead">Lead</option>
+                      <option value="Core Team">Core Team</option>
+                      <option value="Faculty">Faculty</option>
+                    </select>
+                  </label>
+                  <label>
+                    Lab Track
+                    <select id="dm-track">
+                      <option value="Robotics & Embedded">Robotics &amp; Embedded</option>
+                      <option value="AI / ML & Computer Vision">AI / ML &amp; Computer Vision</option>
+                      <option value="IoT & LoRaWAN">IoT &amp; LoRaWAN</option>
+                      <option value="EV & Power Systems">EV &amp; Power Systems</option>
+                      <option value="VLSI & FPGA">VLSI &amp; FPGA</option>
+                      <option value="Software & Mobile">Software &amp; Mobile</option>
+                      <option value="General">General</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn-primary">Add to DICE Members</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="eyebrow-dark">Active Roster</span>
+                <span class="mono muted" id="dice-members-count-badge">0 Members</span>
+              </div>
+              <h3>Active DICE Members</h3>
+              <div class="form" style="margin-bottom: 10px;">
+                <input id="dm-search-input" type="search" placeholder="Search by email, role, or track..." />
+              </div>
+              <div id="dice-members-list" class="stack"></div>
+            </div>
           </div>
         </div>
       </section>

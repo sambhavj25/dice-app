@@ -158,7 +158,7 @@ async function loadAndVerifyAdminSession() {
   currentAdmin = adminRow;
   showAdminShell();
   try { await sb.rpc("run_content_maintenance"); } catch {}
-  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities(), fetchIdeaSubmissions(), fetchNotifications()]);
+  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities(), fetchIdeaSubmissions(), fetchNotifications(), fetchDiceMemberSystem()]);
   renderContentHub();
   fetchMediaBucket();
   initNotificationComposer();
@@ -202,6 +202,7 @@ function showAdminShell() {
   const ideasTabBtn = document.getElementById("tab-btn-ideabox");
   const cmTabBtn = document.getElementById("tab-btn-content");
   const notifTabBtn = document.getElementById("tab-btn-notifications");
+  const membersTabBtn = document.getElementById("tab-btn-members");
   achsTabBtn.classList.remove("hidden");
   ideasTabBtn.classList.remove("hidden");
   if (currentAdmin.role === "SUPER_ADMIN" || currentAdmin.role === "CONTENT_ADMIN") {
@@ -211,6 +212,7 @@ function showAdminShell() {
     oppsTabBtn.classList.remove("hidden");
     cmTabBtn.classList.remove("hidden");
     notifTabBtn.classList.remove("hidden");
+    membersTabBtn.classList.remove("hidden");
   } else {
     annsTabBtn.classList.add("hidden");
     evtsTabBtn.classList.add("hidden");
@@ -218,6 +220,7 @@ function showAdminShell() {
     oppsTabBtn.classList.add("hidden");
     cmTabBtn.classList.add("hidden");
     notifTabBtn.classList.add("hidden");
+    membersTabBtn.classList.add("hidden");
   }
   if (currentAdmin.role === "SUPER_ADMIN") {
     adminsTabBtn.classList.remove("hidden");
@@ -2871,6 +2874,238 @@ async function fetchAnalytics() {
 document.getElementById("refresh-analytics-btn").addEventListener("click", async () => {
   await Promise.all([fetchAnnouncements(), fetchEvents(), fetchOpportunities(), fetchNotifications()]);
   await fetchAnalytics();
+});
+
+// ============================================================================
+// DICE MEMBER APPROVING SYSTEM
+// ============================================================================
+
+let allMemberApps = [];
+let allDiceMembers = [];
+let profileEmailByUserId = {};
+let memberAppFilter = "PENDING";
+let memberSearchQuery = "";
+
+const membersAlertEl = document.getElementById("members-alert");
+const memberAppsListEl = document.getElementById("member-apps-list");
+const memberAppsBadgeEl = document.getElementById("member-apps-badge");
+const diceMembersListEl = document.getElementById("dice-members-list");
+const diceMembersBadgeEl = document.getElementById("dice-members-count-badge");
+
+async function fetchDiceMemberSystem() {
+  const sb = window.diceSupabase;
+  if (!sb) return;
+  clearAlert(membersAlertEl);
+
+  const [{ data: apps, error: appsErr }, { data: members, error: memErr }, { data: profiles }] = await Promise.all([
+    sb.from("dice_applications").select("*").order("updated_at", { ascending: false }),
+    sb.from("dice_members").select("*").order("created_at", { ascending: false }),
+    sb.from("profiles").select("id, email"),
+  ]);
+
+  if (appsErr || memErr) {
+    showAlert(membersAlertEl, `Failed to load DICE member data: ${(appsErr || memErr).message}`, true);
+    return;
+  }
+
+  profileEmailByUserId = {};
+  (profiles || []).forEach((p) => {
+    if (p.id && p.email) profileEmailByUserId[p.id] = p.email;
+  });
+
+  allMemberApps = (apps || []).filter((a) => (a.status || "NOT_APPLIED") !== "NOT_APPLIED");
+  allDiceMembers = members || [];
+
+  renderMemberApplications();
+  renderDiceMembersRoster();
+}
+
+function renderMemberApplications() {
+  const pendingCount = allMemberApps.filter((a) => (a.status || "PENDING").toUpperCase() === "PENDING").length;
+  memberAppsBadgeEl.textContent = `${pendingCount} Pending`;
+
+  const filtered = allMemberApps.filter((a) => {
+    if (memberAppFilter === "ALL") return true;
+    return (a.status || "PENDING").toUpperCase() === memberAppFilter;
+  });
+
+  if (filtered.length === 0) {
+    memberAppsListEl.innerHTML = `<div class="muted" style="font-size:13px;">No ${memberAppFilter === "ALL" ? "" : memberAppFilter.toLowerCase() + " "}applications found.</div>`;
+    return;
+  }
+
+  memberAppsListEl.innerHTML = filtered
+    .map((app) => {
+      const status = (app.status || "PENDING").toUpperCase();
+      const email = profileEmailByUserId[app.user_id] || "Email lookup via auth";
+      const statusTag =
+        status === "ACCEPTED"
+          ? "role-super"
+          : status === "REJECTED"
+          ? "priority-urgent"
+          : "priority-high";
+
+      return `
+        <div class="list-item">
+          <div class="list-item-head">
+            <div>
+              <strong>${escapeHtml(app.full_name || "Unnamed Applicant")}</strong>
+              <div class="mono muted" style="font-size:11px;margin-top:2px;">
+                ${escapeHtml(email)} · Roll: ${escapeHtml(app.roll_number || "—")} · ${escapeHtml(app.branch_semester || "—")}
+              </div>
+            </div>
+            <span class="tag ${statusTag}">${escapeHtml(status)}</span>
+          </div>
+
+          <div class="btn-row" style="margin:6px 0;gap:6px;">
+            <span class="tag">${escapeHtml(app.track || "General")}</span>
+          </div>
+          <p style="font-size:13px;margin:6px 0 10px;">${escapeHtml(app.pitch || "No pitch provided.")}</p>
+
+          <div class="form" style="gap:8px;padding-top:8px;border-top:1px solid var(--border);">
+            <div class="row-2">
+              <label>
+                Assign Role
+                <select id="app-role-${escapeHtml(app.user_id)}">
+                  <option value="Member">Member</option>
+                  <option value="Lead">Lead</option>
+                  <option value="Core Team">Core Team</option>
+                </select>
+              </label>
+              <label>
+                WhatsApp Group Invite URL (optional)
+                <input id="app-wa-${escapeHtml(app.user_id)}" type="url" value="${escapeHtml(app.whatsapp_invite_url || "")}" placeholder="https://chat.whatsapp.com/..." />
+              </label>
+            </div>
+            <label>
+              Reviewer Note (optional)
+              <input id="app-note-${escapeHtml(app.user_id)}" type="text" value="${escapeHtml(app.reviewer_note || "")}" placeholder="Welcome note or revision feedback..." />
+            </label>
+            <div class="btn-row">
+              <button type="button" class="btn-primary" onclick="reviewDiceApplication('${escapeHtml(app.user_id)}', 'ACCEPTED', '${escapeHtml(app.track || "General")}')">Approve &amp; Grant Access</button>
+              <button type="button" class="btn-secondary" onclick="reviewDiceApplication('${escapeHtml(app.user_id)}', 'REJECTED', '${escapeHtml(app.track || "General")}')">Needs Revision</button>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+window.reviewDiceApplication = async function (userId, status, track) {
+  clearAlert(membersAlertEl);
+  const roleEl = document.getElementById(`app-role-${userId}`);
+  const waEl = document.getElementById(`app-wa-${userId}`);
+  const noteEl = document.getElementById(`app-note-${userId}`);
+
+  const { data: resolvedEmail, error } = await window.diceSupabase.rpc("approve_dice_application", {
+    p_user_id: userId,
+    p_status: status,
+    p_role: roleEl ? roleEl.value : "Member",
+    p_track: track || "General",
+    p_whatsapp_url: waEl ? waEl.value.trim() : "",
+    p_reviewer_note: noteEl ? noteEl.value.trim() : "",
+  });
+
+  if (error) {
+    showAlert(membersAlertEl, `Review failed: ${error.message} (Run 015_dice_member_approval.sql first)`, true);
+    return;
+  }
+
+  const label = status === "ACCEPTED" ? "Approved & added to dice_members" : "Marked as Needs Revision";
+  showAlert(membersAlertEl, `${label}${resolvedEmail ? ` (${resolvedEmail})` : ""}.`, false);
+  await fetchDiceMemberSystem();
+};
+
+function renderDiceMembersRoster() {
+  const q = memberSearchQuery.trim().toLowerCase();
+  const filtered = allDiceMembers.filter((m) => {
+    if (!q) return true;
+    return (
+      (m.email || "").toLowerCase().includes(q) ||
+      (m.role || "").toLowerCase().includes(q) ||
+      (m.track || "").toLowerCase().includes(q)
+    );
+  });
+
+  diceMembersBadgeEl.textContent = `${allDiceMembers.length} Member${allDiceMembers.length === 1 ? "" : "s"}`;
+
+  if (filtered.length === 0) {
+    diceMembersListEl.innerHTML = `<div class="muted" style="font-size:13px;">No DICE members match your search.</div>`;
+    return;
+  }
+
+  diceMembersListEl.innerHTML = filtered
+    .map((m) => `
+      <div class="list-item">
+        <div class="list-item-head">
+          <div>
+            <strong>${escapeHtml(m.email)}</strong>
+            <div class="btn-row" style="margin-top:4px;gap:6px;">
+              <span class="tag role-super">${escapeHtml(m.role || "Member")}</span>
+              <span class="tag">${escapeHtml(m.track || "General")}</span>
+            </div>
+          </div>
+          <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="revokeDiceMember('${escapeHtml(m.email)}')">Revoke</button>
+        </div>
+        <div class="mono muted" style="font-size:11px;margin-top:4px;">
+          Added by: ${escapeHtml(m.added_by || "Seed")} · ${m.created_at ? new Date(m.created_at).toLocaleDateString() : "—"}
+        </div>
+      </div>
+    `)
+    .join("");
+}
+
+window.revokeDiceMember = async function (email) {
+  clearAlert(membersAlertEl);
+  const { error } = await window.diceSupabase.from("dice_members").delete().eq("email", email);
+  if (error) {
+    showAlert(membersAlertEl, `Revoke failed: ${error.message}`, true);
+    return;
+  }
+  showAlert(membersAlertEl, `Revoked DICE Member access for ${email}.`, false);
+  await fetchDiceMemberSystem();
+};
+
+document.getElementById("add-dice-member-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearAlert(membersAlertEl);
+  const email = document.getElementById("dm-email").value.trim().toLowerCase();
+  const role = document.getElementById("dm-role").value;
+  const track = document.getElementById("dm-track").value;
+  if (!email) return;
+
+  const { error } = await window.diceSupabase.from("dice_members").upsert({
+    email,
+    role,
+    track,
+    added_by: currentAdmin?.email || "Admin",
+  }, { onConflict: "email" });
+
+  if (error) {
+    showAlert(membersAlertEl, `Failed to add member: ${error.message}`, true);
+    return;
+  }
+
+  showAlert(membersAlertEl, `${email} added to DICE Members (${role} · ${track}).`, false);
+  document.getElementById("add-dice-member-form").reset();
+  await fetchDiceMemberSystem();
+});
+
+document.getElementById("dm-search-input").addEventListener("input", (e) => {
+  memberSearchQuery = e.target.value;
+  renderDiceMembersRoster();
+});
+
+document.getElementById("refresh-members-btn").addEventListener("click", fetchDiceMemberSystem);
+
+document.querySelectorAll("#member-app-filter-bar .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#member-app-filter-bar .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    memberAppFilter = pill.dataset.filter;
+    renderMemberApplications();
+  });
 });
 
 // Boot
