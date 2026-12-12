@@ -43,6 +43,8 @@ let allEvents = [];
 let allEventFeedbacks = [];
 let evtFilter = "UPCOMING";
 let pevtFilter = "ALL";
+let allAchievements = [];
+let achFilter = "ALL";
 
 const authGate = document.getElementById("auth-gate");
 const adminShell = document.getElementById("admin-shell");
@@ -149,7 +151,7 @@ async function loadAndVerifyAdminSession() {
 
   currentAdmin = adminRow;
   showAdminShell();
-  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents()]);
+  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements()]);
 }
 
 function showAuthGate(errorMessage = null) {
@@ -184,6 +186,8 @@ function showAdminShell() {
   const annsTabBtn = document.getElementById("tab-btn-announcements");
   const evtsTabBtn = document.getElementById("tab-btn-events");
   const pevtsTabBtn = document.getElementById("tab-btn-past-events");
+  const achsTabBtn = document.getElementById("tab-btn-achievements");
+  achsTabBtn.classList.remove("hidden");
   if (currentAdmin.role === "SUPER_ADMIN" || currentAdmin.role === "CONTENT_ADMIN") {
     annsTabBtn.classList.remove("hidden");
     evtsTabBtn.classList.remove("hidden");
@@ -1402,6 +1406,211 @@ document.querySelectorAll("#pevt-filter-bar .filter-pill").forEach((pill) => {
     pill.classList.add("active");
     pevtFilter = pill.dataset.filter;
     renderPastEventsList();
+  });
+});
+
+// =============================================================================
+// DICE ACHIEVEMENTS MANAGEMENT
+// =============================================================================
+const achAlertEl = document.getElementById("ach-alert");
+
+async function fetchAchievements() {
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+  const { data, error } = await sb
+    .from("achievements")
+    .select("*")
+    .order("is_featured", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    showAlert(achAlertEl, `Failed to load achievements: ${error.message}`, true);
+    return;
+  }
+  allAchievements = data || [];
+  renderAchievementsList();
+}
+
+function renderAchievementsList() {
+  const filtered = allAchievements.filter((a) => {
+    const vStatus = a.verification_status || "VERIFIED";
+    if (achFilter === "VERIFIED") return vStatus === "VERIFIED";
+    if (achFilter === "PENDING_VERIFICATION") return vStatus === "PENDING_VERIFICATION";
+    if (achFilter === "FEATURED") return Boolean(a.is_featured);
+    if (achFilter === "AWARDS_MILESTONES") return a.category === "AWARDS" || a.category === "MILESTONES";
+    return true;
+  });
+
+  document.getElementById("ach-count-badge").textContent = `${filtered.length} Shown · ${allAchievements.length} Total`;
+  const container = document.getElementById("ach-list");
+  if (!filtered.length) {
+    container.innerHTML = `<div class="muted" style="font-size:13px;">No achievements match this filter.</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map((a) => {
+    const vStatus = a.verification_status || "VERIFIED";
+    const verifyBadge = vStatus === "VERIFIED"
+      ? `<span class="tag accepted">Verified</span>`
+      : `<span class="tag role-content">Pending Verification</span>`;
+    const featBadge = a.is_featured ? `<span class="tag role-super">Featured</span>` : "";
+    const mediaCount = Array.isArray(a.media_urls) ? a.media_urls.length : 0;
+
+    return `
+      <div class="admin-row" style="flex-direction:column;align-items:stretch;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span class="tag">${escapeHtml(a.category)}</span>
+            ${verifyBadge}
+            ${featBadge}
+            ${mediaCount ? `<span class="tag">${mediaCount} Media</span>` : ""}
+          </div>
+          <span class="mono muted" style="font-size:11px;">${escapeHtml(a.date_label)}</span>
+        </div>
+        <div>
+          <strong style="font-size:14px;">${escapeHtml(a.title)}</strong>
+          <div class="muted" style="font-size:12px;margin-top:2px;">Credited: ${escapeHtml(a.team_or_winner)}</div>
+          ${a.verified_by ? `<div class="mono muted" style="font-size:11px;margin-top:2px;">Verified by ${escapeHtml(a.verified_by)}</div>` : ""}
+        </div>
+        <div class="admin-actions">
+          <button type="button" class="btn-secondary" onclick="window.editAchievement('${escapeHtml(a.id)}')">Edit</button>
+          <button type="button" class="btn-secondary" onclick="window.toggleAchievementFeatured('${escapeHtml(a.id)}', ${!a.is_featured})">${a.is_featured ? "Unfeature" : "Feature"}</button>
+          ${vStatus !== "VERIFIED" ? `<button type="button" class="btn-primary" style="padding:7px 12px;" onclick="window.verifyAchievement('${escapeHtml(a.id)}')">Verify &amp; Publish</button>` : ""}
+          <button type="button" class="btn-danger" onclick="window.deleteAchievement('${escapeHtml(a.id)}')">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function resetAchievementForm() {
+  document.getElementById("ach-form").reset();
+  document.getElementById("ach-id").value = "";
+  document.getElementById("ach-editor-mode").textContent = "Create";
+  document.getElementById("ach-editor-title").textContent = "Add Achievement / Milestone";
+  document.getElementById("ach-editing-id").textContent = "New Achievement";
+  document.getElementById("ach-reset-btn").classList.add("hidden");
+}
+
+async function saveAchievement(verificationStatus) {
+  clearAlert(achAlertEl);
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+
+  const title = document.getElementById("ach-title").value.trim();
+  const dateLabel = document.getElementById("ach-date").value.trim();
+  const teamOrWinner = document.getElementById("ach-team").value.trim();
+  const description = document.getElementById("ach-desc").value.trim();
+  if (!title || !dateLabel || !teamOrWinner || !description) {
+    showAlert(achAlertEl, "Title, date, credited team/students, and description are required.", true);
+    return;
+  }
+
+  try {
+    const existingId = document.getElementById("ach-id").value.trim();
+    const id = existingId || `ach-${Date.now()}`;
+    const manualUrls = document.getElementById("ach-media-urls").value
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const mediaUrls = await uploadMultipleGalleryPhotos("ach-media-files", "achievements-media", manualUrls);
+
+    const payload = {
+      id,
+      title,
+      category: document.getElementById("ach-category").value,
+      date_label: dateLabel,
+      team_or_winner: teamOrWinner,
+      description,
+      is_featured: document.getElementById("ach-featured").checked,
+      media_urls: mediaUrls,
+      verification_status: verificationStatus,
+      verified_by: verificationStatus === "VERIFIED" ? currentAdmin.email : null,
+      verified_at: verificationStatus === "VERIFIED" ? new Date().toISOString() : null
+    };
+
+    const { error } = await sb.from("achievements").upsert(payload);
+    if (error) {
+      showAlert(achAlertEl, `Save failed: ${error.message}`, true);
+      return;
+    }
+
+    showAlert(
+      achAlertEl,
+      verificationStatus === "VERIFIED" ? "Achievement verified and published!" : "Submitted for verification.",
+      false
+    );
+    resetAchievementForm();
+    await Promise.all([fetchAchievements(), fetchOverviewData()]);
+  } catch (err) {
+    showAlert(achAlertEl, err.message || "Unexpected error saving achievement.", true);
+  }
+}
+
+window.editAchievement = (id) => {
+  const a = allAchievements.find((item) => item.id === id);
+  if (!a) return;
+  document.getElementById("ach-id").value = a.id;
+  document.getElementById("ach-title").value = a.title || "";
+  document.getElementById("ach-category").value = a.category || "COMPETITIONS";
+  document.getElementById("ach-date").value = a.date_label || "";
+  document.getElementById("ach-team").value = a.team_or_winner || "";
+  document.getElementById("ach-desc").value = a.description || "";
+  document.getElementById("ach-media-urls").value = Array.isArray(a.media_urls) ? a.media_urls.join("\n") : "";
+  document.getElementById("ach-featured").checked = Boolean(a.is_featured);
+  document.getElementById("ach-editor-mode").textContent = "Edit";
+  document.getElementById("ach-editor-title").textContent = "Edit Achievement / Milestone";
+  document.getElementById("ach-editing-id").textContent = a.id;
+  document.getElementById("ach-reset-btn").classList.remove("hidden");
+  document.getElementById("tab-achievements").scrollIntoView({ behavior: "smooth" });
+};
+
+window.toggleAchievementFeatured = async (id, nextFeatured) => {
+  const { error } = await window.diceSupabase.from("achievements").update({ is_featured: nextFeatured }).eq("id", id);
+  if (error) showAlert(achAlertEl, error.message, true);
+  else await fetchAchievements();
+};
+
+window.verifyAchievement = async (id) => {
+  const { error } = await window.diceSupabase
+    .from("achievements")
+    .update({
+      verification_status: "VERIFIED",
+      verified_by: currentAdmin.email,
+      verified_at: new Date().toISOString()
+    })
+    .eq("id", id);
+  if (error) showAlert(achAlertEl, error.message, true);
+  else {
+    showAlert(achAlertEl, "Achievement verified and published!", false);
+    await fetchAchievements();
+  }
+};
+
+window.deleteAchievement = async (id) => {
+  const { error } = await window.diceSupabase.from("achievements").delete().eq("id", id);
+  if (error) showAlert(achAlertEl, error.message, true);
+  else {
+    showAlert(achAlertEl, "Achievement deleted.", false);
+    await Promise.all([fetchAchievements(), fetchOverviewData()]);
+  }
+};
+
+document.getElementById("ach-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  saveAchievement("VERIFIED");
+});
+document.getElementById("ach-pending-btn").addEventListener("click", () => saveAchievement("PENDING_VERIFICATION"));
+document.getElementById("ach-reset-btn").addEventListener("click", resetAchievementForm);
+document.getElementById("ach-new-btn").addEventListener("click", resetAchievementForm);
+document.getElementById("refresh-achs-btn").addEventListener("click", fetchAchievements);
+
+document.querySelectorAll("#ach-filter-bar .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#ach-filter-bar .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    achFilter = pill.dataset.filter;
+    renderAchievementsList();
   });
 });
 

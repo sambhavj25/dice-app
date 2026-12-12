@@ -89,6 +89,7 @@
           <button class="tab hidden" id="tab-btn-announcements" data-tab="announcements">Announcements</button>
           <button class="tab hidden" id="tab-btn-events" data-tab="events">Events</button>
           <button class="tab hidden" id="tab-btn-past-events" data-tab="past-events">Past Events</button>
+          <button class="tab hidden" id="tab-btn-achievements" data-tab="achievements">Achievements</button>
           <button class="tab hidden" id="tab-btn-admins" data-tab="admins">Admin Accounts</button>
         </div>
       </nav>
@@ -607,6 +608,99 @@
               <button type="button" class="filter-pill" data-filter="HIDDEN">Hidden</button>
             </div>
             <div id="pevt-list" class="stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACHIEVEMENTS MANAGEMENT TAB -->
+      <section id="tab-achievements" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">05 · Hall of Fame</span>
+            <h2>DICE Achievements Management</h2>
+          </div>
+          <div class="btn-row">
+            <button id="ach-new-btn" type="button" class="btn-secondary">New Achievement</button>
+            <button id="refresh-achs-btn" type="button" class="btn-secondary">Refresh</button>
+          </div>
+        </div>
+
+        <div id="ach-alert" class="alert hidden"></div>
+
+        <div class="grid-2" style="align-items: start;">
+          <!-- Create / Edit Achievement Form -->
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow" id="ach-editor-mode">Create</span>
+              <span class="mono muted" id="ach-editing-id">New Achievement</span>
+            </div>
+            <h3 id="ach-editor-title">Add Achievement / Milestone</h3>
+
+            <form id="ach-form" class="form">
+              <input type="hidden" id="ach-id" />
+              <label>Achievement Title
+                <input type="text" id="ach-title" placeholder="e.g. 1st Position · National Robotics Challenge" required />
+              </label>
+
+              <div class="row-2">
+                <label>Category
+                  <select id="ach-category">
+                    <option value="COMPETITIONS">Competitions</option>
+                    <option value="HACKATHONS">Hackathons</option>
+                    <option value="AWARDS">Awards &amp; Funded Grants</option>
+                    <option value="MILESTONES">Research &amp; Milestones</option>
+                    <option value="COLLABORATIONS">Collaborations</option>
+                  </select>
+                </label>
+                <label>Date / Period
+                  <input type="text" id="ach-date" placeholder="Mar 2026" required />
+                </label>
+              </div>
+
+              <label>Credited Students / Team / Mentor
+                <input type="text" id="ach-team" placeholder="Team names, roll numbers, or DICE squad" required />
+              </label>
+
+              <label>Description &amp; Recognition Details
+                <textarea id="ach-desc" rows="4" placeholder="Describe the award, milestone, grant amount, or competition outcome..." required></textarea>
+              </label>
+
+              <label>Upload Photos &amp; Supporting Media (Supabase Storage)
+                <input type="file" id="ach-media-files" accept="image/*" multiple />
+              </label>
+              <label>Supporting Media URLs (one per line)
+                <textarea id="ach-media-urls" rows="2" placeholder="https://.../achievements-media/..."></textarea>
+              </label>
+
+              <div class="stack" style="gap: 8px; padding: 10px 12px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius);">
+                <label class="check-row">
+                  <input type="checkbox" id="ach-featured" />
+                  <span>Feature on Hall of Fame &amp; Home Highlights</span>
+                </label>
+              </div>
+
+              <div class="btn-row" style="margin-top: 4px;">
+                <button type="submit" class="btn-primary">Verify &amp; Publish</button>
+                <button type="button" id="ach-pending-btn" class="btn-secondary">Submit for Verification</button>
+                <button type="button" id="ach-reset-btn" class="btn-secondary hidden">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Achievements Directory -->
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">Hall of Fame Directory</span>
+              <span class="mono muted" id="ach-count-badge">0 Entries</span>
+            </div>
+            <div class="filter-bar" id="ach-filter-bar">
+              <button type="button" class="filter-pill active" data-filter="ALL">All</button>
+              <button type="button" class="filter-pill" data-filter="VERIFIED">Verified</button>
+              <button type="button" class="filter-pill" data-filter="PENDING_VERIFICATION">Pending Verification</button>
+              <button type="button" class="filter-pill" data-filter="FEATURED">Featured</button>
+              <button type="button" class="filter-pill" data-filter="AWARDS_MILESTONES">Awards &amp; Milestones</button>
+            </div>
+            <div id="ach-list" class="stack"></div>
           </div>
         </div>
       </section>
