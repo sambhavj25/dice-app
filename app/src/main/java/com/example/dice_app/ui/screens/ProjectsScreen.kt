@@ -141,7 +141,7 @@ fun ProjectsScreen(
                 )
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
-                    text = "Join one of eight ongoing hardware or software engineering teams inside the DICE lab.",
+                    text = "Join one of seven ongoing hardware or software engineering teams inside the DICE lab.",
                     color = DiceMuted,
                     fontSize = 13.sp
                 )

@@ -7,7 +7,7 @@
 -- 0. Remove sample placeholder rows if an earlier seed was executed
 delete from public.notifications where id in ('not-m1', 'not-1', 'not-2', 'not-3', 'not-4', 'not-5');
 delete from public.opportunities where id in ('opp-1', 'opp-2', 'opp-3', 'opp-4', 'opp-5', 'opp-6', 'opp-expired');
-delete from public.projects where id in ('prj-1', 'prj-2', 'prj-3');
+delete from public.projects where id in ('prj-1', 'prj-2', 'prj-3', 'prj-track-08');
 delete from public.events where id in ('evt-1', 'evt-2', 'evt-3', 'evt-4', 'evt-m1', 'evt-5', 'evt-6', 'evt-7');
 delete from public.announcements where id in ('ann-m1', 'ann-m2', 'ann-0', 'ann-1', 'ann-2', 'ann-3', 'ann-4');
 
@@ -19,7 +19,7 @@ values
     ('deepak@chitkara.edu.in', 'Member', 'Hardware & VLSI', 'Admin Seed')
 on conflict (email) do nothing;
 
--- 2. Open Student Build Tracks (8 Active Tracks)
+-- 2. Open Student Build Tracks (7 Active Tracks)
 insert into public.projects (id, title, domain, lead_name, description, tech_stack, is_open_for_applications)
 values
     (
@@ -83,15 +83,6 @@ values
         'DICE Lab',
         'Automated dispensing mechanics, UPI/QR flow, and inventory telemetry.',
         array['Mechatronics', 'IoT'],
-        true
-    ),
-    (
-        'prj-track-08',
-        'DICE Mobile App',
-        'Track 08',
-        'DICE Lab',
-        'Android Jetpack Compose, Supabase backend, and admin web dashboard.',
-        array['Kotlin Compose', 'Supabase'],
         true
     )
 on conflict (id) do nothing;

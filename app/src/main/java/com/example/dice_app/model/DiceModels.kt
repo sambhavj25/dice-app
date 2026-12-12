@@ -367,17 +367,6 @@ object DiceSampleData {
             rolesNeeded = listOf("Mechatronics", "IoT"),
             mentor = "DICE Lab",
             applyUrl = "https://forms.gle/7LFZi1KhxaTjqkPX8"
-        ),
-        DiceProject(
-            id = "prj-track-08",
-            code = "TRACK 08",
-            tag = "Track 08",
-            title = "DICE Mobile App",
-            description = "Android Jetpack Compose, Supabase backend, and admin web dashboard.",
-            isOpenForApplications = true,
-            rolesNeeded = listOf("Kotlin Compose", "Supabase"),
-            mentor = "DICE Lab",
-            applyUrl = "https://forms.gle/7LFZi1KhxaTjqkPX8"
         )
     )
 
