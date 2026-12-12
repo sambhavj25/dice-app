@@ -26,8 +26,8 @@ private val DarkBorder = Color(0xFF2A2A32)
 private val DarkInk = Color(0xFFF5F4F0)
 private val DarkMuted = Color(0xFFA1A1AA)
 private val DarkRed = Color(0xFFEF4444)
-private val DarkYellow = Color(0xFF2D2612)
-private val DarkYellowSoft = Color(0xFF241F10)
+private val DarkYellow = Color(0xFF23232A)
+private val DarkYellowSoft = Color(0xFF1C1C22)
 
 val DiceBackground: Color get() = if (isDiceDarkTheme) DarkBackground else LightBackground
 val DiceSurface: Color get() = if (isDiceDarkTheme) DarkSurface else LightSurface

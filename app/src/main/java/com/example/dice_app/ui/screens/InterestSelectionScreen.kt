@@ -92,15 +92,15 @@ fun InterestSelectionScreen(
                             errorMessage = null
                         },
                     shape = RoundedCornerShape(10.dp),
-                    color = if (isSelected) DiceYellow else DiceSurface,
-                    border = BorderStroke(1.dp, if (isSelected) DiceInk else DiceBorder)
+                    color = if (isSelected) DiceInk else DiceSurface,
+                    border = if (isSelected) null else BorderStroke(1.dp, DiceBorder)
                 ) {
                     Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                         Text(
-                            text = if (isSelected) "✓ $interest" else interest,
-                            color = DiceInk,
+                            text = interest,
+                            color = if (isSelected) DiceSurface else DiceInk,
                             fontSize = 13.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                         )
                     }
                 }

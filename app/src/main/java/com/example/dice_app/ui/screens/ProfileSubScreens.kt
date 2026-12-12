@@ -375,14 +375,14 @@ fun ManageInterestsScreen(
                                     draftInterests = if (selected) draftInterests - item else draftInterests + item
                                 },
                             shape = RoundedCornerShape(8.dp),
-                            color = if (selected) DiceYellow else DiceSurfaceElevated,
-                            border = BorderStroke(1.dp, if (selected) DiceInk else DiceBorder)
+                            color = if (selected) DiceInk else DiceSurfaceElevated,
+                            border = if (selected) null else BorderStroke(1.dp, DiceBorder)
                         ) {
                             Text(
-                                text = if (selected) "✓ $item" else item,
-                                color = DiceInk,
+                                text = item,
+                                color = if (selected) DiceSurfaceElevated else DiceInk,
                                 fontSize = 13.sp,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                             )
                         }
