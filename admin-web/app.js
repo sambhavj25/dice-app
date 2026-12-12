@@ -2463,7 +2463,7 @@ function renderNotificationLogs() {
                 ${n.is_members_only ? `<span class="tag role-super">MEMBERS ONLY</span>` : ""}
               </div>
             </div>
-            <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="deleteNotificationLog('${escapeHtml(n.id)}')">Delete</button>
+            <button type="button" class="btn-danger btn-sm" onclick="deleteNotificationLog('${escapeHtml(n.id)}')">Delete</button>
           </div>
           <p style="font-size:13px;color:var(--muted-foreground);margin:6px 0;">${escapeHtml(n.body || "")}</p>
           <div class="mono muted" style="font-size:11px;display:flex;flex-wrap:wrap;gap:12px;">
@@ -3142,12 +3142,12 @@ function renderDiceMembersRoster() {
               </label>
             </div>
             <div class="btn-row">
-              <button type="button" class="btn-primary" style="padding:5px 10px;font-size:11px;" onclick="assignStudentDiceRole('${escapeHtml(s.email)}', '${safeKey}')">
+              <button type="button" class="btn-primary btn-sm" onclick="assignStudentDiceRole('${escapeHtml(s.email)}', '${safeKey}')">
                 ${s.is_dice_member ? "Update Role / Tag" : "Grant DICE Member Tag"}
               </button>
               ${
                 s.is_dice_member
-                  ? `<button type="button" class="btn-secondary" style="padding:5px 10px;font-size:11px;" onclick="revokeDiceMember('${escapeHtml(s.email)}')">Revoke Tag</button>`
+                  ? `<button type="button" class="btn-danger btn-sm" onclick="revokeDiceMember('${escapeHtml(s.email)}')">Revoke Tag</button>`
                   : ""
               }
             </div>
@@ -3303,10 +3303,10 @@ function renderProjectsList() {
                 <span class="mono muted" style="font-size:11px;">Lead: ${escapeHtml(p.lead_name || "DICE Lab")} · ${apps} applicant${apps === 1 ? "" : "s"}</span>
               </div>
             </div>
-            <div class="btn-row" style="gap:6px;">
-              <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="editProject('${escapeHtml(p.id)}')">Edit</button>
-              <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="toggleProjectOpen('${escapeHtml(p.id)}', ${!p.is_open_for_applications})">${p.is_open_for_applications ? "Close" : "Reopen"}</button>
-              <button type="button" class="btn-secondary" style="padding:4px 8px;font-size:11px;" onclick="deleteProject('${escapeHtml(p.id)}')">Delete</button>
+            <div class="btn-row" style="gap:6px;flex-shrink:0;">
+              <button type="button" class="btn-secondary btn-sm" onclick="editProject('${escapeHtml(p.id)}')">Edit</button>
+              <button type="button" class="btn-secondary btn-sm" onclick="toggleProjectOpen('${escapeHtml(p.id)}', ${!p.is_open_for_applications})">${p.is_open_for_applications ? "Close" : "Reopen"}</button>
+              <button type="button" class="btn-danger btn-sm" onclick="deleteProject('${escapeHtml(p.id)}')">Delete</button>
             </div>
           </div>
           <p style="font-size:13px;color:var(--muted-foreground);margin:6px 0;">${escapeHtml(p.description || "")}</p>
