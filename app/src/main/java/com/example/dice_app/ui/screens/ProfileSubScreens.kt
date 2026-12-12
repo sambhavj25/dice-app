@@ -1,6 +1,7 @@
 package com.example.dice_app.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,8 +48,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -630,55 +639,64 @@ fun AppPreferencesScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             DiceCard {
-                Text(
-                    text = "Appearance & Theme",
-                    color = DiceInk,
-                    fontSize = 14.sp,
-                    fontFamily = SpaceGroteskFamily,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Match your phone's system theme or pick Light / Obsidian Dark manually.",
-                    color = DiceMuted,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ThemeMode.entries.forEach { mode ->
-                        SubPageChip(
-                            label = mode.label,
-                            selected = appPreferences.themeMode == mode,
-                            onClick = {
-                                onUpdateAppPreferences(appPreferences.copy(themeMode = mode))
-                            }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "App Theme",
+                            color = DiceInk,
+                            fontSize = 14.sp,
+                            fontFamily = SpaceGroteskFamily,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = appPreferences.themeMode.label,
+                            color = DiceMuted,
+                            fontSize = 12.sp
                         )
                     }
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = DiceBackground,
+                        border = BorderStroke(1.dp, DiceBorder)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            listOf(
+                                ThemeMode.SYSTEM to "Device theme",
+                                ThemeMode.DARK to "Dark theme",
+                                ThemeMode.LIGHT to "Light theme"
+                            ).forEach { (mode, desc) ->
+                                val selected = appPreferences.themeMode == mode
+                                Surface(
+                                    modifier = Modifier
+                                        .size(width = 42.dp, height = 34.dp)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .semantics { contentDescription = desc }
+                                        .clickable {
+                                            onUpdateAppPreferences(appPreferences.copy(themeMode = mode))
+                                        },
+                                    shape = RoundedCornerShape(9.dp),
+                                    color = if (selected) DiceInk else Color.Transparent
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        ThemeModeIcon(
+                                            mode = mode,
+                                            tint = if (selected) DiceSurfaceElevated else DiceMuted
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 1.dp, color = DiceBorder)
-                PreferenceToggleRow(
-                    title = "Follow Device Theme",
-                    subtitle = "Automatically switch between Light and Obsidian Dark with your system settings",
-                    checked = appPreferences.themeMode == ThemeMode.SYSTEM,
-                    onCheckedChange = { followDevice ->
-                        val nextMode = if (followDevice) ThemeMode.SYSTEM else ThemeMode.LIGHT
-                        onUpdateAppPreferences(appPreferences.copy(themeMode = nextMode))
-                    }
-                )
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), thickness = 1.dp, color = DiceBorder)
-                PreferenceToggleRow(
-                    title = "Obsidian Dark Mode",
-                    subtitle = "Always use carbon zinc dark theme across the app",
-                    checked = appPreferences.themeMode == ThemeMode.DARK,
-                    onCheckedChange = { dark ->
-                        val nextMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT
-                        onUpdateAppPreferences(appPreferences.copy(themeMode = nextMode))
-                    }
-                )
             }
 
             DiceCard {
@@ -874,5 +892,82 @@ private fun SubPageChip(
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
         )
+    }
+}
+
+@Composable
+private fun ThemeModeIcon(
+    mode: ThemeMode,
+    tint: Color,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier.size(18.dp)) {
+        val stroke = Stroke(width = 1.7.dp.toPx(), cap = StrokeCap.Round)
+        when (mode) {
+            ThemeMode.SYSTEM -> {
+                val left = size.width * 0.24f
+                val top = size.height * 0.10f
+                val w = size.width * 0.52f
+                val h = size.height * 0.80f
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(left, top),
+                    size = Size(w, h),
+                    cornerRadius = CornerRadius(2.5.dp.toPx(), 2.5.dp.toPx()),
+                    style = stroke
+                )
+                drawLine(
+                    color = tint,
+                    start = Offset(size.width * 0.42f, size.height * 0.78f),
+                    end = Offset(size.width * 0.58f, size.height * 0.78f),
+                    strokeWidth = 1.6.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+            ThemeMode.DARK -> {
+                val path = Path().apply {
+                    val cx = size.width * 0.52f
+                    val cy = size.height * 0.50f
+                    val r = size.minDimension * 0.36f
+                    moveTo(cx + r * 0.15f, cy - r * 0.92f)
+                    cubicTo(
+                        cx - r * 0.85f, cy - r * 0.80f,
+                        cx - r * 0.85f, cy + r * 0.85f,
+                        cx + r * 0.25f, cy + r * 0.92f
+                    )
+                    cubicTo(
+                        cx + r * 0.65f, cy + r * 0.92f,
+                        cx + r * 0.95f, cy + r * 0.65f,
+                        cx + r * 0.98f, cy + r * 0.35f
+                    )
+                    cubicTo(
+                        cx + r * 0.30f, cy + r * 0.55f,
+                        cx - r * 0.10f, cy - r * 0.15f,
+                        cx + r * 0.15f, cy - r * 0.92f
+                    )
+                    close()
+                }
+                drawPath(path = path, color = tint, style = stroke)
+            }
+            ThemeMode.LIGHT -> {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val r = size.minDimension * 0.21f
+                drawCircle(color = tint, radius = r, center = center, style = stroke)
+                val innerR = size.minDimension * 0.34f
+                val outerR = size.minDimension * 0.45f
+                for (i in 0 until 8) {
+                    val rad = Math.toRadians((i * 45).toDouble())
+                    val cos = kotlin.math.cos(rad).toFloat()
+                    val sin = kotlin.math.sin(rad).toFloat()
+                    drawLine(
+                        color = tint,
+                        start = Offset(center.x + innerR * cos, center.y + innerR * sin),
+                        end = Offset(center.x + outerR * cos, center.y + outerR * sin),
+                        strokeWidth = 1.6.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
+        }
     }
 }
