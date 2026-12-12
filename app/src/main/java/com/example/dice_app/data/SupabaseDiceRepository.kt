@@ -148,21 +148,23 @@ object SupabaseDiceRepository : DiceRepository {
 
     override suspend fun getProjects(): List<DiceProject> = withContext(Dispatchers.IO) {
         if (!isConfigured()) return@withContext LocalDiceRepository.getProjects()
-        val arr = getJsonArray("projects?select=*&order=created_at.desc")
+        val arr = getJsonArray("projects?select=*&order=id.asc")
         buildList {
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
                 val id = obj.getString("id")
+                val domain = obj.optString("domain").ifBlank { "DICE Lab" }
                 add(
                     DiceProject(
                         id = id,
-                        code = id.take(8).uppercase(),
-                        tag = obj.optString("domain").ifBlank { "DICE Lab" },
+                        code = if (domain.startsWith("Track", ignoreCase = true)) domain.uppercase() else id.take(8).uppercase(),
+                        tag = domain,
                         title = obj.optString("title"),
                         description = obj.optString("description"),
                         isOpenForApplications = obj.optBoolean("is_open_for_applications", true),
                         rolesNeeded = jsonArrayToStringList(obj.optJSONArray("tech_stack")),
-                        mentor = obj.optString("lead_name").ifBlank { "DICE Lab" }
+                        mentor = obj.optString("lead_name").ifBlank { "DICE Lab" },
+                        applyUrl = obj.optString("apply_url").ifBlank { "https://forms.gle/7LFZi1KhxaTjqkPX8" }
                     )
                 )
             }

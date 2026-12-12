@@ -171,7 +171,8 @@ data class DiceProject(
     val description: String,
     val isOpenForApplications: Boolean = true,
     val rolesNeeded: List<String> = emptyList(),
-    val mentor: String = "DICE Lab"
+    val mentor: String = "DICE Lab",
+    val applyUrl: String = ""
 )
 
 @Immutable
@@ -288,7 +289,96 @@ object DiceSampleData {
 
     val events: List<DiceEvent> = emptyList()
 
-    val projects: List<DiceProject> = emptyList()
+    val projects: List<DiceProject> = listOf(
+        DiceProject(
+            id = "prj-track-01",
+            code = "TRACK 01",
+            tag = "Track 01",
+            title = "Autonomous Grass Cutter",
+            description = "Robotics & autonomous navigation build track inside the DICE lab.",
+            isOpenForApplications = true,
+            rolesNeeded = listOf("Robotics", "Embedded Systems"),
+            mentor = "DICE Lab",
+            applyUrl = "https://forms.gle/7LFZi1KhxaTjqkPX8"
+        ),
+        DiceProject(
+            id = "prj-track-02",
+            code = "TRACK 02",
+            tag = "Track 02",
+            title = "Drone-Based Campus Survey",
+            description = "Aerial mapping, telemetry, and computer vision survey track.",
+            isOpenForApplications = true,
+            rolesNeeded = listOf("Drones", "Computer Vision"),
+            mentor = "DICE Lab",
+            applyUrl = "https://forms.gle/7LFZi1KhxaTjqkPX8"
+        ),
+        DiceProject(
+            id = "prj-track-03",
+            code = "TRACK 03",
+            tag = "Track 03",
+            title = "E-Bike BLDC Motor Installation",
+            description = "EV powertrain, BLDC motor controller, and battery integration track.",
+            isOpenForApplications = true,
+            rolesNeeded = listOf("EV Powertrain", "Hardware"),
+            mentor = "DICE Lab",
+            applyUrl = "https://forms.gle/7LFZi1KhxaTjqkPX8"
+        ),
+        DiceProject(
+            id = "prj-track-04",
+            code = "TRACK 04",
+            tag = "Track 04",
+            title = "Voice-Controlled Wheelchair",
+            description = "Assistive mobility hardware with voice command and safety sensors.",
+            isOpenForApplications = true,
+            rolesNeeded = listOf("Assistive IoT", "Embedded C"),
+            mentor = "DICE Lab",
+            applyUrl = "https://forms.gle/7LFZi1KhxaTjqkPX8"
+        ),
+        DiceProject(
+            id = "prj-track-05",
+            code = "TRACK 05",
+            tag = "Track 05",
+            title = "Smart Voice-Controlled Curtains",
+            description = "Home/lab automation actuator and voice-interface build track.",
+            isOpenForApplications = true,
+            rolesNeeded = listOf("IoT", "Actuators"),
+            mentor = "DICE Lab",
+            applyUrl = "https://forms.gle/7LFZi1KhxaTjqkPX8"
+        ),
+        DiceProject(
+            id = "prj-track-06",
+            code = "TRACK 06",
+            tag = "Track 06",
+            title = "Smart Interacting Humanoid",
+            description = "Interactive humanoid robotics, speech, and gesture control track.",
+            isOpenForApplications = true,
+            rolesNeeded = listOf("Robotics", "Edge AI"),
+            mentor = "DICE Lab",
+            applyUrl = "https://forms.gle/7LFZi1KhxaTjqkPX8"
+        ),
+        DiceProject(
+            id = "prj-track-07",
+            code = "TRACK 07",
+            tag = "Track 07",
+            title = "Smart Vending Machine",
+            description = "Automated dispensing mechanics, UPI/QR flow, and inventory telemetry.",
+            isOpenForApplications = true,
+            rolesNeeded = listOf("Mechatronics", "IoT"),
+            mentor = "DICE Lab",
+            applyUrl = "https://forms.gle/7LFZi1KhxaTjqkPX8"
+        ),
+        DiceProject(
+            id = "prj-track-08",
+            code = "TRACK 08",
+            tag = "Track 08",
+            title = "DICE Mobile App",
+            description = "Android Jetpack Compose, Supabase backend, and admin web dashboard.",
+            isOpenForApplications = true,
+            rolesNeeded = listOf("Kotlin Compose", "Supabase"),
+            mentor = "DICE Lab",
+            applyUrl = "https://forms.gle/7LFZi1KhxaTjqkPX8"
+        )
+    )
 
     val opportunities: List<DiceOpportunity> = emptyList()
 

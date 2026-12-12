@@ -40,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -68,6 +69,8 @@ fun ProjectsScreen(
     var openOnly by rememberSaveable { mutableStateOf(true) }
     var activeProjectForApply by remember { mutableStateOf<DiceProject?>(null) }
     var applyNote by remember { mutableStateOf("") }
+    val uriHandler = LocalUriHandler.current
+    val defaultFormUrl = "https://forms.gle/7LFZi1KhxaTjqkPX8"
 
     val displayedProjects = if (openOnly) {
         projects.filter { it.isOpenForApplications }
@@ -130,7 +133,7 @@ fun ProjectsScreen(
         item {
             Column {
                 Text(
-                    text = "Open Projects",
+                    text = "Open Student Build Tracks",
                     color = DiceInk,
                     fontSize = 24.sp,
                     fontFamily = SpaceGroteskFamily,
@@ -139,10 +142,28 @@ fun ProjectsScreen(
                 )
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
-                    text = "Browse funded lab prototypes and apply to join a team",
+                    text = "Join one of eight ongoing hardware or software engineering teams inside the DICE lab.",
                     color = DiceMuted,
                     fontSize = 13.sp
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = { uriHandler.openUri(defaultFormUrl) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = DiceRed,
+                        contentColor = DiceSurfaceElevated
+                    )
+                ) {
+                    Text(
+                        text = "Apply for Open Projects ↗",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChipButton(
@@ -192,7 +213,11 @@ fun ProjectsScreen(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Mentor: ${project.mentor} · Roles: ${project.rolesNeeded.joinToString(", ")}",
+                    text = if (project.rolesNeeded.isNotEmpty()) {
+                        "Mentor: ${project.mentor} · Roles: ${project.rolesNeeded.joinToString(", ")}"
+                    } else {
+                        "Mentor: ${project.mentor}"
+                    },
                     color = DiceMuted,
                     fontSize = 11.sp,
                     fontFamily = FontFamily.Monospace
@@ -200,16 +225,33 @@ fun ProjectsScreen(
                 Spacer(modifier = Modifier.height(12.dp))
                 when {
                     hasApplied -> {
-                        DiceTagChip(
-                            text = "Applied · Under Review",
-                            backgroundColor = Color(0xFFB7DFC3)
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            DiceTagChip(
+                                text = "Registered · Form Opened",
+                                backgroundColor = Color(0xFFB7DFC3)
+                            )
+                            if (project.applyUrl.isNotBlank()) {
+                                OutlinedButton(
+                                    onClick = { uriHandler.openUri(project.applyUrl) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, DiceBorder)
+                                ) {
+                                    Text("Open Registration Form Again ↗", color = DiceInk, fontSize = 12.sp)
+                                }
+                            }
+                        }
                     }
                     project.isOpenForApplications -> {
                         Button(
                             onClick = {
-                                applyNote = ""
-                                activeProjectForApply = project
+                                if (project.applyUrl.isNotBlank()) {
+                                    uriHandler.openUri(project.applyUrl)
+                                    onApplyToProject(project, "Registered via Google Form")
+                                } else {
+                                    applyNote = ""
+                                    activeProjectForApply = project
+                                }
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -221,7 +263,7 @@ fun ProjectsScreen(
                             )
                         ) {
                             Text(
-                                text = "Apply to Project",
+                                text = if (project.applyUrl.isNotBlank()) "Register (Google Form) ↗" else "Apply to Project",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
                             )

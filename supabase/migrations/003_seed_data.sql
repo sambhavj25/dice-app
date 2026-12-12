@@ -19,7 +19,84 @@ values
     ('deepak@chitkara.edu.in', 'Member', 'Hardware & VLSI', 'Admin Seed')
 on conflict (email) do nothing;
 
--- 2. Real DICE Achievements / Hall of Fame
+-- 2. Open Student Build Tracks (8 Active Tracks)
+insert into public.projects (id, title, domain, lead_name, description, tech_stack, is_open_for_applications)
+values
+    (
+        'prj-track-01',
+        'Autonomous Grass Cutter',
+        'Track 01',
+        'DICE Lab',
+        'Robotics & autonomous navigation build track inside the DICE lab.',
+        array['Robotics', 'Embedded Systems'],
+        true
+    ),
+    (
+        'prj-track-02',
+        'Drone-Based Campus Survey',
+        'Track 02',
+        'DICE Lab',
+        'Aerial mapping, telemetry, and computer vision survey track.',
+        array['Drones', 'Computer Vision'],
+        true
+    ),
+    (
+        'prj-track-03',
+        'E-Bike BLDC Motor Installation',
+        'Track 03',
+        'DICE Lab',
+        'EV powertrain, BLDC motor controller, and battery integration track.',
+        array['EV Powertrain', 'Hardware'],
+        true
+    ),
+    (
+        'prj-track-04',
+        'Voice-Controlled Wheelchair',
+        'Track 04',
+        'DICE Lab',
+        'Assistive mobility hardware with voice command and safety sensors.',
+        array['Assistive IoT', 'Embedded C'],
+        true
+    ),
+    (
+        'prj-track-05',
+        'Smart Voice-Controlled Curtains',
+        'Track 05',
+        'DICE Lab',
+        'Home/lab automation actuator and voice-interface build track.',
+        array['IoT', 'Actuators'],
+        true
+    ),
+    (
+        'prj-track-06',
+        'Smart Interacting Humanoid',
+        'Track 06',
+        'DICE Lab',
+        'Interactive humanoid robotics, speech, and gesture control track.',
+        array['Robotics', 'Edge AI'],
+        true
+    ),
+    (
+        'prj-track-07',
+        'Smart Vending Machine',
+        'Track 07',
+        'DICE Lab',
+        'Automated dispensing mechanics, UPI/QR flow, and inventory telemetry.',
+        array['Mechatronics', 'IoT'],
+        true
+    ),
+    (
+        'prj-track-08',
+        'DICE Mobile App',
+        'Track 08',
+        'DICE Lab',
+        'Android Jetpack Compose, Supabase backend, and admin web dashboard.',
+        array['Kotlin Compose', 'Supabase'],
+        true
+    )
+on conflict (id) do nothing;
+
+-- 3. Real DICE Achievements / Hall of Fame
 insert into public.achievements (
     id, title, category, date_label, team_or_winner, description, is_featured
 )
