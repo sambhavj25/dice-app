@@ -117,14 +117,15 @@ dice-app/
 │   ├── src/main/
 │   │   ├── java/com/example/dice_app/
 │   │   │   ├── auth/           # AuthRepository (session, profile & preferences persistence)
-│   │   │   ├── data/           # DiceRepository & LocalDiceRepository (swappable backend contract)
+│   │   │   ├── data/           # Async suspend DiceRepository & LocalDiceRepository (swappable backend contract)
 │   │   │   ├── model/          # DiceModels.kt (data classes, enums & real DICE data)
 │   │   │   ├── notifications/  # DiceNotificationHelper.kt (local push alerts)
 │   │   │   ├── ui/
 │   │   │   │   ├── components/ # DiceChrome, HazardBorderCard, PhotoLightboxDialog, EventPassDialog, DiceSkeletons
 │   │   │   │   ├── screens/    # All 25+ Compose screens & Profile sub-pages
 │   │   │   │   └── theme/      # Color.kt (Light & Obsidian Dark), Type.kt, Theme.kt
-│   │   │   └── MainActivity.kt # Root auth/onboarding flow, back stack & route transitions
+│   │   │   ├── viewmodel/      # DiceViewModel & DiceUiState (StateFlow, viewModelScope, loading/refresh/error)
+│   │   │   └── MainActivity.kt # Root auth/onboarding flow, back stack & M3 Shared-Axis/Fade-Through transitions
 │   │   └── res/
 │   │       ├── drawable/       # Adaptive icon, vector DICE logos (light & dark)
 │   │       ├── drawable-nodpi/ # Bundled achievement/event photos & launcher logo PNG
@@ -163,7 +164,7 @@ cd dice-app
 
 ## Backend Integration (Supabase)
 
-Frontend state and UI workflows are complete and decoupled behind [`DiceRepository.kt`](./app/src/main/java/com/example/dice_app/data/DiceRepository.kt), [`AuthRepository.kt`](./app/src/main/java/com/example/dice_app/auth/AuthRepository.kt), and [`DiceModels.kt`](./app/src/main/java/com/example/dice_app/model/DiceModels.kt).
+Frontend state and UI workflows are decoupled behind [`DiceViewModel.kt`](./app/src/main/java/com/example/dice_app/viewmodel/DiceViewModel.kt), the async `suspend` [`DiceRepository.kt`](./app/src/main/java/com/example/dice_app/data/DiceRepository.kt) contract, [`AuthRepository.kt`](./app/src/main/java/com/example/dice_app/auth/AuthRepository.kt), and [`DiceModels.kt`](./app/src/main/java/com/example/dice_app/model/DiceModels.kt) — with `isLoading` shimmer skeletons, `PullToRefreshBox`, and `DiceErrorBanner` retry handling already wired into feeds.
 
 To connect your Supabase project:
 1. Implement `SupabaseDiceRepository : DiceRepository` and assign it to `DiceRepositoryProvider.current` (replacing all hardcoded `DiceSampleData` in one place).
@@ -177,7 +178,7 @@ To connect your Supabase project:
 - [x] Complete Jetpack Compose frontend across all student, onboarding & Profile sub-pages
 - [x] Real DICE Hall of Fame dataset & bundled in-app event/achievement photography
 - [x] Custom DICE adaptive launcher icon, typography, Obsidian Dark Mode & hazard-border design system
-- [x] `DiceRepository` persistence layer, swipeable photo viewer, Event Passes, skeletons & unit tests
+- [x] Async `suspend` `DiceRepository` + `DiceViewModel` (`StateFlow`), pull-to-refresh, shimmer skeletons, error retry banner & unit tests
 - [ ] Supabase backend integration (Auth, Postgres, RLS, Storage & Edge Functions)
 - [ ] Real-time FCM push notifications & scheduled event reminders
 - [ ] Admin web panel integration (`admin-web/`) for publishing content & reviewing applications

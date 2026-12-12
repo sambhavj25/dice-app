@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -23,7 +24,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,19 +39,15 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.dice_app.auth.AppPreferences
 import com.example.dice_app.auth.AuthRepository
 import com.example.dice_app.data.DiceRepositoryProvider
 import com.example.dice_app.model.ApplicationStatus
-import com.example.dice_app.model.DiceApplication
-import com.example.dice_app.model.DiceSampleData
-import com.example.dice_app.model.EventFeedback
 import com.example.dice_app.model.EventStatus
 import com.example.dice_app.model.IdeaSubmission
 import com.example.dice_app.model.IdeaSubmissionStatus
-import com.example.dice_app.model.NotificationPreferences
 import com.example.dice_app.model.NotificationType
-import com.example.dice_app.model.StudentProfile
+import com.example.dice_app.viewmodel.DiceUiState
+import com.example.dice_app.viewmodel.DiceViewModel
 import com.example.dice_app.ui.components.DiceBottomBar
 import com.example.dice_app.ui.components.DiceIntroOverlay
 import com.example.dice_app.ui.components.DiceTab
@@ -94,6 +91,8 @@ import kotlinx.coroutines.launch
 private val GPayEmphasizedDecel = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1.0f)
 
 class MainActivity : ComponentActivity() {
+    private val diceViewModel: DiceViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -105,17 +104,15 @@ class MainActivity : ComponentActivity() {
         DiceRepositoryProvider.current.init(applicationContext)
         enableEdgeToEdge()
         setContent {
-            DiceAppRoot()
+            DiceAppRoot(viewModel = diceViewModel)
         }
     }
 }
 
 @Composable
-fun DiceAppRoot() {
-    var appPreferences by remember { mutableStateOf(AuthRepository.loadAppPreferences()) }
-    var showIntro by rememberSaveable { mutableStateOf(appPreferences.playIntroOnLaunch) }
-    var activeEmail by rememberSaveable { mutableStateOf(AuthRepository.currentUserEmail()) }
-    var isOnboarded by rememberSaveable { mutableStateOf(AuthRepository.isOnboardingCompleted()) }
+fun DiceAppRoot(viewModel: DiceViewModel) {
+    val uiState by viewModel.uiState.collectAsState()
+    var showIntro by rememberSaveable { mutableStateOf(uiState.appPreferences.playIntroOnLaunch) }
     var onboardingStep by rememberSaveable { mutableStateOf(0) }
 
     var draftRollNumber by rememberSaveable { mutableStateOf("") }
@@ -124,26 +121,20 @@ fun DiceAppRoot() {
     var draftDepartment by rememberSaveable { mutableStateOf<String?>(null) }
     var draftYear by rememberSaveable { mutableStateOf<String?>(null) }
     var draftSemester by rememberSaveable { mutableStateOf("Semester 4") }
-    var studentProfile by remember { mutableStateOf(AuthRepository.loadStudentProfile()) }
 
-    DiceappTheme(darkTheme = appPreferences.darkMode) {
+    DiceappTheme(darkTheme = uiState.appPreferences.darkMode) {
         Box(modifier = Modifier.fillMaxSize()) {
         when {
-            activeEmail == null -> {
+            uiState.activeEmail == null -> {
                 LoginScreen(
                     onLoginSuccess = { email ->
-                        activeEmail = email
                         draftEmail = if (email.endsWith("@chitkara.edu.in")) email else ""
-                        isOnboarded = AuthRepository.isOnboardingCompleted()
-                        if (isOnboarded) {
-                            studentProfile = AuthRepository.loadStudentProfile()
-                        } else {
-                            onboardingStep = 0
-                        }
+                        onboardingStep = 0
+                        viewModel.onLoginSuccess(email)
                     }
                 )
             }
-            !isOnboarded -> {
+            !uiState.isOnboarded -> {
                 AnimatedContent(
                     targetState = onboardingStep,
                     transitionSpec = {
@@ -170,13 +161,13 @@ fun DiceAppRoot() {
                             initialEmail = draftEmail,
                             onBackToLogin = {
                                 AuthRepository.signOut()
-                                activeEmail = null
+                                viewModel.setActiveEmail(null)
                                 onboardingStep = 0
                             },
                             onContinue = { roll, email ->
                                 draftRollNumber = roll
                                 draftEmail = email
-                                activeEmail = email
+                                viewModel.setActiveEmail(email)
                                 onboardingStep = 1
                             }
                         )
@@ -209,18 +200,15 @@ fun DiceAppRoot() {
                             initialInterests = emptyList(),
                             onBack = { onboardingStep = 3 },
                             onComplete = { interests ->
-                                AuthRepository.saveOnboardingProfile(
+                                viewModel.completeOnboarding(
                                     email = draftEmail,
                                     fullName = draftFullName,
                                     rollNumber = draftRollNumber,
                                     department = draftDepartment ?: "CSE",
                                     academicYear = draftYear ?: "2nd Year",
                                     semester = draftSemester,
-                                    campus = "Chitkara Rajpura Campus",
                                     interests = interests
                                 )
-                                studentProfile = AuthRepository.loadStudentProfile()
-                                isOnboarded = true
                             }
                         )
                     }
@@ -228,18 +216,10 @@ fun DiceAppRoot() {
             }
             else -> {
                 DiceApp(
-                    profile = studentProfile,
-                    appPreferences = appPreferences,
-                    onProfileChange = { updated -> studentProfile = updated },
-                    onAppPreferencesChange = { updated ->
-                        appPreferences = updated
-                        AuthRepository.saveAppPreferences(updated)
-                    },
+                    uiState = uiState,
+                    viewModel = viewModel,
                     onSignOut = {
-                        AuthRepository.signOut()
-                        DiceRepositoryProvider.current.clearUserSessionData()
-                        activeEmail = null
-                        isOnboarded = false
+                        viewModel.signOut()
                         onboardingStep = 0
                     }
                 )
@@ -283,10 +263,8 @@ private sealed interface DiceRoute {
 
 @Composable
 fun DiceApp(
-    profile: StudentProfile = DiceSampleData.profile,
-    appPreferences: AppPreferences = AppPreferences(),
-    onProfileChange: (StudentProfile) -> Unit = {},
-    onAppPreferencesChange: (AppPreferences) -> Unit = {},
+    uiState: DiceUiState = DiceUiState(isLoading = false),
+    viewModel: DiceViewModel? = null,
     onSignOut: () -> Unit = {}
 ) {
     var backStack by remember { mutableStateOf<List<DiceRoute>>(listOf(DiceRoute.Tab(DiceTab.HOME))) }
@@ -318,45 +296,38 @@ fun DiceApp(
         backStack = listOf(DiceRoute.Tab(tab))
     }
 
-    // Repository-backed domain state (ready for Supabase swap)
-    val repo = DiceRepositoryProvider.current
-    val effectiveIsDiceMember = repo.isDiceMemberEmail(profile.email) || appPreferences.previewDiceMemberMode
-    val effectiveProfile = remember(profile, effectiveIsDiceMember) {
-        profile.copy(isDiceMember = effectiveIsDiceMember)
-    }
+    val profile = uiState.studentProfile
+    val appPreferences = uiState.appPreferences
+    val effectiveIsDiceMember = uiState.effectiveIsDiceMember
+    val effectiveProfile = uiState.effectiveProfile
 
-    var announcements by remember { mutableStateOf(repo.getAnnouncements(effectiveIsDiceMember)) }
-    var registeredEventIds by remember { mutableStateOf(repo.loadRegisteredEventIds()) }
-    var bookmarkedEventIds by remember { mutableStateOf(repo.loadBookmarkedEventIds()) }
-    var reminderEventIds by remember { mutableStateOf(repo.loadReminderEventIds()) }
-    var eventFeedbacks by remember { mutableStateOf(repo.loadEventFeedbacks()) }
-    var appliedProjectIds by remember { mutableStateOf(repo.loadAppliedProjectIds()) }
-    var diceApplication by remember { mutableStateOf(repo.loadDiceApplication()) }
-    var savedOpportunityIds by remember { mutableStateOf(repo.loadSavedOpportunityIds()) }
-    var ideaSubmissions by remember { mutableStateOf(repo.loadIdeaSubmissions()) }
-    var notifications by remember { mutableStateOf(repo.getNotifications(effectiveIsDiceMember)) }
-    var notificationPreferences by remember { mutableStateOf(repo.loadNotificationPreferences()) }
+    val announcements = uiState.announcements
+    val registeredEventIds = uiState.registeredEventIds
+    val bookmarkedEventIds = uiState.bookmarkedEventIds
+    val reminderEventIds = uiState.reminderEventIds
+    val eventFeedbacks = uiState.eventFeedbacks
+    val appliedProjectIds = uiState.appliedProjectIds
+    val diceApplication = uiState.diceApplication
+    val savedOpportunityIds = uiState.savedOpportunityIds
+    val ideaSubmissions = uiState.ideaSubmissions
+    val notifications = uiState.notifications
+    val notificationPreferences = uiState.notificationPreferences
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val saveableStateHolder = rememberSaveableStateHolder()
-    val events = remember(effectiveIsDiceMember) { repo.getEvents(effectiveIsDiceMember) }
-    val opportunities = remember { repo.getOpportunities() }
-    val projects = remember { repo.getProjects() }
-    val achievements = remember { repo.getAchievements() }
+    val events = uiState.events
+    val opportunities = uiState.opportunities
+    val projects = uiState.projects
+    val achievements = uiState.achievements
 
-    val publicAnnouncements = remember(announcements) { announcements.filterNot { it.isMembersOnly } }
-    val memberAnnouncements = remember(announcements) { announcements.filter { it.isMembersOnly && !it.isArchived } }
-    val publicEvents = remember(events) { events.filterNot { it.isMembersOnly } }
-    val memberEvents = remember(events) { events.filter { it.isMembersOnly } }
-    val registeredEvents = remember(events, registeredEventIds) { events.filter { it.id in registeredEventIds } }
-    val savedEvents = remember(events, bookmarkedEventIds) { events.filter { it.id in bookmarkedEventIds } }
-    val savedOpportunities = remember(opportunities, savedOpportunityIds) { opportunities.filter { it.id in savedOpportunityIds } }
-
-    LaunchedEffect(effectiveIsDiceMember) {
-        announcements = repo.getAnnouncements(effectiveIsDiceMember)
-        notifications = repo.getNotifications(effectiveIsDiceMember)
-    }
+    val publicAnnouncements = uiState.publicAnnouncements
+    val memberAnnouncements = uiState.memberAnnouncements
+    val publicEvents = uiState.publicEvents
+    val memberEvents = uiState.memberEvents
+    val registeredEvents = uiState.registeredEvents
+    val savedEvents = uiState.savedEvents
+    val savedOpportunities = uiState.savedOpportunities
 
     BackHandler(enabled = backStack.size > 1 || activeTab != DiceTab.HOME) {
         if (backStack.size > 1) {
@@ -449,31 +420,30 @@ fun DiceApp(
                                     onOpenIdeaBoxClick = { push(DiceRoute.IdeaBox) },
                                     onOpportunityClick = { opp -> push(DiceRoute.OpportunityDetail(opp.id)) },
                                     onAnnouncementClick = { item ->
-                                        announcements = announcements.map {
-                                            if (it.id == item.id) it.copy(isUnread = false) else it
-                                        }
-                                        repo.saveReadAnnouncementIds(repo.loadReadAnnouncementIds() + item.id)
+                                        viewModel?.markAnnouncementRead(item.id)
                                         push(DiceRoute.AnnouncementDetail(item.id))
                                     },
                                     onEventClick = { event -> push(DiceRoute.EventDetail(event.id)) },
-                                    showQuickNav = appPreferences.showQuickNavOnHome
+                                    showQuickNav = appPreferences.showQuickNavOnHome,
+                                    isLoading = uiState.isLoading,
+                                    isRefreshing = uiState.isRefreshing,
+                                    errorMessage = uiState.errorMessage,
+                                    onRefresh = { viewModel?.refresh() }
                                 )
                                 DiceTab.EVENTS -> EventsScreen(
                                     events = publicEvents,
                                     bookmarkedEventIds = bookmarkedEventIds,
                                     onToggleBookmark = { event ->
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        val next = if (event.id in bookmarkedEventIds) {
-                                            bookmarkedEventIds - event.id
-                                        } else {
-                                            bookmarkedEventIds + event.id
-                                        }
-                                        bookmarkedEventIds = next
-                                        repo.saveBookmarkedEventIds(next)
+                                        viewModel?.toggleEventBookmark(event.id)
                                     },
                                     onOpenCalendar = { push(DiceRoute.Calendar) },
                                     onOpenPastArchive = { push(DiceRoute.PastArchive) },
-                                    onEventClick = { event -> push(DiceRoute.EventDetail(event.id)) }
+                                    onEventClick = { event -> push(DiceRoute.EventDetail(event.id)) },
+                                    isLoading = uiState.isLoading,
+                                    isRefreshing = uiState.isRefreshing,
+                                    errorMessage = uiState.errorMessage,
+                                    onRefresh = { viewModel?.refresh() }
                                 )
                                 DiceTab.EXPLORE -> {
                                     val now = System.currentTimeMillis()
@@ -500,25 +470,19 @@ fun DiceApp(
                                     application = diceApplication,
                                     onSubmitApplication = { updated ->
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        diceApplication = updated
-                                        repo.saveDiceApplication(updated)
+                                        viewModel?.submitDiceApplication(updated)
                                         scope.launch {
                                             snackbarHostState.showSnackbar("DICE application submitted!")
                                         }
                                     },
                                     onSimulateStatus = { status: ApplicationStatus ->
-                                        val updated = diceApplication.copy(status = status)
-                                        diceApplication = updated
-                                        repo.saveDiceApplication(updated)
+                                        viewModel?.simulateDiceApplicationStatus(status)
                                     },
                                     onOpenWhatsAppQr = { push(DiceRoute.WhatsAppQr) },
                                     memberAnnouncements = memberAnnouncements,
                                     memberEvents = memberEvents,
                                     onAnnouncementClick = { item ->
-                                        announcements = announcements.map {
-                                            if (it.id == item.id) it.copy(isUnread = false) else it
-                                        }
-                                        repo.saveReadAnnouncementIds(repo.loadReadAnnouncementIds() + item.id)
+                                        viewModel?.markAnnouncementRead(item.id)
                                         push(DiceRoute.AnnouncementDetail(item.id))
                                     },
                                     onEventClick = { event -> push(DiceRoute.EventDetail(event.id)) }
@@ -563,30 +527,15 @@ fun DiceApp(
                                 submittedFeedback = eventFeedbacks[event.id],
                                 onBackClick = { pop() },
                                 onToggleRegister = {
-                                    val next = if (isRegistered) {
-                                        registeredEventIds - event.id
-                                    } else {
-                                        registeredEventIds + event.id
-                                    }
-                                    registeredEventIds = next
-                                    repo.saveRegisteredEventIds(next)
+                                    viewModel?.toggleEventRegistration(event.id)
                                 },
                                 onToggleBookmark = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    val next = if (isBookmarked) {
-                                        bookmarkedEventIds - event.id
-                                    } else {
-                                        bookmarkedEventIds + event.id
-                                    }
-                                    bookmarkedEventIds = next
-                                    repo.saveBookmarkedEventIds(next)
+                                    viewModel?.toggleEventBookmark(event.id)
                                 },
                                 onToggleReminder = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    val next = !hasReminder
-                                    val updated = if (next) reminderEventIds + event.id else reminderEventIds - event.id
-                                    reminderEventIds = updated
-                                    repo.saveReminderEventIds(updated)
+                                    val next = viewModel?.toggleEventReminder(event.id) ?: !hasReminder
                                     scope.launch {
                                         snackbarHostState.showSnackbar(
                                             if (next) "Reminder set for ${event.title}" else "Reminder removed"
@@ -594,9 +543,7 @@ fun DiceApp(
                                     }
                                 },
                                 onSubmitFeedback = { fb ->
-                                    val updated = eventFeedbacks + (event.id to fb)
-                                    eventFeedbacks = updated
-                                    repo.saveEventFeedbacks(updated)
+                                    viewModel?.submitEventFeedback(event.id, fb)
                                     scope.launch { snackbarHostState.showSnackbar("Thank you for rating ${event.title}!") }
                                 },
                                 profile = effectiveProfile
@@ -610,9 +557,7 @@ fun DiceApp(
                                 announcement = item,
                                 onBackClick = { pop() },
                                 onToggleArchive = {
-                                    announcements = announcements.map {
-                                        if (it.id == item.id) it.copy(isArchived = !it.isArchived) else it
-                                    }
+                                    viewModel?.toggleAnnouncementArchive(item.id)
                                     pop()
                                 }
                             )
@@ -622,16 +567,16 @@ fun DiceApp(
                         announcements = publicAnnouncements,
                         onBackClick = { pop() },
                         onAnnouncementClick = { item ->
-                            announcements = announcements.map {
-                                if (it.id == item.id) it.copy(isUnread = false) else it
-                            }
-                            repo.saveReadAnnouncementIds(repo.loadReadAnnouncementIds() + item.id)
+                            viewModel?.markAnnouncementRead(item.id)
                             push(DiceRoute.AnnouncementDetail(item.id))
                         },
                         onMarkAllRead = {
-                            announcements = announcements.map { it.copy(isUnread = false) }
-                            repo.saveReadAnnouncementIds(announcements.map { it.id }.toSet())
-                        }
+                            viewModel?.markAllAnnouncementsRead()
+                        },
+                        isLoading = uiState.isLoading,
+                        isRefreshing = uiState.isRefreshing,
+                        errorMessage = uiState.errorMessage,
+                        onRefresh = { viewModel?.refresh() }
                     )
                     is DiceRoute.PastEventDetail -> {
                         val event = events.find { it.id == route.id }
@@ -641,7 +586,7 @@ fun DiceApp(
                                 submittedFeedback = eventFeedbacks[event.id],
                                 onBackClick = { pop() },
                                 onSubmitFeedback = { fb ->
-                                    eventFeedbacks = eventFeedbacks + (event.id to fb)
+                                    viewModel?.submitEventFeedback(event.id, fb)
                                     scope.launch { snackbarHostState.showSnackbar("Thank you for rating ${event.title}!") }
                                 }
                             )
@@ -675,13 +620,7 @@ fun DiceApp(
                                 isSaved = isSaved,
                                 onBackClick = { pop() },
                                 onToggleSave = {
-                                    val updated = if (isSaved) {
-                                        savedOpportunityIds - opp.id
-                                    } else {
-                                        savedOpportunityIds + opp.id
-                                    }
-                                    savedOpportunityIds = updated
-                                    repo.saveSavedOpportunityIds(updated)
+                                    viewModel?.toggleOpportunitySave(opp.id)
                                 }
                             )
                         }
@@ -691,16 +630,14 @@ fun DiceApp(
                         savedOpportunityIds = savedOpportunityIds,
                         onToggleSave = { opp ->
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            val updated = if (opp.id in savedOpportunityIds) {
-                                savedOpportunityIds - opp.id
-                            } else {
-                                savedOpportunityIds + opp.id
-                            }
-                            savedOpportunityIds = updated
-                            repo.saveSavedOpportunityIds(updated)
+                            viewModel?.toggleOpportunitySave(opp.id)
                         },
                         onBackClick = { pop() },
-                        onOpportunityClick = { opp -> push(DiceRoute.OpportunityDetail(opp.id)) }
+                        onOpportunityClick = { opp -> push(DiceRoute.OpportunityDetail(opp.id)) },
+                        isLoading = uiState.isLoading,
+                        isRefreshing = uiState.isRefreshing,
+                        errorMessage = uiState.errorMessage,
+                        onRefresh = { viewModel?.refresh() }
                     )
                     DiceRoute.ProjectsList -> ProjectsScreen(
                         projects = projects,
@@ -708,9 +645,7 @@ fun DiceApp(
                         onBackClick = { pop() },
                         onApplyToProject = { project, _ ->
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            val updated = appliedProjectIds + project.id
-                            appliedProjectIds = updated
-                            repo.saveAppliedProjectIds(updated)
+                            viewModel?.applyToProject(project.id)
                             scope.launch { snackbarHostState.showSnackbar("Applied to ${project.title}") }
                         }
                     )
@@ -722,10 +657,7 @@ fun DiceApp(
                         achievements = achievements,
                         onBackClick = { pop() },
                         onAnnouncementClick = { item ->
-                            announcements = announcements.map {
-                                if (it.id == item.id) it.copy(isUnread = false) else it
-                            }
-                            repo.saveReadAnnouncementIds(repo.loadReadAnnouncementIds() + item.id)
+                            viewModel?.markAnnouncementRead(item.id)
                             push(DiceRoute.AnnouncementDetail(item.id))
                         },
                         onEventClick = { event -> push(DiceRoute.EventDetail(event.id)) },
@@ -748,10 +680,7 @@ fun DiceApp(
                         },
                         onToggleReminder = { event ->
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            val next = event.id !in reminderEventIds
-                            val updated = if (next) reminderEventIds + event.id else reminderEventIds - event.id
-                            reminderEventIds = updated
-                            repo.saveReminderEventIds(updated)
+                            val next = viewModel?.toggleEventReminder(event.id) ?: (event.id !in reminderEventIds)
                             scope.launch {
                                 snackbarHostState.showSnackbar(
                                     if (next) "Reminder set for ${event.title}" else "Reminder removed"
@@ -764,18 +693,15 @@ fun DiceApp(
                         onBackClick = { pop() },
                         onSubmitIdea = { title, description, category ->
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            val newItem = IdeaSubmission(
-                                id = "IDB-${105 + ideaSubmissions.size}",
-                                title = title,
-                                description = description,
-                                category = category,
-                                status = IdeaSubmissionStatus.RECEIVED,
-                                submittedAt = "Just now"
-                            )
-                            val updated = listOf(newItem) + ideaSubmissions
-                            ideaSubmissions = updated
-                            repo.saveIdeaSubmissions(updated)
-                            newItem
+                            viewModel?.submitIdea(title, description, category)
+                                ?: IdeaSubmission(
+                                    id = "IDB-${105 + ideaSubmissions.size}",
+                                    title = title,
+                                    description = description,
+                                    category = category,
+                                    status = IdeaSubmissionStatus.RECEIVED,
+                                    submittedAt = "Just now"
+                                )
                         }
                     )
                     DiceRoute.WhatsAppQr -> WhatsAppQrScreen(
@@ -785,23 +711,7 @@ fun DiceApp(
                         profile = profile,
                         onBackClick = { pop() },
                         onSave = { fullName, dept, year, sem, club ->
-                            AuthRepository.updatePermittedProfile(fullName, dept, year, sem, club)
-                            val parts = fullName.trim().split(Regex("\\s+"))
-                            val initials = parts.take(2).mapNotNull { it.firstOrNull()?.uppercaseChar() }.joinToString("").ifBlank { "ST" }
-                            val firstName = parts.firstOrNull() ?: fullName
-                            onProfileChange(
-                                profile.copy(
-                                    initials = initials,
-                                    name = fullName,
-                                    firstName = firstName,
-                                    program = "B.E. $dept",
-                                    department = dept,
-                                    academicYear = year,
-                                    semester = sem,
-                                    club = club,
-                                    badgeLabel = "$dept · $year"
-                                )
-                            )
+                            viewModel?.updatePermittedProfile(fullName, dept, year, sem, club)
                             pop()
                             scope.launch { snackbarHostState.showSnackbar("Profile updated") }
                         }
@@ -810,8 +720,7 @@ fun DiceApp(
                         currentInterests = profile.interests,
                         onBackClick = { pop() },
                         onSave = { updatedInterests ->
-                            AuthRepository.updateInterests(updatedInterests)
-                            onProfileChange(profile.copy(interests = updatedInterests))
+                            viewModel?.updateInterests(updatedInterests)
                             pop()
                             scope.launch { snackbarHostState.showSnackbar("Interests updated") }
                         }
@@ -828,15 +737,11 @@ fun DiceApp(
                         onBackClick = { pop() },
                         onEventClick = { event -> push(DiceRoute.EventDetail(event.id)) },
                         onUnsaveEvent = { event ->
-                            val next = bookmarkedEventIds - event.id
-                            bookmarkedEventIds = next
-                            repo.saveBookmarkedEventIds(next)
+                            viewModel?.toggleEventBookmark(event.id)
                         },
                         onOpportunityClick = { opp -> push(DiceRoute.OpportunityDetail(opp.id)) },
                         onUnsaveOpportunity = { opp ->
-                            val next = savedOpportunityIds - opp.id
-                            savedOpportunityIds = next
-                            repo.saveSavedOpportunityIds(next)
+                            viewModel?.toggleOpportunitySave(opp.id)
                         },
                         onBrowseEvents = { switchTab(DiceTab.EVENTS) },
                         onBrowseOpportunities = { push(DiceRoute.OpportunitiesList) }
@@ -845,7 +750,7 @@ fun DiceApp(
                         appPreferences = appPreferences,
                         onBackClick = { pop() },
                         onUpdateAppPreferences = { updatedPrefs ->
-                            onAppPreferencesChange(updatedPrefs)
+                            viewModel?.updateAppPreferences(updatedPrefs)
                         }
                     )
                     DiceRoute.AboutDice -> AboutDiceScreen(
@@ -857,10 +762,7 @@ fun DiceApp(
                         initialShowPreferences = route.openPrefs,
                         onBackClick = { pop() },
                         onNotificationClick = { notif ->
-                            notifications = notifications.map {
-                                if (it.id == notif.id) it.copy(isUnread = false) else it
-                            }
-                            repo.saveReadNotificationIds(repo.loadReadNotificationIds() + notif.id)
+                            viewModel?.markNotificationRead(notif.id)
                             when (notif.type) {
                                 NotificationType.ANNOUNCEMENT ->
                                     notif.targetId?.let { push(DiceRoute.AnnouncementDetail(it)) }
@@ -873,12 +775,10 @@ fun DiceApp(
                             }
                         },
                         onMarkAllRead = {
-                            notifications = notifications.map { it.copy(isUnread = false) }
-                            repo.saveReadNotificationIds(notifications.map { it.id }.toSet())
+                            viewModel?.markAllNotificationsRead()
                         },
                         onUpdatePreferences = { updated ->
-                            notificationPreferences = updated
-                            repo.saveNotificationPreferences(updated)
+                            viewModel?.updateNotificationPreferences(updated)
                         },
                         onPushStatusMessage = { msg ->
                             scope.launch { snackbarHostState.showSnackbar(msg) }

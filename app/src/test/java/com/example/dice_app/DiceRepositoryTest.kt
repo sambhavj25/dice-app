@@ -9,6 +9,7 @@ import com.example.dice_app.model.IdeaBoxCategory
 import com.example.dice_app.model.IdeaSubmission
 import com.example.dice_app.model.IdeaSubmissionStatus
 import com.example.dice_app.model.NotificationPreferences
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -98,7 +99,7 @@ class DiceRepositoryTest {
         assertEquals(achievementIds.size, achievementIds.toSet().size)
         assertTrue(DiceSampleData.achievements.any { it.media.isNotEmpty() })
 
-        val announcements = LocalDiceRepository.getAnnouncements()
+        val announcements = runBlocking { LocalDiceRepository.getAnnouncements() }
         assertFalse(announcements.isEmpty())
     }
 }

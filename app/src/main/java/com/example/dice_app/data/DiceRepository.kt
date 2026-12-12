@@ -16,6 +16,8 @@ import com.example.dice_app.model.IdeaBoxCategory
 import com.example.dice_app.model.IdeaSubmission
 import com.example.dice_app.model.IdeaSubmissionStatus
 import com.example.dice_app.model.NotificationPreferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -30,51 +32,51 @@ interface DiceRepository {
     fun init(context: Context)
 
     // Role & allowlist check (replace with Supabase `dice_members` table lookup)
-    fun isDiceMemberEmail(email: String): Boolean
+    suspend fun isDiceMemberEmail(email: String): Boolean
 
     // Content feeds (replace with Supabase queries in production)
-    fun getAnnouncements(isDiceMember: Boolean = false): List<Announcement>
-    fun getEvents(isDiceMember: Boolean = false): List<DiceEvent>
-    fun getProjects(): List<DiceProject>
-    fun getOpportunities(): List<DiceOpportunity>
-    fun getAchievements(): List<DiceAchievement>
-    fun getNotifications(isDiceMember: Boolean = false): List<DiceNotification>
+    suspend fun getAnnouncements(isDiceMember: Boolean = false): List<Announcement>
+    suspend fun getEvents(isDiceMember: Boolean = false): List<DiceEvent>
+    suspend fun getProjects(): List<DiceProject>
+    suspend fun getOpportunities(): List<DiceOpportunity>
+    suspend fun getAchievements(): List<DiceAchievement>
+    suspend fun getNotifications(isDiceMember: Boolean = false): List<DiceNotification>
 
     // Persisted student actions & preferences
-    fun loadRegisteredEventIds(): Set<String>
-    fun saveRegisteredEventIds(ids: Set<String>)
+    suspend fun loadRegisteredEventIds(): Set<String>
+    suspend fun saveRegisteredEventIds(ids: Set<String>)
 
-    fun loadBookmarkedEventIds(): Set<String>
-    fun saveBookmarkedEventIds(ids: Set<String>)
+    suspend fun loadBookmarkedEventIds(): Set<String>
+    suspend fun saveBookmarkedEventIds(ids: Set<String>)
 
-    fun loadReminderEventIds(): Set<String>
-    fun saveReminderEventIds(ids: Set<String>)
+    suspend fun loadReminderEventIds(): Set<String>
+    suspend fun saveReminderEventIds(ids: Set<String>)
 
-    fun loadSavedOpportunityIds(): Set<String>
-    fun saveSavedOpportunityIds(ids: Set<String>)
+    suspend fun loadSavedOpportunityIds(): Set<String>
+    suspend fun saveSavedOpportunityIds(ids: Set<String>)
 
-    fun loadAppliedProjectIds(): Set<String>
-    fun saveAppliedProjectIds(ids: Set<String>)
+    suspend fun loadAppliedProjectIds(): Set<String>
+    suspend fun saveAppliedProjectIds(ids: Set<String>)
 
-    fun loadReadAnnouncementIds(): Set<String>
-    fun saveReadAnnouncementIds(ids: Set<String>)
+    suspend fun loadReadAnnouncementIds(): Set<String>
+    suspend fun saveReadAnnouncementIds(ids: Set<String>)
 
-    fun loadReadNotificationIds(): Set<String>
-    fun saveReadNotificationIds(ids: Set<String>)
+    suspend fun loadReadNotificationIds(): Set<String>
+    suspend fun saveReadNotificationIds(ids: Set<String>)
 
-    fun loadEventFeedbacks(): Map<String, EventFeedback>
-    fun saveEventFeedbacks(feedbacks: Map<String, EventFeedback>)
+    suspend fun loadEventFeedbacks(): Map<String, EventFeedback>
+    suspend fun saveEventFeedbacks(feedbacks: Map<String, EventFeedback>)
 
-    fun loadDiceApplication(): DiceApplication
-    fun saveDiceApplication(application: DiceApplication)
+    suspend fun loadDiceApplication(): DiceApplication
+    suspend fun saveDiceApplication(application: DiceApplication)
 
-    fun loadIdeaSubmissions(): List<IdeaSubmission>
-    fun saveIdeaSubmissions(submissions: List<IdeaSubmission>)
+    suspend fun loadIdeaSubmissions(): List<IdeaSubmission>
+    suspend fun saveIdeaSubmissions(submissions: List<IdeaSubmission>)
 
-    fun loadNotificationPreferences(): NotificationPreferences
-    fun saveNotificationPreferences(preferences: NotificationPreferences)
+    suspend fun loadNotificationPreferences(): NotificationPreferences
+    suspend fun saveNotificationPreferences(preferences: NotificationPreferences)
 
-    fun clearUserSessionData()
+    suspend fun clearUserSessionData()
 }
 
 object DiceRepositoryProvider {
@@ -109,89 +111,103 @@ object LocalDiceRepository : DiceRepository {
         "deepak@chitkara.edu.in"
     )
 
-    override fun isDiceMemberEmail(email: String): Boolean =
+    override suspend fun isDiceMemberEmail(email: String): Boolean = withContext(Dispatchers.IO) {
         email.trim().lowercase() in demoMemberAllowlist
+    }
 
-    override fun getAnnouncements(isDiceMember: Boolean): List<Announcement> {
+    override suspend fun getAnnouncements(isDiceMember: Boolean): List<Announcement> = withContext(Dispatchers.IO) {
         val readIds = loadReadAnnouncementIds()
-        return DiceSampleData.announcements
+        DiceSampleData.announcements
             .filter { isDiceMember || !it.isMembersOnly }
             .map { ann ->
                 if (ann.id in readIds) ann.copy(isUnread = false) else ann
             }
     }
 
-    override fun getEvents(isDiceMember: Boolean): List<DiceEvent> =
+    override suspend fun getEvents(isDiceMember: Boolean): List<DiceEvent> = withContext(Dispatchers.IO) {
         DiceSampleData.events.filter { isDiceMember || !it.isMembersOnly }
+    }
 
-    override fun getProjects(): List<DiceProject> = DiceSampleData.projects
-    override fun getOpportunities(): List<DiceOpportunity> = DiceSampleData.opportunities
-    override fun getAchievements(): List<DiceAchievement> = DiceSampleData.achievements
+    override suspend fun getProjects(): List<DiceProject> = withContext(Dispatchers.IO) {
+        DiceSampleData.projects
+    }
 
-    override fun getNotifications(isDiceMember: Boolean): List<DiceNotification> {
+    override suspend fun getOpportunities(): List<DiceOpportunity> = withContext(Dispatchers.IO) {
+        DiceSampleData.opportunities
+    }
+
+    override suspend fun getAchievements(): List<DiceAchievement> = withContext(Dispatchers.IO) {
+        DiceSampleData.achievements
+    }
+
+    override suspend fun getNotifications(isDiceMember: Boolean): List<DiceNotification> = withContext(Dispatchers.IO) {
         val readIds = loadReadNotificationIds()
-        return DiceSampleData.notifications
+        DiceSampleData.notifications
             .filter { isDiceMember || !it.isMembersOnly }
             .map { notif ->
                 if (notif.id in readIds) notif.copy(isUnread = false) else notif
             }
     }
 
-    override fun loadRegisteredEventIds(): Set<String> = loadSet(KEY_REGISTERED_EVENTS)
-    override fun saveRegisteredEventIds(ids: Set<String>) = saveSet(KEY_REGISTERED_EVENTS, ids)
+    override suspend fun loadRegisteredEventIds(): Set<String> = withContext(Dispatchers.IO) { loadSet(KEY_REGISTERED_EVENTS) }
+    override suspend fun saveRegisteredEventIds(ids: Set<String>) = withContext(Dispatchers.IO) { saveSet(KEY_REGISTERED_EVENTS, ids) }
 
-    override fun loadBookmarkedEventIds(): Set<String> = loadSet(KEY_BOOKMARKED_EVENTS)
-    override fun saveBookmarkedEventIds(ids: Set<String>) = saveSet(KEY_BOOKMARKED_EVENTS, ids)
+    override suspend fun loadBookmarkedEventIds(): Set<String> = withContext(Dispatchers.IO) { loadSet(KEY_BOOKMARKED_EVENTS) }
+    override suspend fun saveBookmarkedEventIds(ids: Set<String>) = withContext(Dispatchers.IO) { saveSet(KEY_BOOKMARKED_EVENTS, ids) }
 
-    override fun loadReminderEventIds(): Set<String> = loadSet(KEY_REMINDER_EVENTS)
-    override fun saveReminderEventIds(ids: Set<String>) = saveSet(KEY_REMINDER_EVENTS, ids)
+    override suspend fun loadReminderEventIds(): Set<String> = withContext(Dispatchers.IO) { loadSet(KEY_REMINDER_EVENTS) }
+    override suspend fun saveReminderEventIds(ids: Set<String>) = withContext(Dispatchers.IO) { saveSet(KEY_REMINDER_EVENTS, ids) }
 
-    override fun loadSavedOpportunityIds(): Set<String> = loadSet(KEY_SAVED_OPPORTUNITIES)
-    override fun saveSavedOpportunityIds(ids: Set<String>) = saveSet(KEY_SAVED_OPPORTUNITIES, ids)
+    override suspend fun loadSavedOpportunityIds(): Set<String> = withContext(Dispatchers.IO) { loadSet(KEY_SAVED_OPPORTUNITIES) }
+    override suspend fun saveSavedOpportunityIds(ids: Set<String>) = withContext(Dispatchers.IO) { saveSet(KEY_SAVED_OPPORTUNITIES, ids) }
 
-    override fun loadAppliedProjectIds(): Set<String> = loadSet(KEY_APPLIED_PROJECTS)
-    override fun saveAppliedProjectIds(ids: Set<String>) = saveSet(KEY_APPLIED_PROJECTS, ids)
+    override suspend fun loadAppliedProjectIds(): Set<String> = withContext(Dispatchers.IO) { loadSet(KEY_APPLIED_PROJECTS) }
+    override suspend fun saveAppliedProjectIds(ids: Set<String>) = withContext(Dispatchers.IO) { saveSet(KEY_APPLIED_PROJECTS, ids) }
 
-    override fun loadReadAnnouncementIds(): Set<String> = loadSet(KEY_READ_ANNOUNCEMENTS)
-    override fun saveReadAnnouncementIds(ids: Set<String>) = saveSet(KEY_READ_ANNOUNCEMENTS, ids)
+    override suspend fun loadReadAnnouncementIds(): Set<String> = withContext(Dispatchers.IO) { loadSet(KEY_READ_ANNOUNCEMENTS) }
+    override suspend fun saveReadAnnouncementIds(ids: Set<String>) = withContext(Dispatchers.IO) { saveSet(KEY_READ_ANNOUNCEMENTS, ids) }
 
-    override fun loadReadNotificationIds(): Set<String> = loadSet(KEY_READ_NOTIFICATIONS)
-    override fun saveReadNotificationIds(ids: Set<String>) = saveSet(KEY_READ_NOTIFICATIONS, ids)
+    override suspend fun loadReadNotificationIds(): Set<String> = withContext(Dispatchers.IO) { loadSet(KEY_READ_NOTIFICATIONS) }
+    override suspend fun saveReadNotificationIds(ids: Set<String>) = withContext(Dispatchers.IO) { saveSet(KEY_READ_NOTIFICATIONS, ids) }
 
-    override fun loadEventFeedbacks(): Map<String, EventFeedback> {
-        val raw = prefs?.getString(KEY_EVENT_FEEDBACKS, null) ?: return emptyMap()
-        return deserializeEventFeedbacks(raw)
+    override suspend fun loadEventFeedbacks(): Map<String, EventFeedback> = withContext(Dispatchers.IO) {
+        val raw = prefs?.getString(KEY_EVENT_FEEDBACKS, null) ?: return@withContext emptyMap()
+        deserializeEventFeedbacks(raw)
     }
 
-    override fun saveEventFeedbacks(feedbacks: Map<String, EventFeedback>) {
+    override suspend fun saveEventFeedbacks(feedbacks: Map<String, EventFeedback>) = withContext(Dispatchers.IO) {
         prefs?.edit()?.putString(KEY_EVENT_FEEDBACKS, serializeEventFeedbacks(feedbacks))?.apply()
+        Unit
     }
 
-    override fun loadDiceApplication(): DiceApplication {
-        val raw = prefs?.getString(KEY_DICE_APPLICATION, null) ?: return DiceApplication()
-        return deserializeDiceApplication(raw)
+    override suspend fun loadDiceApplication(): DiceApplication = withContext(Dispatchers.IO) {
+        val raw = prefs?.getString(KEY_DICE_APPLICATION, null) ?: return@withContext DiceApplication()
+        deserializeDiceApplication(raw)
     }
 
-    override fun saveDiceApplication(application: DiceApplication) {
+    override suspend fun saveDiceApplication(application: DiceApplication) = withContext(Dispatchers.IO) {
         prefs?.edit()?.putString(KEY_DICE_APPLICATION, serializeDiceApplication(application))?.apply()
+        Unit
     }
 
-    override fun loadIdeaSubmissions(): List<IdeaSubmission> {
-        val raw = prefs?.getString(KEY_IDEA_SUBMISSIONS, null) ?: return DiceSampleData.ideaSubmissions
-        return deserializeIdeaSubmissions(raw)
+    override suspend fun loadIdeaSubmissions(): List<IdeaSubmission> = withContext(Dispatchers.IO) {
+        val raw = prefs?.getString(KEY_IDEA_SUBMISSIONS, null) ?: return@withContext DiceSampleData.ideaSubmissions
+        deserializeIdeaSubmissions(raw)
     }
 
-    override fun saveIdeaSubmissions(submissions: List<IdeaSubmission>) {
+    override suspend fun saveIdeaSubmissions(submissions: List<IdeaSubmission>) = withContext(Dispatchers.IO) {
         prefs?.edit()?.putString(KEY_IDEA_SUBMISSIONS, serializeIdeaSubmissions(submissions))?.apply()
+        Unit
     }
 
-    override fun loadNotificationPreferences(): NotificationPreferences {
-        val raw = prefs?.getString(KEY_NOTIFICATION_PREFS, null) ?: return NotificationPreferences()
-        return deserializeNotificationPreferences(raw)
+    override suspend fun loadNotificationPreferences(): NotificationPreferences = withContext(Dispatchers.IO) {
+        val raw = prefs?.getString(KEY_NOTIFICATION_PREFS, null) ?: return@withContext NotificationPreferences()
+        deserializeNotificationPreferences(raw)
     }
 
-    override fun saveNotificationPreferences(preferences: NotificationPreferences) {
+    override suspend fun saveNotificationPreferences(preferences: NotificationPreferences) = withContext(Dispatchers.IO) {
         prefs?.edit()?.putString(KEY_NOTIFICATION_PREFS, serializeNotificationPreferences(preferences))?.apply()
+        Unit
     }
 
     internal fun serializeEventFeedbacks(feedbacks: Map<String, EventFeedback>): String {
@@ -324,8 +340,9 @@ object LocalDiceRepository : DiceRepository {
         }.getOrDefault(NotificationPreferences())
     }
 
-    override fun clearUserSessionData() {
+    override suspend fun clearUserSessionData() = withContext(Dispatchers.IO) {
         prefs?.edit()?.clear()?.apply()
+        Unit
     }
 
     private fun loadSet(key: String): Set<String> =

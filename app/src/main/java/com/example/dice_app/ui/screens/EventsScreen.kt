@@ -54,6 +54,10 @@ fun EventsScreen(
     onOpenCalendar: () -> Unit,
     onOpenPastArchive: () -> Unit,
     onEventClick: (DiceEvent) -> Unit,
+    isLoading: Boolean = false,
+    isRefreshing: Boolean = false,
+    errorMessage: String? = null,
+    onRefresh: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf(EventCategory.ALL) }
@@ -74,7 +78,13 @@ fun EventsScreen(
 
     val pastCount = events.count { it.status == EventStatus.PAST }
 
-    DiceRefreshableBox(modifier = modifier) {
+    DiceRefreshableBox(
+        modifier = modifier,
+        isLoading = isLoading,
+        isRefreshing = isRefreshing,
+        errorMessage = errorMessage,
+        onRefresh = onRefresh
+    ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()

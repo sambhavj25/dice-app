@@ -72,6 +72,10 @@ fun AnnouncementsScreen(
     onBackClick: () -> Unit,
     onAnnouncementClick: (Announcement) -> Unit,
     onMarkAllRead: () -> Unit,
+    isLoading: Boolean = false,
+    isRefreshing: Boolean = false,
+    errorMessage: String? = null,
+    onRefresh: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var selectedCategory by rememberSaveable { mutableStateOf(AnnouncementCategory.ALL) }
@@ -147,7 +151,13 @@ fun AnnouncementsScreen(
             }
         }
 
-        DiceRefreshableBox(modifier = Modifier.fillMaxSize()) {
+        DiceRefreshableBox(
+            modifier = Modifier.fillMaxSize(),
+            isLoading = isLoading,
+            isRefreshing = isRefreshing,
+            errorMessage = errorMessage,
+            onRefresh = onRefresh
+        ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),

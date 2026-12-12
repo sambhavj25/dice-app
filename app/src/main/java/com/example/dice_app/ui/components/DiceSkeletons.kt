@@ -21,10 +21,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -44,6 +49,7 @@ import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
 import com.example.dice_app.ui.theme.DiceMuted
+import com.example.dice_app.ui.theme.DiceRed
 import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.SpaceGroteskFamily
 import com.example.dice_app.ui.theme.isDiceDarkTheme
@@ -55,33 +61,89 @@ import kotlinx.coroutines.launch
 fun DiceRefreshableBox(
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,
-    onRefresh: (suspend () -> Unit)? = null,
+    isRefreshing: Boolean = false,
+    errorMessage: String? = null,
+    onRefresh: (() -> Unit)? = null,
+    onRetry: (() -> Unit)? = onRefresh,
     content: @Composable () -> Unit
 ) {
-    var isRefreshing by remember { mutableStateOf(false) }
+    var localRefreshing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val effectiveRefreshing = isRefreshing || localRefreshing
 
     PullToRefreshBox(
-        isRefreshing = isRefreshing,
+        isRefreshing = effectiveRefreshing,
         onRefresh = {
-            if (!isRefreshing) {
+            if (onRefresh != null) {
+                if (!effectiveRefreshing) onRefresh()
+            } else if (!localRefreshing) {
                 scope.launch {
-                    isRefreshing = true
-                    if (onRefresh != null) {
-                        onRefresh()
-                    } else {
-                        delay(450)
-                    }
-                    isRefreshing = false
+                    localRefreshing = true
+                    delay(450)
+                    localRefreshing = false
                 }
             }
         },
         modifier = modifier.fillMaxSize()
     ) {
-        if (isLoading || isRefreshing) {
+        if (isLoading && !effectiveRefreshing) {
             DiceLoadingSkeletonList()
         } else {
-            content()
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (!errorMessage.isNullOrBlank()) {
+                    DiceErrorBanner(
+                        message = errorMessage,
+                        onRetry = onRetry,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                    )
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DiceErrorBanner(
+    message: String,
+    onRetry: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = DiceRed.copy(alpha = 0.08f),
+        border = BorderStroke(1.dp, DiceRed.copy(alpha = 0.35f))
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Warning,
+                contentDescription = "Sync error",
+                tint = DiceRed
+            )
+            Text(
+                text = message,
+                color = DiceInk,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                modifier = Modifier.weight(1f)
+            )
+            if (onRetry != null) {
+                TextButton(onClick = onRetry) {
+                    Text(
+                        text = "Retry",
+                        color = DiceRed,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
     }
 }

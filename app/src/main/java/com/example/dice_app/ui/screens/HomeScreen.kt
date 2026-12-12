@@ -78,6 +78,10 @@ fun HomeScreen(
     onAnnouncementClick: (Announcement) -> Unit,
     onEventClick: (DiceEvent) -> Unit,
     showQuickNav: Boolean = true,
+    isLoading: Boolean = false,
+    isRefreshing: Boolean = false,
+    errorMessage: String? = null,
+    onRefresh: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val greeting = remember {
@@ -110,7 +114,13 @@ fun HomeScreen(
         } ?: active.firstOrNull()
     }
 
-    DiceRefreshableBox(modifier = modifier) {
+    DiceRefreshableBox(
+        modifier = modifier,
+        isLoading = isLoading,
+        isRefreshing = isRefreshing,
+        errorMessage = errorMessage,
+        onRefresh = onRefresh
+    ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
