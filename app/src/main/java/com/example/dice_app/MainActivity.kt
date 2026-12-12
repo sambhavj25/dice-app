@@ -347,6 +347,14 @@ fun DiceApp(
     val projects = remember { repo.getProjects() }
     val achievements = remember { repo.getAchievements() }
 
+    val publicAnnouncements = remember(announcements) { announcements.filterNot { it.isMembersOnly } }
+    val memberAnnouncements = remember(announcements) { announcements.filter { it.isMembersOnly && !it.isArchived } }
+    val publicEvents = remember(events) { events.filterNot { it.isMembersOnly } }
+    val memberEvents = remember(events) { events.filter { it.isMembersOnly } }
+    val registeredEvents = remember(events, registeredEventIds) { events.filter { it.id in registeredEventIds } }
+    val savedEvents = remember(events, bookmarkedEventIds) { events.filter { it.id in bookmarkedEventIds } }
+    val savedOpportunities = remember(opportunities, savedOpportunityIds) { opportunities.filter { it.id in savedOpportunityIds } }
+
     LaunchedEffect(effectiveIsDiceMember) {
         announcements = repo.getAnnouncements(effectiveIsDiceMember)
         notifications = repo.getNotifications(effectiveIsDiceMember)
@@ -458,7 +466,7 @@ fun DiceApp(
                                     showQuickNav = appPreferences.showQuickNavOnHome
                                 )
                                 DiceTab.EVENTS -> EventsScreen(
-                                    events = events.filterNot { it.isMembersOnly },
+                                    events = publicEvents,
                                     bookmarkedEventIds = bookmarkedEventIds,
                                     onToggleBookmark = { event ->
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -511,8 +519,8 @@ fun DiceApp(
                                         repo.saveDiceApplication(updated)
                                     },
                                     onOpenWhatsAppQr = { push(DiceRoute.WhatsAppQr) },
-                                    memberAnnouncements = announcements.filter { it.isMembersOnly && !it.isArchived },
-                                    memberEvents = events.filter { it.isMembersOnly },
+                                    memberAnnouncements = memberAnnouncements,
+                                    memberEvents = memberEvents,
                                     onAnnouncementClick = { item ->
                                         announcements = announcements.map {
                                             if (it.id == item.id) it.copy(isUnread = false) else it
@@ -618,7 +626,7 @@ fun DiceApp(
                         }
                     }
                     DiceRoute.AnnouncementsList -> AnnouncementsScreen(
-                        announcements = announcements.filterNot { it.isMembersOnly },
+                        announcements = publicAnnouncements,
                         onBackClick = { pop() },
                         onAnnouncementClick = { item ->
                             announcements = announcements.map {
@@ -817,13 +825,13 @@ fun DiceApp(
                     )
                     DiceRoute.EventPasses -> MyEventPassesScreen(
                         profile = effectiveProfile,
-                        registeredEvents = events.filter { it.id in registeredEventIds },
+                        registeredEvents = registeredEvents,
                         onBackClick = { pop() },
                         onBrowseEvents = { switchTab(DiceTab.EVENTS) }
                     )
                     DiceRoute.SavedItems -> SavedItemsScreen(
-                        savedEvents = events.filter { it.id in bookmarkedEventIds },
-                        savedOpportunities = opportunities.filter { it.id in savedOpportunityIds },
+                        savedEvents = savedEvents,
+                        savedOpportunities = savedOpportunities,
                         onBackClick = { pop() },
                         onEventClick = { event -> push(DiceRoute.EventDetail(event.id)) },
                         onUnsaveEvent = { event ->

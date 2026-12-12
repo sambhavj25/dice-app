@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
 import android.util.Patterns
+import androidx.compose.runtime.Immutable
 import com.example.dice_app.model.DiceSampleData
 import com.example.dice_app.model.StudentProfile
 import org.json.JSONObject
@@ -17,6 +18,7 @@ sealed class AuthResult {
     data class Error(val message: String) : AuthResult()
 }
 
+@Immutable
 data class AppPreferences(
     val playIntroOnLaunch: Boolean = true,
     val showQuickNavOnHome: Boolean = true,

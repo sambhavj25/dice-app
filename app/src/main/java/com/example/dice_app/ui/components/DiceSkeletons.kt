@@ -96,7 +96,7 @@ fun DiceLoadingSkeletonList(count: Int = 4) {
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        items(count) {
+        items(count, key = { it }) {
             DiceSkeletonCard(brush = brush)
         }
     }

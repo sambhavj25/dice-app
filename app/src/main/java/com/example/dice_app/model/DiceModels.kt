@@ -1,6 +1,7 @@
 package com.example.dice_app.model
 
 import androidx.annotation.DrawableRes
+import androidx.compose.runtime.Immutable
 import com.example.dice_app.R
 
 enum class EventCategory(val label: String) {
@@ -17,11 +18,13 @@ enum class EventStatus(val label: String) {
     PAST("Completed")
 }
 
+@Immutable
 data class EventFeedback(
     val rating: Int,
     val comment: String
 )
 
+@Immutable
 data class EventPhoto(
     val id: String,
     val caption: String,
@@ -31,6 +34,7 @@ data class EventPhoto(
     @DrawableRes val drawableResId: Int? = null
 )
 
+@Immutable
 data class PastEventRecap(
     val attendanceCount: Int,
     val recapSummary: String,
@@ -60,6 +64,7 @@ enum class AnnouncementPriority(val label: String) {
     NORMAL("Normal")
 }
 
+@Immutable
 data class Announcement(
     val id: String,
     val title: String,
@@ -77,6 +82,7 @@ data class Announcement(
     val isMembersOnly: Boolean = false
 )
 
+@Immutable
 data class DiceEvent(
     val id: String,
     val tag: String,
@@ -110,6 +116,7 @@ enum class OpportunityCategory(val label: String) {
     RESEARCH("Research")
 }
 
+@Immutable
 data class DiceOpportunity(
     val id: String,
     val badge: String,
@@ -125,6 +132,7 @@ data class DiceOpportunity(
     val applyUrl: String
 )
 
+@Immutable
 data class PartnerInstitution(
     val name: String,
     val tag: String
@@ -139,6 +147,7 @@ enum class AchievementCategory(val label: String) {
     COLLABORATIONS("Collaborations")
 }
 
+@Immutable
 data class DiceAchievement(
     val id: String,
     val title: String,
@@ -153,6 +162,7 @@ data class DiceAchievement(
     val media: List<EventPhoto> = emptyList()
 )
 
+@Immutable
 data class DiceProject(
     val id: String,
     val code: String,
@@ -164,6 +174,7 @@ data class DiceProject(
     val mentor: String = "DICE Lab"
 )
 
+@Immutable
 data class DiceApplication(
     val fullName: String = "",
     val rollNumber: String = "",
@@ -188,6 +199,7 @@ enum class IdeaSubmissionStatus(val label: String) {
     DECLINED("Declined")
 }
 
+@Immutable
 data class IdeaSubmission(
     val id: String,
     val title: String,
@@ -206,6 +218,7 @@ enum class NotificationType(val label: String) {
     ALERT("Venue / Alert")
 }
 
+@Immutable
 data class DiceNotification(
     val id: String,
     val type: NotificationType,
@@ -217,6 +230,7 @@ data class DiceNotification(
     val isMembersOnly: Boolean = false
 )
 
+@Immutable
 data class NotificationPreferences(
     val pushEnabled: Boolean = true,
     val newAnnouncements: Boolean = true,
@@ -226,6 +240,7 @@ data class NotificationPreferences(
     val cancellationAndVenueAlerts: Boolean = true
 )
 
+@Immutable
 data class StudentProfile(
     val initials: String,
     val name: String,
