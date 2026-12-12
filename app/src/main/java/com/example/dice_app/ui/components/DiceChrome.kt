@@ -1,5 +1,7 @@
 package com.example.dice_app.ui.components
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -34,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -284,58 +287,63 @@ fun DiceBottomBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 9.dp),
+                .padding(horizontal = 8.dp),
             horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             DiceTab.entries.forEach { tab ->
                 val isSelected = tab == selectedTab
                 val tint = if (isSelected) DiceRed else DiceMuted
                 val tabLabel = if (tab == DiceTab.APPLY && isDiceMember) "Lab Hub" else tab.label
+                val indicatorWidth by animateDpAsState(
+                    targetValue = if (isSelected) 32.dp else 0.dp,
+                    animationSpec = tween(durationMillis = 220),
+                    label = "BottomNavIndicator"
+                )
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp))
                         .clickable { onTabSelected(tab) }
-                        .padding(vertical = 2.dp),
+                        .padding(bottom = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) DiceYellow else Color.Transparent)
-                            .padding(horizontal = 11.dp, vertical = 5.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        when (tab) {
-                            DiceTab.HOME -> Icon(
-                                imageVector = Icons.Outlined.Home,
-                                contentDescription = tab.label,
-                                tint = tint,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            DiceTab.EVENTS -> Icon(
-                                imageVector = Icons.Outlined.DateRange,
-                                contentDescription = tab.label,
-                                tint = tint,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            DiceTab.EXPLORE -> ProjectsNodeIcon(tint = tint)
-                            DiceTab.APPLY -> Icon(
-                                imageVector = if (isDiceMember) Icons.Outlined.Build else Icons.Outlined.AddCircle,
-                                contentDescription = tabLabel,
-                                tint = tint,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            DiceTab.PROFILE -> Icon(
-                                imageVector = Icons.Outlined.Person,
-                                contentDescription = tab.label,
-                                tint = tint,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                            .width(indicatorWidth)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(bottomStart = 3.dp, bottomEnd = 3.dp))
+                            .background(DiceRed)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    when (tab) {
+                        DiceTab.HOME -> Icon(
+                            imageVector = Icons.Outlined.Home,
+                            contentDescription = tab.label,
+                            tint = tint,
+                            modifier = Modifier.size(21.dp)
+                        )
+                        DiceTab.EVENTS -> Icon(
+                            imageVector = Icons.Outlined.DateRange,
+                            contentDescription = tab.label,
+                            tint = tint,
+                            modifier = Modifier.size(21.dp)
+                        )
+                        DiceTab.EXPLORE -> ProjectsNodeIcon(tint = tint)
+                        DiceTab.APPLY -> Icon(
+                            imageVector = if (isDiceMember) Icons.Outlined.Build else Icons.Outlined.AddCircle,
+                            contentDescription = tabLabel,
+                            tint = tint,
+                            modifier = Modifier.size(21.dp)
+                        )
+                        DiceTab.PROFILE -> Icon(
+                            imageVector = Icons.Outlined.Person,
+                            contentDescription = tab.label,
+                            tint = tint,
+                            modifier = Modifier.size(21.dp)
+                        )
                     }
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = tabLabel,
                         color = tint,
