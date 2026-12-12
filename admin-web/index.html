@@ -90,6 +90,7 @@
           <button class="tab hidden" id="tab-btn-events" data-tab="events">Events</button>
           <button class="tab hidden" id="tab-btn-past-events" data-tab="past-events">Past Events</button>
           <button class="tab hidden" id="tab-btn-achievements" data-tab="achievements">Achievements</button>
+          <button class="tab hidden" id="tab-btn-opportunities" data-tab="opportunities">Opportunities</button>
           <button class="tab hidden" id="tab-btn-admins" data-tab="admins">Admin Accounts</button>
         </div>
       </nav>
@@ -701,6 +702,110 @@
               <button type="button" class="filter-pill" data-filter="AWARDS_MILESTONES">Awards &amp; Milestones</button>
             </div>
             <div id="ach-list" class="stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- OPPORTUNITY MANAGEMENT TAB -->
+      <section id="tab-opportunities" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">06 · Student Opportunities</span>
+            <h2>Opportunity Management</h2>
+          </div>
+          <div class="btn-row">
+            <button id="opp-purge-expired-btn" type="button" class="btn-secondary">Purge Expired</button>
+            <button id="opp-new-btn" type="button" class="btn-secondary">New Opportunity</button>
+            <button id="refresh-opps-btn" type="button" class="btn-secondary">Refresh</button>
+          </div>
+        </div>
+
+        <div id="opp-alert" class="alert hidden"></div>
+
+        <div class="grid-2" style="align-items: start;">
+          <!-- Create / Edit Opportunity Form -->
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow" id="opp-editor-mode">Create</span>
+              <span class="mono muted" id="opp-editing-id">New Opportunity</span>
+            </div>
+            <h3 id="opp-editor-title">Publish Opportunity</h3>
+
+            <form id="opp-form" class="form">
+              <input type="hidden" id="opp-id" />
+              <label>Opportunity Title
+                <input type="text" id="opp-title" placeholder="e.g. DICE Undergraduate Research Fellowship" required />
+              </label>
+
+              <div class="row-2">
+                <label>Organization / Host
+                  <input type="text" id="opp-org" placeholder="DICE Research Cell · CUIET" required />
+                </label>
+                <label>Category
+                  <select id="opp-category">
+                    <option value="HACKATHONS">Hackathons</option>
+                    <option value="INTERNSHIPS">Internships</option>
+                    <option value="COMPETITIONS">Competitions</option>
+                    <option value="WORKSHOPS">Workshops</option>
+                    <option value="FELLOWSHIPS">Fellowships</option>
+                    <option value="RESEARCH">Research</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="row-2">
+                <label>Domain / Track
+                  <input type="text" id="opp-domain" placeholder="Robotics & Drones / Edge AI" required />
+                </label>
+                <label>Eligibility Criteria
+                  <input type="text" id="opp-eligibility" placeholder="B.E. 2nd & 3rd Year · All Branches" required />
+                </label>
+              </div>
+
+              <div class="row-2">
+                <label>Application Deadline Label
+                  <input type="text" id="opp-deadline-label" placeholder="Apply by 28 Dec 2026" required />
+                </label>
+                <label>Auto-Expiry Date &amp; Time
+                  <input type="datetime-local" id="opp-expires-at" required />
+                </label>
+              </div>
+
+              <label>External Application Link
+                <input type="url" id="opp-apply-url" placeholder="https://forms.gle/..." required />
+              </label>
+
+              <label>Description &amp; Benefits
+                <textarea id="opp-desc" rows="4" placeholder="Describe the fellowship, prize pool, stipend, or submission rules..." required></textarea>
+              </label>
+
+              <div class="stack" style="gap: 8px; padding: 10px 12px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius);">
+                <label class="check-row">
+                  <input type="checkbox" id="opp-featured" />
+                  <span>Feature on Home Dashboard &amp; Discovery</span>
+                </label>
+              </div>
+
+              <div class="btn-row" style="margin-top: 4px;">
+                <button type="submit" class="btn-primary">Publish Opportunity</button>
+                <button type="button" id="opp-reset-btn" class="btn-secondary hidden">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Opportunities Directory -->
+          <div class="card">
+            <div class="card-header">
+              <span class="eyebrow-dark">Listings Directory</span>
+              <span class="mono muted" id="opp-count-badge">0 Active</span>
+            </div>
+            <div class="filter-bar" id="opp-filter-bar">
+              <button type="button" class="filter-pill active" data-filter="ACTIVE">Active</button>
+              <button type="button" class="filter-pill" data-filter="FEATURED">Featured</button>
+              <button type="button" class="filter-pill" data-filter="EXPIRED">Expired</button>
+              <button type="button" class="filter-pill" data-filter="ALL">All</button>
+            </div>
+            <div id="opp-list" class="stack"></div>
           </div>
         </div>
       </section>

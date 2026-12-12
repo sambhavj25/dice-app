@@ -45,6 +45,8 @@ let evtFilter = "UPCOMING";
 let pevtFilter = "ALL";
 let allAchievements = [];
 let achFilter = "ALL";
+let allOpportunities = [];
+let oppFilter = "ACTIVE";
 
 const authGate = document.getElementById("auth-gate");
 const adminShell = document.getElementById("admin-shell");
@@ -76,7 +78,7 @@ document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
   const target = btn.dataset.tab;
   if (target === "admins" && currentAdmin?.role !== "SUPER_ADMIN") return;
-  if ((target === "announcements" || target === "events" || target === "past-events") && currentAdmin?.role === "REVIEWER") return;
+  if ((target === "announcements" || target === "events" || target === "past-events" || target === "opportunities") && currentAdmin?.role === "REVIEWER") return;
   document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
@@ -151,7 +153,7 @@ async function loadAndVerifyAdminSession() {
 
   currentAdmin = adminRow;
   showAdminShell();
-  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements()]);
+  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements(), fetchEvents(), fetchAchievements(), fetchOpportunities()]);
 }
 
 function showAuthGate(errorMessage = null) {
@@ -187,15 +189,18 @@ function showAdminShell() {
   const evtsTabBtn = document.getElementById("tab-btn-events");
   const pevtsTabBtn = document.getElementById("tab-btn-past-events");
   const achsTabBtn = document.getElementById("tab-btn-achievements");
+  const oppsTabBtn = document.getElementById("tab-btn-opportunities");
   achsTabBtn.classList.remove("hidden");
   if (currentAdmin.role === "SUPER_ADMIN" || currentAdmin.role === "CONTENT_ADMIN") {
     annsTabBtn.classList.remove("hidden");
     evtsTabBtn.classList.remove("hidden");
     pevtsTabBtn.classList.remove("hidden");
+    oppsTabBtn.classList.remove("hidden");
   } else {
     annsTabBtn.classList.add("hidden");
     evtsTabBtn.classList.add("hidden");
     pevtsTabBtn.classList.add("hidden");
+    oppsTabBtn.classList.add("hidden");
   }
   if (currentAdmin.role === "SUPER_ADMIN") {
     adminsTabBtn.classList.remove("hidden");
@@ -1611,6 +1616,217 @@ document.querySelectorAll("#ach-filter-bar .filter-pill").forEach((pill) => {
     pill.classList.add("active");
     achFilter = pill.dataset.filter;
     renderAchievementsList();
+  });
+});
+
+// =============================================================================
+// OPPORTUNITY MANAGEMENT
+// =============================================================================
+const oppAlertEl = document.getElementById("opp-alert");
+
+function isOppExpired(o) {
+  const exp = Number(o.expires_at_millis || 0);
+  return exp > 0 && exp <= Date.now();
+}
+
+async function fetchOpportunities() {
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+  const { data, error } = await sb
+    .from("opportunities")
+    .select("*")
+    .order("expires_at_millis", { ascending: true });
+
+  if (error) {
+    showAlert(oppAlertEl, `Failed to load opportunities: ${error.message}`, true);
+    return;
+  }
+  allOpportunities = data || [];
+  renderOpportunitiesList();
+}
+
+function renderOpportunitiesList() {
+  const activeCount = allOpportunities.filter((o) => !isOppExpired(o)).length;
+  const filtered = allOpportunities.filter((o) => {
+    const expired = isOppExpired(o);
+    if (oppFilter === "ACTIVE") return !expired;
+    if (oppFilter === "FEATURED") return !expired && Boolean(o.is_featured);
+    if (oppFilter === "EXPIRED") return expired;
+    return true;
+  });
+
+  document.getElementById("opp-count-badge").textContent = `${filtered.length} Shown · ${activeCount} Active`;
+  const container = document.getElementById("opp-list");
+  if (!filtered.length) {
+    container.innerHTML = `<div class="muted" style="font-size:13px;">No opportunities match this filter.</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map((o) => {
+    const expired = isOppExpired(o);
+    const statusBadge = expired
+      ? `<span class="tag rejected">Expired</span>`
+      : `<span class="tag accepted">Active</span>`;
+    const featBadge = o.is_featured ? `<span class="tag role-super">Featured</span>` : "";
+
+    return `
+      <div class="admin-row" style="flex-direction:column;align-items:stretch;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span class="tag">${escapeHtml(o.category)}</span>
+            ${statusBadge}
+            ${featBadge}
+          </div>
+          <span class="mono muted" style="font-size:11px;">${escapeHtml(o.deadline_label)}</span>
+        </div>
+        <div>
+          <strong style="font-size:14px;">${escapeHtml(o.title)}</strong>
+          <div class="muted" style="font-size:12px;margin-top:2px;">${escapeHtml(o.organization)} · ${escapeHtml(o.domain)}</div>
+          <div class="mono muted" style="font-size:11px;margin-top:2px;">Eligibility: ${escapeHtml(o.eligibility)}</div>
+        </div>
+        <div class="admin-actions">
+          <button type="button" class="btn-secondary" onclick="window.editOpportunity('${escapeHtml(o.id)}')">Edit</button>
+          <button type="button" class="btn-secondary" onclick="window.toggleOpportunityFeatured('${escapeHtml(o.id)}', ${!o.is_featured})">${o.is_featured ? "Unfeature" : "Feature"}</button>
+          <a href="${escapeHtml(o.apply_url)}" target="_blank" rel="noopener" class="btn-secondary" style="text-decoration:none;">Link ↗</a>
+          <button type="button" class="btn-danger" onclick="window.deleteOpportunity('${escapeHtml(o.id)}')">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function resetOpportunityForm() {
+  document.getElementById("opp-form").reset();
+  document.getElementById("opp-id").value = "";
+  document.getElementById("opp-editor-mode").textContent = "Create";
+  document.getElementById("opp-editor-title").textContent = "Publish Opportunity";
+  document.getElementById("opp-editing-id").textContent = "New Opportunity";
+  document.getElementById("opp-reset-btn").classList.add("hidden");
+}
+
+document.getElementById("opp-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  clearAlert(oppAlertEl);
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+
+  const existingId = document.getElementById("opp-id").value.trim();
+  const id = existingId || `opp-${Date.now()}`;
+  const title = document.getElementById("opp-title").value.trim();
+  const organization = document.getElementById("opp-org").value.trim();
+  const category = document.getElementById("opp-category").value;
+  const domain = document.getElementById("opp-domain").value.trim();
+  const eligibility = document.getElementById("opp-eligibility").value.trim();
+  const deadlineLabel = document.getElementById("opp-deadline-label").value.trim();
+  const expiresAtRaw = document.getElementById("opp-expires-at").value;
+  const applyUrl = document.getElementById("opp-apply-url").value.trim();
+  const description = document.getElementById("opp-desc").value.trim();
+  const isFeatured = document.getElementById("opp-featured").checked;
+
+  const expiresAtMillis = expiresAtRaw ? new Date(expiresAtRaw).getTime() : 0;
+
+  const { error } = await sb.from("opportunities").upsert({
+    id,
+    title,
+    organization,
+    category,
+    domain,
+    eligibility,
+    deadline_label: deadlineLabel,
+    expires_at_millis: expiresAtMillis,
+    apply_url: applyUrl,
+    description,
+    is_featured: isFeatured
+  });
+
+  if (error) {
+    showAlert(oppAlertEl, `Save failed: ${error.message}`, true);
+    return;
+  }
+
+  if (!existingId && expiresAtMillis > Date.now()) {
+    await sb.from("notifications").upsert({
+      id: `not-${id}`,
+      title: `New Opportunity: ${title}`,
+      body: `${organization} · ${deadlineLabel}`,
+      type: "DEADLINE",
+      target_id: id,
+      timestamp_label: "Just now",
+      is_members_only: false
+    });
+  }
+
+  showAlert(oppAlertEl, "Opportunity saved!", false);
+  resetOpportunityForm();
+  await Promise.all([fetchOpportunities(), fetchOverviewData()]);
+});
+
+window.editOpportunity = (id) => {
+  const o = allOpportunities.find((item) => item.id === id);
+  if (!o) return;
+  document.getElementById("opp-id").value = o.id;
+  document.getElementById("opp-title").value = o.title || "";
+  document.getElementById("opp-org").value = o.organization || "";
+  document.getElementById("opp-category").value = o.category || "HACKATHONS";
+  document.getElementById("opp-domain").value = o.domain || "";
+  document.getElementById("opp-eligibility").value = o.eligibility || "";
+  document.getElementById("opp-deadline-label").value = o.deadline_label || "";
+  if (o.expires_at_millis && Number(o.expires_at_millis) > 0) {
+    const dt = new Date(Number(o.expires_at_millis));
+    document.getElementById("opp-expires-at").value = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  } else {
+    document.getElementById("opp-expires-at").value = "";
+  }
+  document.getElementById("opp-apply-url").value = o.apply_url || "";
+  document.getElementById("opp-desc").value = o.description || "";
+  document.getElementById("opp-featured").checked = Boolean(o.is_featured);
+  document.getElementById("opp-editor-mode").textContent = "Edit";
+  document.getElementById("opp-editor-title").textContent = "Edit Opportunity";
+  document.getElementById("opp-editing-id").textContent = o.id;
+  document.getElementById("opp-reset-btn").classList.remove("hidden");
+  document.getElementById("tab-opportunities").scrollIntoView({ behavior: "smooth" });
+};
+
+window.toggleOpportunityFeatured = async (id, nextFeatured) => {
+  const { error } = await window.diceSupabase.from("opportunities").update({ is_featured: nextFeatured }).eq("id", id);
+  if (error) showAlert(oppAlertEl, error.message, true);
+  else await fetchOpportunities();
+};
+
+window.deleteOpportunity = async (id) => {
+  const { error } = await window.diceSupabase.from("opportunities").delete().eq("id", id);
+  if (error) showAlert(oppAlertEl, error.message, true);
+  else {
+    showAlert(oppAlertEl, "Opportunity deleted.", false);
+    await Promise.all([fetchOpportunities(), fetchOverviewData()]);
+  }
+};
+
+document.getElementById("opp-purge-expired-btn").addEventListener("click", async () => {
+  clearAlert(oppAlertEl);
+  const expiredIds = allOpportunities.filter((o) => isOppExpired(o)).map((o) => o.id);
+  if (!expiredIds.length) {
+    showAlert(oppAlertEl, "No expired opportunities to purge.", false);
+    return;
+  }
+  const { error } = await window.diceSupabase.from("opportunities").delete().in("id", expiredIds);
+  if (error) showAlert(oppAlertEl, `Purge failed: ${error.message}`, true);
+  else {
+    showAlert(oppAlertEl, `Purged ${expiredIds.length} expired opportunit${expiredIds.length === 1 ? "y" : "ies"}.`, false);
+    await Promise.all([fetchOpportunities(), fetchOverviewData()]);
+  }
+});
+
+document.getElementById("opp-reset-btn").addEventListener("click", resetOpportunityForm);
+document.getElementById("opp-new-btn").addEventListener("click", resetOpportunityForm);
+document.getElementById("refresh-opps-btn").addEventListener("click", fetchOpportunities);
+
+document.querySelectorAll("#opp-filter-bar .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#opp-filter-bar .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    oppFilter = pill.dataset.filter;
+    renderOpportunitiesList();
   });
 });
 
