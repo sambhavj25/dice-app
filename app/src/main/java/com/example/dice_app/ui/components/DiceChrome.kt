@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -67,6 +68,7 @@ import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.DiceYellow
 import com.example.dice_app.ui.theme.SpaceGroteskFamily
+import com.example.dice_app.ui.theme.isDiceDarkTheme
 
 enum class DiceTab(val label: String) {
     HOME("Home"),
@@ -196,7 +198,10 @@ fun DiceTopBar(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column {
-                DiceWordmarkLogo(modifier = Modifier.height(40.dp))
+                DiceWordmarkLogo(
+                    onDarkSurface = isDiceDarkTheme,
+                    modifier = Modifier.height(40.dp)
+                )
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = "Chitkara University",
@@ -382,6 +387,11 @@ fun DiceTagChip(
     modifier: Modifier = Modifier,
     backgroundColor: Color = DiceYellow
 ) {
+    val contentColor = if (backgroundColor.luminance() > 0.45f) {
+        Color(0xFF18181B)
+    } else {
+        Color(0xFFFACC15)
+    }
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(6.dp))
@@ -390,7 +400,7 @@ fun DiceTagChip(
     ) {
         Text(
             text = text,
-            color = DiceInk,
+            color = contentColor,
             fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold
         )

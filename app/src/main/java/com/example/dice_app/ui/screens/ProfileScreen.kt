@@ -70,6 +70,7 @@ import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.DiceYellow
 import com.example.dice_app.ui.theme.SpaceGroteskFamily
+import com.example.dice_app.ui.theme.isDiceDarkTheme
 
 private val PROFILE_DEPTS = listOf("CSE", "CSE-AIML", "CSE-AIFT", "ECE", "ME")
 private val PROFILE_YEARS = listOf(
@@ -640,6 +641,24 @@ fun ProfileScreen(
                             colors = SwitchDefaults.colors(checkedThumbColor = DiceSurfaceElevated, checkedTrackColor = DiceRed)
                         )
                     }
+                    HorizontalDivider(thickness = 1.dp, color = DiceBorder)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text("Obsidian Dark Mode", color = DiceInk, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Use carbon zinc dark theme across the app", color = DiceMuted, fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = appPreferences.darkMode,
+                            onCheckedChange = {
+                                onUpdateAppPreferences(appPreferences.copy(darkMode = it))
+                            },
+                            colors = SwitchDefaults.colors(checkedThumbColor = DiceSurfaceElevated, checkedTrackColor = DiceRed)
+                        )
+                    }
                 }
             },
             confirmButton = {
@@ -656,7 +675,10 @@ fun ProfileScreen(
             onDismissRequest = { showAboutDiceDialog = false },
             containerColor = DiceSurfaceElevated,
             title = {
-                DiceWordmarkLogo(modifier = Modifier.height(34.dp))
+                DiceWordmarkLogo(
+                    onDarkSurface = isDiceDarkTheme,
+                    modifier = Modifier.height(34.dp)
+                )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

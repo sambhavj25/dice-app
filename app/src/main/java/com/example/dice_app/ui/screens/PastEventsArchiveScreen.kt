@@ -72,6 +72,7 @@ import com.example.dice_app.ui.components.DiceCard
 import com.example.dice_app.ui.components.DiceLogoMark
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.components.HazardStripeBar
+import com.example.dice_app.ui.components.PhotoLightboxDialog
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
@@ -391,7 +392,7 @@ fun PastEventDetailScreen(
     onSubmitFeedback: (EventFeedback) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var activePhoto by remember { mutableStateOf<EventPhoto?>(null) }
+    var activePhotoIndex by remember { mutableStateOf<Int?>(null) }
     val recap = event.pastRecap
 
     Column(
@@ -494,10 +495,11 @@ fun PastEventDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(recap.gallery, key = { it.id }) { photo ->
+                        items(recap.gallery.size, key = { idx -> recap.gallery[idx].id }) { idx ->
+                            val photo = recap.gallery[idx]
                             GalleryPhotoTile(
                                 photo = photo,
-                                onClick = { activePhoto = photo }
+                                onClick = { activePhotoIndex = idx }
                             )
                         }
                     }
@@ -584,75 +586,11 @@ fun PastEventDetailScreen(
         }
     }
 
-    activePhoto?.let { photo ->
-        AlertDialog(
-            onDismissRequest = { activePhoto = null },
-            containerColor = Color(0xFF111113),
-            title = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    DiceTagChip(text = photo.tag)
-                    Text(
-                        text = event.title,
-                        color = Color(0xFFFAF8F4),
-                        fontSize = 14.sp,
-                        fontFamily = SpaceGroteskFamily,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            },
-            text = {
-                Column {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color(photo.accentHex), Color(0xFF111113))
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (photo.drawableResId != null) {
-                            Image(
-                                painter = painterResource(id = photo.drawableResId),
-                                contentDescription = photo.caption,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                DiceLogoMark(modifier = Modifier.size(44.dp))
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = photo.tag.uppercase(),
-                                    color = Color(0xFFFACC15),
-                                    fontSize = 12.sp,
-                                    fontFamily = FontFamily.Monospace
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = photo.caption,
-                        color = Color(0xFFD4D4D8),
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { activePhoto = null }) {
-                    Text("Close", color = Color(0xFFFACC15), fontWeight = FontWeight.SemiBold)
-                }
-            }
+    activePhotoIndex?.let { index ->
+        PhotoLightboxDialog(
+            photos = recap?.gallery.orEmpty(),
+            initialIndex = index,
+            onDismiss = { activePhotoIndex = null }
         )
     }
 }

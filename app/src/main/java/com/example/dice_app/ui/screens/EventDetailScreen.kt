@@ -48,18 +48,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.dice_app.model.DiceEvent
+import com.example.dice_app.model.DiceSampleData
 import com.example.dice_app.model.EventFeedback
 import com.example.dice_app.model.EventStatus
+import com.example.dice_app.model.StudentProfile
 import com.example.dice_app.ui.components.DiceCard
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.components.DiceWordmarkLogo
+import com.example.dice_app.ui.components.EventPassDialog
 import com.example.dice_app.ui.components.HazardBorderCard
 import com.example.dice_app.ui.components.HazardStripeBar
 import com.example.dice_app.ui.theme.DiceBackground
@@ -84,10 +89,13 @@ fun EventDetailScreen(
     onToggleBookmark: () -> Unit,
     onToggleReminder: () -> Unit,
     onSubmitFeedback: (EventFeedback) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    profile: StudentProfile = DiceSampleData.profile
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    var showPassDialog by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -329,6 +337,7 @@ fun EventDetailScreen(
                 Spacer(modifier = Modifier.height(18.dp))
                 Button(
                     onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onToggleRegister()
                         uriHandler.openUri(event.registrationUrl)
                     },
@@ -352,6 +361,27 @@ fun EventDetailScreen(
                         fontWeight = FontWeight.SemiBold
                     )
                 }
+                if (isRegistered && event.status != EventStatus.CANCELLED) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            showPassDialog = true
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, DiceBorder)
+                    ) {
+                        Text(
+                            text = "View My Event Pass",
+                            color = DiceInk,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = event.registrationUrl,
@@ -361,6 +391,14 @@ fun EventDetailScreen(
                 )
             }
         }
+    }
+
+    if (showPassDialog) {
+        EventPassDialog(
+            event = event,
+            profile = profile,
+            onDismiss = { showPassDialog = false }
+        )
     }
 }
 

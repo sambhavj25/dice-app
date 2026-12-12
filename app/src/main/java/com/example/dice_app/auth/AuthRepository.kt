@@ -19,7 +19,8 @@ sealed class AuthResult {
 
 data class AppPreferences(
     val playIntroOnLaunch: Boolean = true,
-    val showQuickNavOnHome: Boolean = true
+    val showQuickNavOnHome: Boolean = true,
+    val darkMode: Boolean = false
 )
 
 object AuthRepository {
@@ -45,6 +46,7 @@ object AuthRepository {
     private const val KEY_CLUB = "profile_club"
     private const val KEY_PREF_INTRO = "app_pref_intro"
     private const val KEY_PREF_QUICKNAV = "app_pref_quicknav"
+    private const val KEY_PREF_DARK_MODE = "app_pref_dark_mode"
 
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -256,7 +258,8 @@ object AuthRepository {
         val p = prefs ?: return AppPreferences()
         return AppPreferences(
             playIntroOnLaunch = p.getBoolean(KEY_PREF_INTRO, true),
-            showQuickNavOnHome = p.getBoolean(KEY_PREF_QUICKNAV, true)
+            showQuickNavOnHome = p.getBoolean(KEY_PREF_QUICKNAV, true),
+            darkMode = p.getBoolean(KEY_PREF_DARK_MODE, false)
         )
     }
 
@@ -264,6 +267,7 @@ object AuthRepository {
         prefs?.edit()
             ?.putBoolean(KEY_PREF_INTRO, appPrefs.playIntroOnLaunch)
             ?.putBoolean(KEY_PREF_QUICKNAV, appPrefs.showQuickNavOnHome)
+            ?.putBoolean(KEY_PREF_DARK_MODE, appPrefs.darkMode)
             ?.apply()
     }
 

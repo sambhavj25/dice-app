@@ -1,5 +1,6 @@
 package com.example.dice_app.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -318,6 +320,8 @@ fun OpportunityDetailScreen(
     modifier: Modifier = Modifier
 ) {
     val uriHandler = LocalUriHandler.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     Column(
         modifier = modifier
@@ -362,21 +366,52 @@ fun OpportunityDetailScreen(
                     fontFamily = SpaceGroteskFamily,
                     fontWeight = FontWeight.Bold
                 )
-                Surface(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(onClick = onToggleSave),
-                    shape = RoundedCornerShape(10.dp),
-                    color = if (isSaved) DiceYellow else DiceSurfaceElevated,
-                    border = BorderStroke(1.dp, DiceBorder)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            text = if (isSaved) "★" else "☆",
-                            color = if (isSaved) DiceRed else DiceInk,
-                            fontSize = 17.sp
-                        )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Surface(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                onToggleSave()
+                            },
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (isSaved) DiceYellow else DiceSurfaceElevated,
+                        border = BorderStroke(1.dp, DiceBorder)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = if (isSaved) "★" else "☆",
+                                color = if (isSaved) DiceRed else DiceInk,
+                                fontSize = 17.sp
+                            )
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                val shareText = "${opportunity.title} (${opportunity.organization})\nDeadline: ${opportunity.deadline}\nApply: ${opportunity.applyUrl}"
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_SUBJECT, opportunity.title)
+                                    putExtra(Intent.EXTRA_TEXT, shareText)
+                                }
+                                context.startActivity(Intent.createChooser(intent, "Share DICE Opportunity"))
+                            },
+                        shape = RoundedCornerShape(10.dp),
+                        color = DiceSurfaceElevated,
+                        border = BorderStroke(1.dp, DiceBorder)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Outlined.Share,
+                                contentDescription = "Share Opportunity",
+                                tint = DiceInk,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }

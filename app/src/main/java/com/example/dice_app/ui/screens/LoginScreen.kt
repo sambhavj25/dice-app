@@ -52,6 +52,7 @@ import com.example.dice_app.ui.theme.DiceRed
 import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
 import com.example.dice_app.ui.theme.SpaceGroteskFamily
+import com.example.dice_app.ui.theme.isDiceDarkTheme
 
 @Composable
 fun LoginScreen(
@@ -80,7 +81,10 @@ fun LoginScreen(
             verticalArrangement = Arrangement.Center
         ) {
             Column {
-                DiceWordmarkLogo(modifier = Modifier.height(44.dp))
+                DiceWordmarkLogo(
+                    onDarkSurface = isDiceDarkTheme,
+                    modifier = Modifier.height(44.dp)
+                )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Chitkara University",

@@ -1,5 +1,6 @@
 package com.example.dice_app.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +68,7 @@ import com.example.dice_app.ui.components.DiceLogoMark
 import com.example.dice_app.ui.components.DiceTagChip
 import com.example.dice_app.ui.components.HazardBorderCard
 import com.example.dice_app.ui.components.HazardStripeBar
+import com.example.dice_app.ui.components.PhotoLightboxDialog
 import com.example.dice_app.ui.theme.DiceBackground
 import com.example.dice_app.ui.theme.DiceBorder
 import com.example.dice_app.ui.theme.DiceInk
@@ -410,7 +414,8 @@ fun AchievementDetailScreen(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var activePhoto by remember { mutableStateOf<EventPhoto?>(null) }
+    var activePhotoIndex by remember { mutableStateOf<Int?>(null) }
+    val context = LocalContext.current
 
     Column(
         modifier = modifier
@@ -455,7 +460,32 @@ fun AchievementDetailScreen(
                     fontFamily = SpaceGroteskFamily,
                     fontWeight = FontWeight.Bold
                 )
-                Spacer(modifier = Modifier.width(38.dp))
+                Surface(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable {
+                            val shareText = "${achievement.title} (${achievement.badge})\n${achievement.teamOrWinner}\n${achievement.shortSummary}"
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, achievement.title)
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            context.startActivity(Intent.createChooser(intent, "Share DICE Achievement"))
+                        },
+                    shape = RoundedCornerShape(10.dp),
+                    color = DiceSurfaceElevated,
+                    border = BorderStroke(1.dp, DiceBorder)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Share,
+                            contentDescription = "Share Achievement",
+                            tint = DiceInk,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
         }
 
@@ -500,12 +530,13 @@ fun AchievementDetailScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(achievement.media, key = { it.id }) { photo ->
+                        items(achievement.media.size, key = { idx -> achievement.media[idx].id }) { idx ->
+                            val photo = achievement.media[idx]
                             Surface(
                                 modifier = Modifier
                                     .width(204.dp)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .clickable { activePhoto = photo },
+                                    .clickable { activePhotoIndex = idx },
                                 shape = RoundedCornerShape(14.dp),
                                 color = DiceSurface,
                                 border = BorderStroke(1.dp, DiceBorder)
@@ -584,61 +615,11 @@ fun AchievementDetailScreen(
         }
     }
 
-    activePhoto?.let { photo ->
-        AlertDialog(
-            onDismissRequest = { activePhoto = null },
-            containerColor = Color(0xFF111113),
-            title = {
-                DiceTagChip(text = photo.tag)
-            },
-            text = {
-                Column {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(220.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color(photo.accentHex), Color(0xFF111113))
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (photo.drawableResId != null) {
-                            Image(
-                                painter = painterResource(id = photo.drawableResId),
-                                contentDescription = photo.caption,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        } else {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                DiceLogoMark(modifier = Modifier.size(44.dp))
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = photo.tag.uppercase(),
-                                    color = Color(0xFFFACC15),
-                                    fontSize = 12.sp,
-                                    fontFamily = FontFamily.Monospace
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(
-                        text = photo.caption,
-                        color = Color(0xFFD4D4D8),
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { activePhoto = null }) {
-                    Text("Close", color = Color(0xFFFACC15), fontWeight = FontWeight.SemiBold)
-                }
-            }
+    activePhotoIndex?.let { index ->
+        PhotoLightboxDialog(
+            photos = achievement.media,
+            initialIndex = index,
+            onDismiss = { activePhotoIndex = null }
         )
     }
 }
