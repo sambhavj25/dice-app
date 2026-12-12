@@ -86,6 +86,7 @@
       <nav class="nav-strip" role="tablist">
         <div class="nav-strip-inner">
           <button class="tab active" data-tab="overview">Overview</button>
+          <button class="tab hidden" id="tab-btn-announcements" data-tab="announcements">Announcements</button>
           <button class="tab hidden" id="tab-btn-admins" data-tab="admins">Admin Accounts</button>
         </div>
       </nav>
@@ -224,6 +225,128 @@
             </div>
             <h3>Authorized Administrators</h3>
             <div id="admin-directory-list" class="stack"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANNOUNCEMENTS MANAGEMENT TAB -->
+      <section id="tab-announcements" class="tab-panel">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow-dark" style="margin-bottom:8px;">02 · Content Publishing</span>
+            <h2>Announcement Management</h2>
+          </div>
+          <div class="btn-row">
+            <button id="ann-new-btn" type="button" class="btn-secondary">New Announcement</button>
+            <button id="refresh-anns-btn" type="button" class="btn-secondary">Refresh</button>
+          </div>
+        </div>
+
+        <div id="ann-alert" class="alert hidden"></div>
+
+        <div class="grid-2" style="align-items: start;">
+          <!-- Create / Edit Announcement Form -->
+          <div class="card lab-reticle">
+            <div class="card-header">
+              <span class="eyebrow-yellow" id="ann-editor-mode">Create</span>
+              <span class="mono muted" id="ann-editing-id">New Announcement</span>
+            </div>
+            <h3 id="ann-editor-title">Create Announcement</h3>
+
+            <form id="ann-form" class="form">
+              <input type="hidden" id="ann-id" />
+              <label>Title
+                <input type="text" id="ann-title" placeholder="Headline shown to students" required />
+              </label>
+              <label>Short Summary (Card Preview)
+                <input type="text" id="ann-summary" placeholder="One-line summary for the home/announcements card" required />
+              </label>
+              <label>Full Announcement Body
+                <textarea id="ann-body" rows="4" placeholder="Complete details, instructions, timings, or venue..." required></textarea>
+              </label>
+
+              <div class="row-2">
+                <label>Category
+                  <select id="ann-category">
+                    <option value="GENERAL">General</option>
+                    <option value="IMPORTANT">Important</option>
+                    <option value="DEADLINES">Deadlines</option>
+                    <option value="UPDATES">Updates</option>
+                  </select>
+                </label>
+                <label>Priority
+                  <select id="ann-priority">
+                    <option value="NORMAL">Normal</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HIGH">High Priority</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="row-2">
+                <label>Issued By / Author
+                  <input type="text" id="ann-author" placeholder="DICE Office · CUIET" value="DICE Office · CUIET" />
+                </label>
+                <label>Schedule Publish (Optional)
+                  <input type="datetime-local" id="ann-schedule-at" />
+                </label>
+              </div>
+
+              <label>Poster / Image Upload (Supabase Storage)
+                <input type="file" id="ann-poster-file" accept="image/*" />
+              </label>
+              <label>Or Poster Image URL
+                <input type="url" id="ann-poster-url" placeholder="https://.../announcement-posters/..." />
+              </label>
+
+              <div class="stack" style="gap: 8px; padding: 10px 12px; background: var(--background); border: 1px solid var(--border); border-radius: var(--radius);">
+                <label class="check-row">
+                  <input type="checkbox" id="ann-pinned" />
+                  <span>Pin important announcement to top of feed</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="ann-members-only" />
+                  <span>DICE Members Only (visible only in Lab Hub)</span>
+                </label>
+                <label class="check-row">
+                  <input type="checkbox" id="ann-notify" checked />
+                  <span>Send in-app / push notification alert on publish</span>
+                </label>
+              </div>
+
+              <div class="btn-row" style="margin-top: 4px;">
+                <button type="submit" data-action="PUBLISHED" class="btn-primary">Publish Now</button>
+                <button type="button" id="ann-schedule-btn" class="btn-secondary">Schedule</button>
+                <button type="button" id="ann-draft-btn" class="btn-secondary">Save Draft</button>
+                <button type="button" id="ann-reset-btn" class="btn-secondary hidden">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Live Preview + Announcements Directory -->
+          <div class="stack">
+            <div class="card">
+              <div class="card-header">
+                <span class="eyebrow-dark">Live Mobile Preview</span>
+                <span class="mono muted">Before Publishing</span>
+              </div>
+              <div id="ann-live-preview" class="preview-card"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="eyebrow-dark">All Announcements</span>
+                <span class="mono muted" id="ann-count-badge">0 Total</span>
+              </div>
+              <div class="filter-bar" id="ann-filter-bar">
+                <button type="button" class="filter-pill active" data-filter="ALL">All</button>
+                <button type="button" class="filter-pill" data-filter="PUBLISHED">Published</button>
+                <button type="button" class="filter-pill" data-filter="DRAFT">Drafts</button>
+                <button type="button" class="filter-pill" data-filter="SCHEDULED">Scheduled</button>
+                <button type="button" class="filter-pill" data-filter="ARCHIVED">Archived</button>
+              </div>
+              <div id="ann-list" class="stack"></div>
+            </div>
           </div>
         </div>
       </section>

@@ -36,6 +36,9 @@ const ROLE_META = {
 
 let currentAdmin = null;
 let adminDirectory = [];
+let allAnnouncements = [];
+let annFilter = "ALL";
+let annPreviewObjectUrl = null;
 
 const authGate = document.getElementById("auth-gate");
 const adminShell = document.getElementById("admin-shell");
@@ -65,9 +68,10 @@ function escapeHtml(str) {
 // Tab switching
 document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => {
-    const target = btn.dataset.tab;
-    if (target === "admins" && currentAdmin?.role !== "SUPER_ADMIN") return;
-    document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+  const target = btn.dataset.tab;
+  if (target === "admins" && currentAdmin?.role !== "SUPER_ADMIN") return;
+  if (target === "announcements" && currentAdmin?.role === "REVIEWER") return;
+  document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
     document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
     btn.classList.add("active");
     document.getElementById(`tab-${target}`).classList.add("active");
@@ -141,7 +145,7 @@ async function loadAndVerifyAdminSession() {
 
   currentAdmin = adminRow;
   showAdminShell();
-  await Promise.all([fetchOverviewData(), fetchAdminDirectory()]);
+  await Promise.all([fetchOverviewData(), fetchAdminDirectory(), fetchAnnouncements()]);
 }
 
 function showAuthGate(errorMessage = null) {
@@ -171,15 +175,21 @@ function showAdminShell() {
     .map((p) => `<li><strong>${escapeHtml(p)}</strong></li>`)
     .join("");
 
-  // Role-based UI gating: Admin Accounts tab is Super Admin only
+  // Role-based UI gating
   const adminsTabBtn = document.getElementById("tab-btn-admins");
+  const annsTabBtn = document.getElementById("tab-btn-announcements");
+  if (currentAdmin.role === "SUPER_ADMIN" || currentAdmin.role === "CONTENT_ADMIN") {
+    annsTabBtn.classList.remove("hidden");
+  } else {
+    annsTabBtn.classList.add("hidden");
+  }
   if (currentAdmin.role === "SUPER_ADMIN") {
     adminsTabBtn.classList.remove("hidden");
   } else {
     adminsTabBtn.classList.add("hidden");
-    // Ensure non-super-admins stay on Overview if they were on Admins
     document.querySelector('[data-tab="overview"]').click();
   }
+  renderAnnouncementPreview();
 }
 
 // Login submit
@@ -264,7 +274,7 @@ async function fetchOverviewData() {
     eventBookmarks,
     savedOpps
   ] = await Promise.all([
-    safeQuery(sb.from("announcements").select("id,title,category,is_pinned,is_archived,is_members_only,published_at,created_at").order("created_at", { ascending: false })),
+    safeQuery(sb.from("announcements").select("id,title,category,status,is_pinned,is_archived,is_members_only,published_at,created_at").order("created_at", { ascending: false })),
     safeQuery(sb.from("events").select("id,title,category,status,date_label,time_label,venue,organizer,is_featured,is_members_only,created_at").order("created_at", { ascending: false })),
     safeQuery(sb.from("opportunities").select("id,title,category,expires_at_millis,created_at").order("created_at", { ascending: false })),
     safeQuery(sb.from("idea_submissions").select("id,title,category,status,submitted_at").order("submitted_at", { ascending: false })),
@@ -277,7 +287,7 @@ async function fetchOverviewData() {
     safeQuery(sb.from("saved_opportunities").select("opportunity_id"))
   ]);
 
-  const publishedAnnouncements = announcements.filter((a) => !a.is_archived);
+  const publishedAnnouncements = announcements.filter((a) => !a.is_archived && (!a.status || a.status === "PUBLISHED"));
   const upcomingEvents = events.filter((e) => e.status === "UPCOMING" || e.status === "POSTPONED");
   const nowMillis = Date.now();
   const activeOpportunities = opportunities.filter((o) => !o.expires_at_millis || Number(o.expires_at_millis) > nowMillis);
@@ -536,6 +546,350 @@ window.removeAdmin = async (email) => {
 
 document.getElementById("refresh-admins-btn").addEventListener("click", fetchAdminDirectory);
 document.getElementById("refresh-overview-btn").addEventListener("click", fetchOverviewData);
+
+// =============================================================================
+// ANNOUNCEMENT MANAGEMENT
+// =============================================================================
+const annAlertEl = document.getElementById("ann-alert");
+
+async function fetchAnnouncements() {
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+  const { data, error } = await sb
+    .from("announcements")
+    .select("*")
+    .order("is_pinned", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    showAlert(annAlertEl, `Failed to load announcements: ${error.message}`, true);
+    return;
+  }
+  allAnnouncements = data || [];
+  renderAnnouncementsList();
+}
+
+function renderAnnouncementsList() {
+  const filtered = allAnnouncements.filter((a) => {
+    const status = a.status || "PUBLISHED";
+    if (annFilter === "ARCHIVED") return Boolean(a.is_archived);
+    if (annFilter === "ALL") return !a.is_archived;
+    return !a.is_archived && status === annFilter;
+  });
+
+  document.getElementById("ann-count-badge").textContent = `${filtered.length} Shown · ${allAnnouncements.length} Total`;
+  const container = document.getElementById("ann-list");
+  if (!filtered.length) {
+    container.innerHTML = `<div class="muted" style="font-size:13px;">No announcements match this filter.</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map((a) => {
+    const status = a.status || "PUBLISHED";
+    const statusBadge = status === "DRAFT"
+      ? `<span class="tag">Draft</span>`
+      : status === "SCHEDULED"
+      ? `<span class="tag role-content">Scheduled</span>`
+      : `<span class="tag accepted">Published</span>`;
+    const pinnedBadge = a.is_pinned ? `<span class="tag role-super">Pinned</span>` : "";
+    const membersBadge = a.is_members_only ? `<span class="tag role-content">Members Only</span>` : "";
+    const archivedBadge = a.is_archived ? `<span class="tag rejected">Archived</span>` : "";
+
+    return `
+      <div class="admin-row" style="flex-direction:column;align-items:stretch;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <span class="tag">${escapeHtml(a.category)}</span>
+            <span class="tag">${escapeHtml(a.priority)}</span>
+            ${statusBadge}
+            ${pinnedBadge}
+            ${membersBadge}
+            ${archivedBadge}
+          </div>
+          <span class="mono muted" style="font-size:11px;">${escapeHtml(a.published_at || "")}</span>
+        </div>
+        <div>
+          <strong style="font-size:15px;">${escapeHtml(a.title)}</strong>
+          <div class="muted" style="font-size:13px;margin-top:2px;">${escapeHtml(a.summary || "")}</div>
+        </div>
+        <div class="admin-actions">
+          <button type="button" class="btn-secondary" onclick="window.editAnnouncement('${escapeHtml(a.id)}')">Edit</button>
+          <button type="button" class="btn-secondary" onclick="window.toggleAnnouncementPin('${escapeHtml(a.id)}', ${!a.is_pinned})">${a.is_pinned ? "Unpin" : "Pin"}</button>
+          <button type="button" class="btn-secondary" onclick="window.toggleAnnouncementArchive('${escapeHtml(a.id)}', ${!a.is_archived})">${a.is_archived ? "Unarchive" : "Archive"}</button>
+          ${status !== "PUBLISHED" ? `<button type="button" class="btn-primary" style="padding:7px 12px;" onclick="window.publishDraftAnnouncement('${escapeHtml(a.id)}')">Publish Now</button>` : ""}
+          <button type="button" class="btn-danger" onclick="window.deleteAnnouncement('${escapeHtml(a.id)}')">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderAnnouncementPreview() {
+  const title = document.getElementById("ann-title").value.trim() || "Announcement Headline";
+  const summary = document.getElementById("ann-summary").value.trim() || "Short summary shown in the student feed...";
+  const body = document.getElementById("ann-body").value.trim() || "Full announcement details will appear here when students tap the card.";
+  const category = document.getElementById("ann-category").value;
+  const priority = document.getElementById("ann-priority").value;
+  const author = document.getElementById("ann-author").value.trim() || "DICE Office · CUIET";
+  const isPinned = document.getElementById("ann-pinned").checked;
+  const isMembersOnly = document.getElementById("ann-members-only").checked;
+  const posterUrl = annPreviewObjectUrl || document.getElementById("ann-poster-url").value.trim();
+
+  const posterHtml = posterUrl
+    ? `<img src="${escapeHtml(posterUrl)}" alt="Poster Preview" class="preview-poster" />`
+    : "";
+
+  document.getElementById("ann-live-preview").innerHTML = `
+    <div class="hazard-stripe-tight"></div>
+    ${posterHtml}
+    <div class="preview-body">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+        <span class="eyebrow-yellow">${escapeHtml(category)}</span>
+        ${priority === "HIGH" ? `<span class="tag rejected">High Priority</span>` : `<span class="tag">${escapeHtml(priority)}</span>`}
+        ${isPinned ? `<span class="eyebrow-dark">Pinned</span>` : ""}
+        ${isMembersOnly ? `<span class="tag role-content">DICE Members</span>` : ""}
+      </div>
+      <h4 style="font-size:16px;font-weight:700;margin-bottom:6px;">${escapeHtml(title)}</h4>
+      <p class="muted" style="font-size:13px;margin-bottom:10px;">${escapeHtml(summary)}</p>
+      <div style="font-size:13px;white-space:pre-line;padding-top:10px;border-top:1px solid var(--border);margin-bottom:10px;">${escapeHtml(body)}</div>
+      <div class="mono muted" style="font-size:11px;">Issued by ${escapeHtml(author)}</div>
+    </div>
+  `;
+}
+
+function resetAnnouncementForm() {
+  document.getElementById("ann-form").reset();
+  document.getElementById("ann-id").value = "";
+  document.getElementById("ann-author").value = "DICE Office · CUIET";
+  document.getElementById("ann-notify").checked = true;
+  document.getElementById("ann-editor-mode").textContent = "Create";
+  document.getElementById("ann-editor-title").textContent = "Create Announcement";
+  document.getElementById("ann-editing-id").textContent = "New Announcement";
+  document.getElementById("ann-reset-btn").classList.add("hidden");
+  if (annPreviewObjectUrl) {
+    URL.revokeObjectURL(annPreviewObjectUrl);
+    annPreviewObjectUrl = null;
+  }
+  renderAnnouncementPreview();
+}
+
+async function uploadPosterIfSelected(fileInputId, existingUrl) {
+  const fileInput = document.getElementById(fileInputId);
+  const file = fileInput?.files?.[0];
+  if (!file) return existingUrl;
+
+  const sb = window.diceSupabase;
+  const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "");
+  const path = `posters/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error: uploadError } = await sb.storage
+    .from("announcement-posters")
+    .upload(path, file, { upsert: true });
+
+  if (uploadError) {
+    throw new Error(`Poster upload failed: ${uploadError.message}`);
+  }
+  const { data } = sb.storage.from("announcement-posters").getPublicUrl(path);
+  return data.publicUrl;
+}
+
+async function saveAnnouncement(targetStatus) {
+  clearAlert(annAlertEl);
+  const sb = window.diceSupabase;
+  if (!sb || !currentAdmin) return;
+
+  const title = document.getElementById("ann-title").value.trim();
+  const summary = document.getElementById("ann-summary").value.trim();
+  const body = document.getElementById("ann-body").value.trim();
+  if (!title || !summary || !body) {
+    showAlert(annAlertEl, "Title, summary, and full body are required.", true);
+    return;
+  }
+
+  const scheduleRaw = document.getElementById("ann-schedule-at").value;
+  if (targetStatus === "SCHEDULED" && !scheduleRaw) {
+    showAlert(annAlertEl, "Select a date & time to schedule this announcement.", true);
+    return;
+  }
+
+  try {
+    const existingId = document.getElementById("ann-id").value.trim();
+    const id = existingId || `ann-${Date.now()}`;
+    const manualPosterUrl = document.getElementById("ann-poster-url").value.trim();
+    const posterUrl = await uploadPosterIfSelected("ann-poster-file", manualPosterUrl);
+    const isPinned = document.getElementById("ann-pinned").checked;
+    const isMembersOnly = document.getElementById("ann-members-only").checked;
+    const notifyOnPublish = document.getElementById("ann-notify").checked;
+    const category = document.getElementById("ann-category").value;
+    const priority = document.getElementById("ann-priority").value;
+    const author = document.getElementById("ann-author").value.trim() || "DICE Office · CUIET";
+
+    const now = new Date();
+    const publishedLabel = targetStatus === "SCHEDULED"
+      ? `Scheduled · ${new Date(scheduleRaw).toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}`
+      : now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+
+    const payload = {
+      id,
+      title,
+      summary,
+      body,
+      category,
+      priority,
+      author,
+      published_at: publishedLabel,
+      is_pinned: isPinned,
+      is_members_only: isMembersOnly,
+      poster_url: posterUrl || null,
+      status: targetStatus,
+      scheduled_at: targetStatus === "SCHEDULED" ? new Date(scheduleRaw).toISOString() : null,
+      notify_on_publish: notifyOnPublish
+    };
+
+    const { error } = await sb.from("announcements").upsert(payload);
+    if (error) {
+      showAlert(annAlertEl, `Save failed: ${error.message}`, true);
+      return;
+    }
+
+    if (targetStatus === "PUBLISHED" && notifyOnPublish) {
+      await sb.from("notifications").upsert({
+        id: `not-${id}`,
+        title: `${isPinned ? "Pinned: " : ""}${title}`,
+        body: summary,
+        type: "ANNOUNCEMENT",
+        target_id: id,
+        timestamp_label: "Just now",
+        is_members_only: isMembersOnly
+      });
+    }
+
+    const msg = targetStatus === "DRAFT"
+      ? "Saved as draft."
+      : targetStatus === "SCHEDULED"
+      ? "Announcement scheduled."
+      : "Announcement published to the DICE app!";
+    showAlert(annAlertEl, msg, false);
+    resetAnnouncementForm();
+    await Promise.all([fetchAnnouncements(), fetchOverviewData()]);
+  } catch (err) {
+    showAlert(annAlertEl, err.message || "Unexpected error saving announcement.", true);
+  }
+}
+
+window.editAnnouncement = (id) => {
+  const item = allAnnouncements.find((a) => a.id === id);
+  if (!item) return;
+  document.getElementById("ann-id").value = item.id;
+  document.getElementById("ann-title").value = item.title || "";
+  document.getElementById("ann-summary").value = item.summary || "";
+  document.getElementById("ann-body").value = item.body || "";
+  document.getElementById("ann-category").value = item.category || "GENERAL";
+  document.getElementById("ann-priority").value = item.priority || "NORMAL";
+  document.getElementById("ann-author").value = item.author || "DICE Office · CUIET";
+  document.getElementById("ann-poster-url").value = item.poster_url || "";
+  document.getElementById("ann-pinned").checked = Boolean(item.is_pinned);
+  document.getElementById("ann-members-only").checked = Boolean(item.is_members_only);
+  document.getElementById("ann-notify").checked = item.notify_on_publish !== false;
+  if (item.scheduled_at) {
+    const dt = new Date(item.scheduled_at);
+    document.getElementById("ann-schedule-at").value = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  } else {
+    document.getElementById("ann-schedule-at").value = "";
+  }
+  document.getElementById("ann-editor-mode").textContent = "Edit";
+  document.getElementById("ann-editor-title").textContent = "Edit Announcement";
+  document.getElementById("ann-editing-id").textContent = item.id;
+  document.getElementById("ann-reset-btn").classList.remove("hidden");
+  renderAnnouncementPreview();
+  document.getElementById("tab-announcements").scrollIntoView({ behavior: "smooth" });
+};
+
+window.toggleAnnouncementPin = async (id, nextPinned) => {
+  const { error } = await window.diceSupabase.from("announcements").update({ is_pinned: nextPinned }).eq("id", id);
+  if (error) showAlert(annAlertEl, error.message, true);
+  else await fetchAnnouncements();
+};
+
+window.toggleAnnouncementArchive = async (id, nextArchived) => {
+  const { error } = await window.diceSupabase.from("announcements").update({ is_archived: nextArchived }).eq("id", id);
+  if (error) showAlert(annAlertEl, error.message, true);
+  else await Promise.all([fetchAnnouncements(), fetchOverviewData()]);
+};
+
+window.publishDraftAnnouncement = async (id) => {
+  const item = allAnnouncements.find((a) => a.id === id);
+  const { error } = await window.diceSupabase
+    .from("announcements")
+    .update({
+      status: "PUBLISHED",
+      scheduled_at: null,
+      published_at: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+    })
+    .eq("id", id);
+  if (error) {
+    showAlert(annAlertEl, error.message, true);
+    return;
+  }
+  if (item?.notify_on_publish !== false) {
+    await window.diceSupabase.from("notifications").upsert({
+      id: `not-${id}`,
+      title: item.title,
+      body: item.summary || item.body,
+      type: "ANNOUNCEMENT",
+      target_id: id,
+      timestamp_label: "Just now",
+      is_members_only: Boolean(item.is_members_only)
+    });
+  }
+  showAlert(annAlertEl, "Announcement published.", false);
+  await Promise.all([fetchAnnouncements(), fetchOverviewData()]);
+};
+
+window.deleteAnnouncement = async (id) => {
+  const { error } = await window.diceSupabase.from("announcements").delete().eq("id", id);
+  if (error) showAlert(annAlertEl, error.message, true);
+  else {
+    showAlert(annAlertEl, "Announcement deleted.", false);
+    await Promise.all([fetchAnnouncements(), fetchOverviewData()]);
+  }
+};
+
+document.getElementById("ann-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  saveAnnouncement("PUBLISHED");
+});
+document.getElementById("ann-draft-btn").addEventListener("click", () => saveAnnouncement("DRAFT"));
+document.getElementById("ann-schedule-btn").addEventListener("click", () => saveAnnouncement("SCHEDULED"));
+document.getElementById("ann-reset-btn").addEventListener("click", resetAnnouncementForm);
+document.getElementById("ann-new-btn").addEventListener("click", resetAnnouncementForm);
+document.getElementById("refresh-anns-btn").addEventListener("click", fetchAnnouncements);
+
+document.querySelectorAll("#ann-filter-bar .filter-pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll("#ann-filter-bar .filter-pill").forEach((p) => p.classList.remove("active"));
+    pill.classList.add("active");
+    annFilter = pill.dataset.filter;
+    renderAnnouncementsList();
+  });
+});
+
+["ann-title", "ann-summary", "ann-body", "ann-category", "ann-priority", "ann-author", "ann-poster-url", "ann-pinned", "ann-members-only"].forEach((elId) => {
+  const el = document.getElementById(elId);
+  el.addEventListener("input", renderAnnouncementPreview);
+  el.addEventListener("change", renderAnnouncementPreview);
+});
+
+document.getElementById("ann-poster-file").addEventListener("change", (e) => {
+  if (annPreviewObjectUrl) {
+    URL.revokeObjectURL(annPreviewObjectUrl);
+    annPreviewObjectUrl = null;
+  }
+  const file = e.target.files?.[0];
+  if (file) {
+    annPreviewObjectUrl = URL.createObjectURL(file);
+  }
+  renderAnnouncementPreview();
+});
 
 // Boot
 loadAndVerifyAdminSession();
