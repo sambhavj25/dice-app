@@ -32,11 +32,15 @@ import com.example.dice_app.ui.theme.DiceSurface
 import com.example.dice_app.ui.theme.DiceSurfaceElevated
 
 private val DEPARTMENTS = listOf("CSE", "CSE-AIML", "CSE-AIFT", "ECE", "ME")
-private val ACADEMIC_YEARS = listOf(
-    "1st Year" to "Semester 2",
-    "2nd Year" to "Semester 4",
-    "3rd Year" to "Semester 6",
-    "4th Year" to "Semester 8"
+private val ACADEMIC_YEAR_SEMESTERS = mapOf(
+    "1st Year" to listOf("Semester 1", "Semester 2"),
+    "2nd Year" to listOf("Semester 3", "Semester 4"),
+    "3rd Year" to listOf("Semester 5", "Semester 6"),
+    "4th Year" to listOf("Semester 7", "Semester 8")
+)
+private val ALL_SEMESTERS = listOf(
+    "Semester 1", "Semester 2", "Semester 3", "Semester 4",
+    "Semester 5", "Semester 6", "Semester 7", "Semester 8"
 )
 
 @Composable
@@ -99,18 +103,22 @@ fun NameInputStep(
 fun AcademicDetailsStep(
     initialDepartment: String?,
     initialYear: String?,
+    initialSemester: String? = null,
     onBack: () -> Unit,
     onContinue: (department: String, academicYear: String, semester: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var department by rememberSaveable { mutableStateOf(initialDepartment) }
     var academicYear by rememberSaveable { mutableStateOf(initialYear) }
+    var semester by rememberSaveable { mutableStateOf(initialSemester) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val availableSemesters = ACADEMIC_YEAR_SEMESTERS[academicYear] ?: ALL_SEMESTERS
 
     OnboardingScaffold(
         step = 4,
         totalSteps = 5,
-        title = "Department & year",
+        title = "Department, year & semester",
         subtitle = "Help us match you with peer cohorts, lab mentors, and open projects.",
         primaryButtonText = "Continue",
         onPrimaryClick = {
@@ -119,10 +127,10 @@ fun AcademicDetailsStep(
                     errorMessage = "Please select your department."
                 academicYear == null ->
                     errorMessage = "Please select your academic year."
-                else -> {
-                    val semester = ACADEMIC_YEARS.find { it.first == academicYear }?.second ?: "Semester 4"
-                    onContinue(department!!, academicYear!!, semester)
-                }
+                semester == null ->
+                    errorMessage = "Please select your semester."
+                else ->
+                    onContinue(department!!, academicYear!!, semester!!)
             }
         },
         onBackClick = onBack,
@@ -164,12 +172,39 @@ fun AcademicDetailsStep(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            ACADEMIC_YEARS.forEach { (yr, _) ->
+            ACADEMIC_YEAR_SEMESTERS.keys.forEach { yr ->
                 OnboardingChip(
                     label = yr,
                     selected = yr == academicYear,
                     onClick = {
                         academicYear = yr
+                        if (semester !in (ACADEMIC_YEAR_SEMESTERS[yr] ?: emptyList())) {
+                            semester = null
+                        }
+                        errorMessage = null
+                    }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = "Semester",
+            color = DiceInk,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            availableSemesters.forEach { sem ->
+                OnboardingChip(
+                    label = sem,
+                    selected = sem == semester,
+                    onClick = {
+                        semester = sem
                         errorMessage = null
                     }
                 )
